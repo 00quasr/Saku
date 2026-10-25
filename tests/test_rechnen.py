@@ -11,7 +11,7 @@ import pytest
 
 from saku.lernen import rechnen
 from saku.lernen.rechnen import Feld
-from saku.lernen.rechnen.basis import de
+from saku.lernen.rechnen.basis import ANDERS, BYTE, de
 
 SEEDS = range(150)
 
@@ -120,6 +120,18 @@ def test_datenmengen_nachgerechnet():
         assert a.loesung["anzeige"] == pytest.approx(_zahl(wert) * 1000 ** exponent / 1024 ** exponent)
 
 
+def test_speicher_kib_und_kb_verwechselt_ist_falsch():
+    """32 KiB in MB sind 0,032768, mit kB gerechnet 0,03125: auf zwei Stellen dasselbe, die Verwechslung fiele nicht auf."""
+    for seed in range(400):
+        a = rechnen.erzeugen("speicher", seed)
+        if a.titel != "Einheiten umrechnen":
+            continue
+        for f in a.felder:
+            wert, von = re.fullmatch(r"([\d.,]+) (\w+)", f.label).groups()
+            for falsch in (_zahl(wert) * BYTE[von] / BYTE[ANDERS[f.einheit]], _zahl(wert) * BYTE[ANDERS[von]] / BYTE[f.einheit]):
+                assert not rechnen.stimmt(f, de(falsch, f.stellen), a.toleranz), (seed, f.label, f.einheit)
+
+
 def test_raid_kalkulation_zahlensysteme_ipv6():
     for seed, a in _alle("raid"):
         if m := re.search(r"\*\*RAID (\d+)\*\* aus \*\*(\d+) Festplatten\*\* mit je \*\*(\d+) TB", a.frage):
@@ -157,6 +169,20 @@ def test_zahlen_in_deutscher_schreibweise():
     assert rechnen.stimmt(gerundet, "5,93") and rechnen.stimmt(gerundet, "5.93") and not rechnen.stimmt(gerundet, "5,9")
     assert rechnen.stimmt(gerundet, "5,9", toleranz=0.01)  # 1 % relativ
     assert rechnen.stimmt(Feld("x", "Kosten", 1234.5, "€"), "1.234,50 €") and rechnen.stimmt(Feld("n", "Netze", 65536, stellen=0), "2^16")
+
+
+def test_euro_hoechstens_fuenf_cent_daneben():
+    """Die relative Toleranz wäre bei großen Beträgen Euro breit: 40 € Versand vergessen fiele bei 52.096 € nicht auf."""
+    a = rechnen.erzeugen("kalkulation", 16)
+    f = next(f for f in a.felder if f.name == "angebot_a")
+    assert f.loesung == 52096 and not rechnen.stimmt(f, "52.056,00", a.toleranz)
+    assert rechnen.stimmt(f, "52.096,05", a.toleranz)  # anders gerundete Zwischenschritte
+    assert "Versand vergessen" in rechnen.denkfehler(a, {"angebot_a": "52.056,00"})["angebot_a"]
+    for art in rechnen.ARTEN:
+        for seed, a in _alle(art):
+            for f in a.felder:
+                if f.typ == "zahl" and f.einheit.startswith("€"):
+                    assert not rechnen.stimmt(f, de(float(f.loesung) + 0.06), a.toleranz), (art, seed, f.name)
 
 
 def test_text_ip_pfad_und_zahlensysteme():

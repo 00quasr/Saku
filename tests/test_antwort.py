@@ -43,6 +43,18 @@ def test_zahl_deutsch_geschrieben():
     assert antwort.zahl("999999^99") is None  # zu groß für float: kein Absturz
 
 
+def test_zahl_mit_rest_einer_rechnung_ist_keine():
+    """Lieber keine Zahl als geraten: „2^4-2“ hieß 16, „2**10-2“ 2 und „.5“ 5."""
+    for text in ["2^4-2", "2**10-2", ".5", ",5", "-.5", "2^-3", "100/1000", "1.024 - 2", "2,18e14+3"]:
+        assert antwort.zahl(text) is None, text
+    assert antwort.auswerten(a("zahl", ["16"]), {"zahl": "2^4-2"})[0] == 1
+    assert antwort.auswerten(a("zahl", ["5"]), {"zahl": ".5"})[0] == 1
+    from saku.lernen.rechnen import Feld, stimmt
+    assert not stimmt(Feld("n", "Netze", 2, stellen=0), "2**10-2") and not stimmt(Feld("n", "Netze", 16, stellen=0), "2^4-2")
+    for text, wert in [("10 Mbit/s", 10), ("1,5 h/Tag", 1.5), ("4 x 10^-2", 0.04), ("ca. 7,5 h", 7.5)]:  # Einheit mit / bleibt egal
+        assert antwort.zahl(text) == wert, text
+
+
 def test_pruefbar_und_tabelle():
     assert antwort.pruefbar(a("einfach", ["1"])) and not antwort.pruefbar(a("einfach", []))
     assert not antwort.pruefbar(a("frei", ["x"])) and not antwort.pruefbar(None)

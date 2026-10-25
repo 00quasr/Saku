@@ -242,6 +242,21 @@ def test_musterloesung_besteht_typische_fehler_fallen_durch():
     assert len(erwischt) == 16 and all(len(m) >= (1 if t == "GGT" else 2) for t, m in erwischt.items()), erwischt
 
 
+# Fehler, die nur ein eigener Testfall aufdeckt; bei der vollkommenen Zahl ist BIS n − 2 gleichwertig (nur 2 hat n − 1 als Teiler)
+GEZIELT = [("Teilersumme", r"BIS n - 1$", "BIS n - 2"), ("Primzahltest", r"^i ← 2$", "i ← 3"), ("Zählen", r"FÜR i ← 0 ", "FÜR i ← 1 ")]
+
+
+def test_gezielte_fehler_fallen_durch():
+    erwischt = set()
+    for seed in SEEDS:
+        a = rechnen.erzeugen("algorithmus", seed)
+        for titel, muster, ersatz in GEZIELT:
+            if a.titel == titel:
+                falsch = re.sub(muster, ersatz, a.felder[0].loesung, count=1, flags=re.M)
+                assert falsch != a.felder[0].loesung and rechnen.code_vergleich(a, falsch)["ergebnis"] < 3, (seed, a.frage[:120], ersatz)
+                erwischt.add(titel)
+    assert len(erwischt) == len(GEZIELT)
+
 def test_ergebnisstufen_und_ein_festes_beispiel():
     a = next(a for _, a in ((s, rechnen.erzeugen("algorithmus", s)) for s in SEEDS) if a.titel == "Summe")
     kurz = a.felder[0].loesung.replace("BIS länge(zahlen) - 1", "BIS länge(zahlen) - 2")

@@ -62,11 +62,11 @@ def ergebnis_aus_punkten(erreicht: float, moeglich: float) -> int:
 
 
 def scheduler(con: sqlite3.Connection, heute: date | None = None) -> Scheduler:
-    """Das längste Intervall endet am Prüfungstermin; ohne Termin gilt der Standard von FSRS."""
+    """Das längste Intervall endet am Prüfungstermin; ohne Termin oder wenn er vorbei ist, gilt der Standard von FSRS."""
     termin = einstellung(con, termin_schluessel(con))
-    if not termin:
+    tage = (date.fromisoformat(termin) - (heute or date.today())).days if termin else -1
+    if tage < 0:
         return Scheduler(enable_fuzzing=False)
-    tage = (date.fromisoformat(termin) - (heute or date.today())).days
     return Scheduler(maximum_interval=max(1, tage), enable_fuzzing=False)
 
 

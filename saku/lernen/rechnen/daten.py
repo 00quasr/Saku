@@ -228,7 +228,8 @@ def _umrechnung(rng) -> tuple[float, str, str]:
     while True:
         wert = rng.choice([1.5, 2, 3.5, 4, 8, 16, 32, 64, 128, 250, 500, 750])
         von, nach = rng.sample(list(BYTE), 2)
-        if ("i" in von) != ("i" in nach) and 0.01 <= wert * BYTE[von] / BYTE[nach] <= 10 ** 7:
+        # ab 1 unterscheidet sich die Verwechslung (Faktor 1,024) auf zwei Stellen; 0,032768 und 0,03125 wären beide 0,03
+        if ("i" in von) != ("i" in nach) and 1 <= wert * BYTE[von] / BYTE[nach] <= 10 ** 7:
             return wert, von, nach
 
 
