@@ -98,6 +98,11 @@ def test_endlosschleife_und_grenzen(monkeypatch):
         sql.ausfuehren(DDL, DATEN, "SELECT 1;" * (sql.ANWEISUNGEN + 1))
     with pytest.raises(sql.SqlFehler, match="Schreib erst"):
         sql.ausfuehren(DDL, DATEN, " -- nur ein Kommentar\n")
+    # Zerlegen ist quadratisch: ein offenes Anführungszeichen und 200.000 Semikolons dauerten fast eine Minute
+    zerlegen = sql.anweisungen
+    monkeypatch.setattr(sql, "anweisungen", lambda text: zerlegen(text) if len(text) <= sql.ZEICHEN else pytest.fail("zu lang zerlegt"))
+    with pytest.raises(sql.SqlFehler, match="Zu lang: höchstens 20.000 Zeichen"):
+        sql.ausfuehren(DDL, DATEN, "'" + ";" * 200_000)
     # Skript: geänderte Tabellen statt Ergebnis
     skript = sql.ausfuehren(DDL, DATEN, "DELETE FROM kunde WHERE ort IS NULL; UPDATE kunde SET ort = 'Bonn' WHERE id = 1;")
     assert skript["meldung"] == "2 Zeilen geändert" and [t["titel"] for t in skript["tabellen"]] == ["kunde"]
