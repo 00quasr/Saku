@@ -11,7 +11,7 @@ import pytest
 
 from saku.lernen import rechnen
 from saku.lernen.rechnen import Feld
-from saku.lernen.rechnen.basis import de
+from saku.lernen.rechnen.basis import ANDERS, BYTE, de
 
 SEEDS = range(150)
 
@@ -118,6 +118,18 @@ def test_datenmengen_nachgerechnet():
         wert, einheit = re.search(r"\*\*([\d.]+) (GB|TB)\*\*", a.frage).groups()
         exponent = {"GB": 3, "TB": 4}[einheit]
         assert a.loesung["anzeige"] == pytest.approx(_zahl(wert) * 1000 ** exponent / 1024 ** exponent)
+
+
+def test_speicher_kib_und_kb_verwechselt_ist_falsch():
+    """32 KiB in MB sind 0,032768, mit kB gerechnet 0,03125: auf zwei Stellen dasselbe, die Verwechslung fiele nicht auf."""
+    for seed in range(400):
+        a = rechnen.erzeugen("speicher", seed)
+        if a.titel != "Einheiten umrechnen":
+            continue
+        for f in a.felder:
+            wert, von = re.fullmatch(r"([\d.,]+) (\w+)", f.label).groups()
+            for falsch in (_zahl(wert) * BYTE[von] / BYTE[ANDERS[f.einheit]], _zahl(wert) * BYTE[ANDERS[von]] / BYTE[f.einheit]):
+                assert not rechnen.stimmt(f, de(falsch, f.stellen), a.toleranz), (seed, f.label, f.einheit)
 
 
 def test_raid_kalkulation_zahlensysteme_ipv6():
