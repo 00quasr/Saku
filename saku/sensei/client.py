@@ -1,6 +1,6 @@
 """Claude-Anbindung für Pipeline und Sensei: Cache, Protokoll, API oder lokales Claude Code.
 
-strukturiert() liefert JSON nach Schema – über die API oder (Erstlauf der Pipeline) über `claude -p`.
+strukturiert() liefert JSON nach Schema – über die API oder (Pipeline, Standard) über `claude -p`.
 stream() liefert Text Stück für Stück – nur über die API.
 """
 
@@ -23,6 +23,10 @@ class KiFehler(RuntimeError):
 # Modelle mit serverseitigem Fallback, falls eine Anfrage abgelehnt wird
 MIT_FALLBACK = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-opus-5", "claude-fable-5-1"}
 
+# Sekunden ohne Antwort, bis ein Aufruf abbricht (das SDK wartet sonst 10 Minuten und blockiert so einen Server-Thread);
+# Streams schicken laufend Ereignisse, nur große Aufträge ohne Stream (nur in der Pipeline) brauchen länger
+ZEITLIMIT, ZEITLIMIT_GROSS = 60.0, 600.0
+
 _client = None
 
 
@@ -35,7 +39,7 @@ def anthropic_client():
     global _client
     if _client is None:
         import anthropic
-        _client = anthropic.Anthropic(api_key=config.API_KEY or None)
+        _client = anthropic.Anthropic(api_key=config.API_KEY or None, timeout=ZEITLIMIT)
     return _client
 
 
@@ -111,7 +115,8 @@ def _api(modell, system, text, schema, aufwand, max_tokens, bilder=()) -> tuple[
             {"type": "text", "text": f"Bild {name}:"},
             {"type": "image", "source": {"type": "base64", "media_type": _bildtyp(_bytes(bild)),
                                          "data": base64.b64encode(_bytes(bild)).decode()}})]
-        antwort = endpunkt.create(messages=[{"role": "user", "content": inhalt + [{"type": "text", "text": text}]}], **parameter)
+        antwort = endpunkt.create(messages=[{"role": "user", "content": inhalt + [{"type": "text", "text": text}]}],
+                                  timeout=ZEITLIMIT if max_tokens <= 4000 else ZEITLIMIT_GROSS, **parameter)
     except anthropic.APIError as fehler:
         raise KiFehler(f"Claude-API: {fehler}") from fehler
     if antwort.stop_reason in ("refusal", "max_tokens"):
@@ -173,10 +178,21 @@ def stream(con: sqlite3.Connection, zweck: str, system: str, nachrichten: list[d
         raise KiFehler("Kein API-Schlüssel gesetzt (ANTHROPIC_API_KEY in .env).")
     modell = config.MODELLE[rolle]
     endpunkt, parameter = _anfrage(modell, system, max_tokens, aufwand)
+    antwort = None
     try:
         with endpunkt.stream(messages=nachrichten, **parameter) as antwort:
             yield from antwort.text_stream
-            final = antwort.get_final_message()
     except anthropic.APIError as fehler:
         raise KiFehler(f"Claude-API: {fehler}") from fehler
-    _protokoll(con, zweck, modell, _tokens_ein(final.usage), final.usage.output_tokens, False)
+    finally:
+        verbrauch(con, zweck, modell, antwort)
+
+
+def verbrauch(con: sqlite3.Connection, zweck: str, modell: str, antwort) -> None:
+    """Verbrauch eines Streams protokollieren, auch wenn er abbricht (Browser zu, Fehler mittendrin).
+    shortcut: tokens_aus meldet die API erst am Ende; nach einem Abbruch steht dort nur der Stand von message_start."""
+    try:
+        usage = antwort.current_message_snapshot.usage
+    except (AttributeError, AssertionError):  # keine Verbindung oder noch kein message_start: nichts bekannt
+        return
+    _protokoll(con, zweck, modell, _tokens_ein(usage), usage.output_tokens or 0, False)

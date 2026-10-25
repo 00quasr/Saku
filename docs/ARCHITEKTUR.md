@@ -117,11 +117,11 @@ saku/
 Die Pipeline läuft in zwölf Schritten. Jeder Schritt ist wiederholbar: Unveränderte Dateien (gleicher SHA-256-Hash) werden übersprungen, KI-Antworten kommen beim zweiten Lauf aus dem Cache, und Daten werden per Upsert aktualisiert, damit der Lernstand erhalten bleibt.
 
 ```bash
-python -m saku analyse                  # alle Schritte
+python -m saku analyse                  # alle Schritte, KI über das lokale Claude Code (Abo)
 python -m saku analyse --schritt segmente
 python -m saku analyse --ohne-ki        # nur lokale Schritte, kostenlos
-python -m saku analyse --ki claude-code # Erstlauf: KI über das lokale Claude Code statt der API
-python -m saku analyse --schritt sandbox --ki claude-code  # nur die SQL-Sandboxen
+python -m saku analyse --ki api         # KI über die bezahlte Claude-API statt Claude Code
+python -m saku analyse --schritt sandbox # nur die SQL-Sandboxen
 ```
 
 | Schritt | Was passiert | Ergebnis |
@@ -214,6 +214,7 @@ Zuordnungen lassen sich in der App korrigieren. Manuelle Zuordnungen (`quelle = 
 3. Die Reihenfolge ergibt sich topologisch, bei Gleichstand gewinnt das Thema mit dem höheren Punkteanteil: `nx.lexicographical_topological_sort(G, key=…)`.
 4. Kleine Themen werden zu Stationen gebündelt, Ziel sind 8 bis 15 Teilaufgaben je Station.
 5. Für jede Station schreibt Sensei eine kurze Einführung.
+6. Ändert sich die Bündelung, behält eine Station mit gleichen Themen ihre Einführung. Jeder Mini-Test zieht zur neuen Station mit den meisten gemeinsamen Themen (bei Gleichstand zur früheren), kein Ergebnis geht verloren.
 
 ## Datenmodell
 

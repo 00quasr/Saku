@@ -8,7 +8,7 @@ from saku import config, db
 SCHRITTE = ["inventar", "segmente", "loesungen", "aufbereiten", "sandbox", "themen", "klassifikation", "statistik", "wissen", "vektoren", "lernpfad", "bericht"]
 
 
-def ausfuehren(schritt: str | None = None, ohne_ki: bool = False, ki: str = "api", daten: Path | None = None) -> None:
+def ausfuehren(schritt: str | None = None, ohne_ki: bool = False, ki: str = "claude-code", daten: Path | None = None) -> None:
     """Alle Schritte nacheinander oder nur `schritt`; jeder Schritt ist wiederholbar."""
     if schritt and schritt not in SCHRITTE:
         raise SystemExit(f"Unbekannter Schritt „{schritt}“. Möglich: {', '.join(SCHRITTE)}")

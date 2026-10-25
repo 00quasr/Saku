@@ -206,10 +206,12 @@ def _speichern(con: sqlite3.Connection, daten: Path, dok: sqlite3.Row, seiten: l
         for pos, t in enumerate(teile):
             zeilen_alle = [z for e in t["eltern"] for z in e["zeilen"]] + t["zeilen"]
             bilder = rendern(doc, seiten, zeilen_alle, daten, ordner, f"{a['nr']}{t['kennung']}", gliederung["zeilen"])
+            # den Text eines aufbereiteten Teils hat Aufbereiten aus dem Markdown bereinigt, der bleibt
             con.execute(
                 """INSERT INTO teilaufgabe (aufgabe_id, kennung, position, text, punkte, seite, bilder)
                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT (aufgabe_id, kennung) DO UPDATE SET position = excluded.position, text = excluded.text,
+                   ON CONFLICT (aufgabe_id, kennung) DO UPDATE SET position = excluded.position,
+                     text = CASE WHEN teilaufgabe.inhalt IS NULL THEN excluded.text ELSE teilaufgabe.text END,
                      punkte = COALESCE(excluded.punkte, teilaufgabe.punkte), seite = excluded.seite, bilder = excluded.bilder""",
                 (a_id, t["kennung"], pos, text(zeilen_alle), t["punkte"], t["zeilen"][0]["seite"] + 1, json.dumps(bilder)))
         # Reste eines früheren Laufs mit anderer Gliederung weg, solange daran noch nicht gelernt wurde

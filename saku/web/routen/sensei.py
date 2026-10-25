@@ -4,6 +4,7 @@ import base64
 import re
 import time
 import uuid
+from contextlib import closing
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, stream_with_context
 
@@ -23,6 +24,9 @@ MODI = {
     "chat": "Frag Sensei",
     "fachgespraech": "Fachgespräch",
 }
+# Kurze Antworten (Tipp: höchstens drei Sätze, Thema: höchstens 200 Wörter) über das schnelle Modell mit wenig Tokens;
+# Erklären, Variante mit Musterlösung, Chat und Fachgespräch brauchen das starke
+SCHNELL = {"tipp": 1000, "thema": 2000}
 BEWERTUNGEN = {1: "Nicht gewusst", 2: "Teilweise", 3: "Gewusst"}
 
 NICHT_ERREICHBAR = "Sensei ist gerade nicht erreichbar. Der Lösungshinweis bleibt sichtbar, versuch es gleich noch einmal."
@@ -244,25 +248,32 @@ def stream(anfrage_id):
             yield sse("fertig", '<p class="gedaempft">Diese Antwort ist abgelaufen. Frag Sensei einfach noch einmal.</p>')
             return
         con = verbinden(pfad)
+        teile, gespeichert, zuletzt = [], False, 0.0
         try:
-            teile, zuletzt = [], 0.0
             # Rechenaufgaben: Sensei darf Zahlensysteme exakt von Python umrechnen lassen
             ki = werkzeuge.stream if anfrage["rechnen"] else client.stream
             fach = anfrage["modus"] == "fachgespraech"
             system = prompts.fachgespraech_system(anfrage["projekt"]) if fach else prompts.SYSTEM
-            for stueck in ki(con, "fachgespraech" if fach else "tutor", system, _nachrichten(con, anfrage)):
-                teile.append(stueck)
-                # schon beim Schreiben als Markdown zeigen; gedrosselt, sonst rendert der Browser jedes Wort neu
-                if time.monotonic() - zuletzt >= 0.08:
-                    zuletzt = time.monotonic()
-                    yield sse("delta", markdown_zu_html("".join(teile)))
+            modell = {"rolle": "schnell", "max_tokens": SCHNELL[anfrage["modus"]]} if anfrage["modus"] in SCHNELL else {}
+            # closing: bricht der Browser ab, protokolliert der Stream seinen Verbrauch, bevor con zugeht
+            with closing(ki(con, "fachgespraech" if fach else "tutor", system, _nachrichten(con, anfrage), **modell)) as stuecke:
+                for stueck in stuecke:
+                    teile.append(stueck)
+                    # schon beim Schreiben als Markdown zeigen; gedrosselt, sonst rendert der Browser jedes Wort neu
+                    if time.monotonic() - zuletzt >= 0.08:
+                        zuletzt = time.monotonic()
+                        yield sse("delta", markdown_zu_html("".join(teile)))
             text = "".join(teile)
             _speichern(con, anfrage["gespraech"], "assistant", anfrage["modus"], text,
                        anfrage["teilaufgabe_id"], anfrage["thema_id"])
+            gespeichert = True
             yield sse("fertig", suche.quellen_links(con, markdown_zu_html(text)))
         except client.KiFehler:
             yield sse("fertig", f'<p class="hinweis hinweis--fehler">{NICHT_ERREICHBAR}</p>')
         finally:
+            if teile and not gespeichert:  # abgebrochen: die schon bezahlte Teilantwort nicht verlieren
+                _speichern(con, anfrage["gespraech"], "assistant", anfrage["modus"], "".join(teile),
+                           anfrage["teilaufgabe_id"], anfrage["thema_id"])
             con.close()
 
     return Response(stream_with_context(ereignisse()), mimetype="text/event-stream",

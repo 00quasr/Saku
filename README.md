@@ -92,7 +92,7 @@ flowchart TD
     J --> K["12 Bericht"]
 ```
 
-✦ = Claude. Der Erstlauf geht über Claude Code (`--ki claude-code`), Vektoren rechnet [fastembed](https://github.com/qdrant/fastembed) lokal und kostenlos.
+✦ = Claude. Die Analyse geht standardmäßig über Claude Code, Vektoren rechnet [fastembed](https://github.com/qdrant/fastembed) lokal und kostenlos.
 
 ### Die Lernschleife
 
@@ -148,7 +148,7 @@ cp .env.example .env               # Windows: copy .env.example .env
 python -m saku.pipeline.sammeln       # AE, SI, AP1 und WiSo nach data/pdfs/ kopieren
 python -m saku init                    # Datenbank anlegen
 python -m saku assets                  # Oberflächen-Dateien und Schriften laden (einmalig)
-python -m saku analyse --ki claude-code  # Erstlauf: KI-Schritte über das lokale Claude Code
+python -m saku analyse                # KI-Schritte über das lokale Claude Code
 python -m saku start                   # App im eigenen Fenster öffnen
 ```
 
@@ -168,15 +168,15 @@ SAKU_DATENORDNER=/tmp/saku-demo python -m saku start --browser
 | `python -m saku start` | App im eigenen Fenster öffnen; `--browser` öffnet sie im Standardbrowser |
 | `python -m saku init` | Datenbank anlegen oder auf den neuesten Stand bringen |
 | `python -m saku assets` | Basecoat, htmx, force-graph, Lucide, KaTeX und Schriften einmalig laden |
-| `python -m saku analyse` | alle Schritte der Pipeline; `--schritt NAME` nur einen, `--ohne-ki` nur die lokalen, `--ki claude-code` KI über Claude Code statt API |
-| `python -m saku analyse --schritt sandbox --ki claude-code` | nur die SQL-Sandboxen bauen; bearbeitet nur Aufgaben, die noch keine haben |
+| `python -m saku analyse` | alle Schritte der Pipeline; `--schritt NAME` nur einen, `--ohne-ki` nur die lokalen, `--ki api` KI über die bezahlte Claude-API statt Claude Code |
+| `python -m saku analyse --schritt sandbox` | nur die SQL-Sandboxen bauen; bearbeitet nur Aufgaben, die noch keine haben |
 | `python -m saku lernstand export DATEI` | Lernstand als JSON-Datei mitnehmen (auch in den Einstellungen unter Daten) |
 | `python -m saku lernstand import DATEI` | Lernstand übernehmen; mehrfach importieren ändert nichts |
 | `python -m saku.pipeline.sammeln` | Prüfungen aus `data/quellen/` (auch ZIPs) nach `data/pdfs/` kopieren |
 | `python -m saku paket [DATEI]` | Datenbank und benötigte Bilder als Archiv für Saku im Netz, sonst nach `data/saku-paket.tar.gz` ([Deploy](docs/DEPLOY.md)) |
 | `python -m saku server` | Saku im Netz betreiben (gunicorn, nur mit `SAKU_PASSWORT`), z. B. auf Railway ([Deploy](docs/DEPLOY.md)) |
 
-Die KI-Schritte der Analyse (Deckblätter, Aufgaben neu aufbauen, SQL-Sandboxen, Klassifikation, Wissensseiten und Begriffe, Lernpfad, Einführungen) laufen beim Erstlauf über das lokal installierte [Claude Code](https://code.claude.com) (`claude -p`, eigenes Login, kein API-Schlüssel nötig). Spätere Läufe und Sensei nutzen die Claude-API. Beide Wege teilen sich denselben Cache, eine schon beantwortete Anfrage kostet also nichts mehr. `python -m saku analyse --ohne-ki` läuft komplett lokal.
+Die KI-Schritte der Analyse (Deckblätter, Aufgaben neu aufbauen, SQL-Sandboxen, Klassifikation, Wissensseiten und Begriffe, Lernpfad, Einführungen) laufen bei jedem Lauf über das lokal installierte [Claude Code](https://code.claude.com) (`claude -p`, eigenes Login, kein API-Schlüssel nötig). Nur mit `--ki api` gehen sie über die bezahlte Claude-API; Sensei nutzt immer die API. Beide Wege teilen sich denselben Cache, eine schon beantwortete Anfrage kostet also nichts mehr. `python -m saku analyse --ohne-ki` läuft komplett lokal.
 
 ## Datensicherheit
 

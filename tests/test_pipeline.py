@@ -126,9 +126,8 @@ def test_regeln_ohne_ki():
     assert klassifikation.regeln(th, "Schreiben Sie ein SELECT mit JOIN") == [(1, 1.0)]
 
 
-def test_pipeline_ende_zu_ende(tmp_path):
-    """Inventar-Daten von Hand, dann Segmente, Lösungen, Themen, Klassifikation ohne KI, Statistik, Lernpfad."""
-    daten = tmp_path
+def _inventar(daten):
+    """Inventar-Daten von Hand: eine erfundene Prüfung mit Aufgaben- und Lösungs-PDF."""
     (daten / "pdfs").mkdir()
     pfade = [_pdf(daten / "pdfs" / "aufgaben.pdf", AUFGABEN), _pdf(daten / "pdfs" / "loesungen.pdf", LOESUNGEN)]
     (daten / "themen.md").write_text("# Planen eines Softwareproduktes\n## Datenbanken\n- Datenmodell: Entität, Normalform\n"
@@ -139,6 +138,13 @@ def test_pipeline_ende_zu_ende(tmp_path):
     for pfad, art in zip(pfade, ("aufgaben", "loesungen")):
         con.execute("INSERT INTO dokument (dateiname, sha256, seiten, art, pruefung_id) VALUES (?, ?, 2, ?, ?)",
                     (pfad.name, hashlib.sha256(pfad.read_bytes()).hexdigest(), art, p_id))
+    return con
+
+
+def test_pipeline_ende_zu_ende(tmp_path):
+    """Inventar-Daten von Hand, dann Segmente, Lösungen, Themen, Klassifikation ohne KI, Statistik, Lernpfad."""
+    daten = tmp_path
+    con = _inventar(daten)
     for schritt in (segmente, loesungen, themen, klassifikation, statistik, lernpfad):
         schritt.ausfuehren(con, daten, True, "api")
 
@@ -197,7 +203,7 @@ def test_ohne_ki_behaelt_ki_zuordnung(tmp_path):
 def test_lernpfad_neu_gebuendelt_behaelt_fortschritt(tmp_path):
     """Ändert sich die Bündelung, behalten Stationen mit gleichen Themen Einführung und bestandenen Mini-Test."""
     con = _leere_db(tmp_path)
-    (tmp_path / "themen.md").write_text("# B\n## Eins\n- U1\n## Zwei\n- U2\n", encoding="utf-8")
+    (tmp_path / "themen.md").write_text(f"# {inventar.PLANEN}\n## Eins\n- U1\n## Zwei\n- U2\n", encoding="utf-8")
     themen.ausfuehren(con, tmp_path, True, "api")
     eins, zwei = (con.execute("SELECT id FROM thema WHERE name = ?", (n,)).fetchone()[0] for n in ("Eins", "Zwei"))
     for pos, ids in enumerate([[eins], [eins, zwei]], start=1):  # alte Gliederung: Zwei hing an Eins
@@ -230,3 +236,65 @@ def test_deckblatt_si_ap1_und_kopfleiste():
     assert inventar.teil_und_beruf(ap1) == ("AP1", "IT")
     scan = inventar.deckblatt(["kaum lesbar Sommer 2030"], "Sommer 2030 G1 (SI).pdf")
     assert (scan["bereich"], scan["beruf"]) == (inventar.KONZEPTION, "1202")
+
+
+def test_analyse_standardmaessig_ueber_claude_code(tmp_path, monkeypatch):
+    """Ohne --ki laufen die KI-Schritte über das Abo (Claude Code), nicht über die bezahlte API; --ki api geht weiter."""
+    import inspect
+
+    import saku.pipeline
+    from saku import __main__, config
+    assert inspect.signature(saku.pipeline.ausfuehren).parameters["ki"].default == "claude-code"
+    monkeypatch.setattr(config, "DATEN", tmp_path)
+    aufrufe = []
+    monkeypatch.setattr(saku.pipeline, "ausfuehren", lambda **kw: aufrufe.append(kw["ki"]))
+    for argv in (["saku", "analyse"], ["saku", "analyse", "--ki", "api"]):
+        monkeypatch.setattr("sys.argv", argv)
+        __main__.main()
+    assert aufrufe == ["claude-code", "api"]
+
+
+def test_segmente_behaelt_aufbereiteten_text(tmp_path):
+    """Ein neuer Segmente-Lauf überschreibt den Text nicht, den Aufbereiten aus dem Markdown gesetzt hat."""
+    con = _inventar(tmp_path)
+    segmente.ausfuehren(con, tmp_path, True, "api")
+    t_id = con.execute("SELECT id FROM teilaufgabe WHERE kennung = 'aa'").fetchone()[0]
+    con.execute("UPDATE teilaufgabe SET inhalt = '**Beschreiben** Sie …', text = 'Beschreiben Sie bereinigt' WHERE id = ?", (t_id,))
+    segmente.ausfuehren(con, tmp_path, True, "api")
+    assert con.execute("SELECT text FROM teilaufgabe WHERE id = ?", (t_id,)).fetchone()[0] == "Beschreiben Sie bereinigt"
+    # ohne Inhalt bleibt der erkannte Text aus dem PDF
+    assert "Angriff" in con.execute("SELECT text FROM teilaufgabe WHERE kennung = 'ab'").fetchone()[0]
+
+
+def test_lernpfad_neu_gebuendelt_behaelt_alle_mini_tests(tmp_path):
+    """Ohne Station mit gleichen Themen zieht jeder Mini-Test zur neuen Station mit den meisten gemeinsamen Themen
+    (Gleichstand: die frühere); die Einführung bleibt nur bei gleichen Themen."""
+    con = _leere_db(tmp_path)
+    (tmp_path / "themen.md").write_text(f"# {inventar.PLANEN}\n## Eins\n- U1\n## Zwei\n- U2\n## Drei\n- U3\n", encoding="utf-8")
+    themen.ausfuehren(con, tmp_path, True, "api")
+    eins, zwei, drei = (con.execute("SELECT id FROM thema WHERE name = ?", (n,)).fetchone()[0] for n in ("Eins", "Zwei", "Drei"))
+    alt = {}
+    for pos, ids in enumerate([[eins], [zwei, drei], [drei]], start=1):
+        alt[pos] = con.execute("INSERT INTO station (position, titel, einfuehrung) VALUES (?, 't', ?)", (pos, f"E{pos}")).lastrowid
+        con.executemany("INSERT INTO station_thema VALUES (?, ?)", [(alt[pos], i) for i in ids])
+    for s_id, bestanden in ((alt[1], 1), (alt[1], 0), (alt[2], 1)):
+        con.execute("INSERT INTO stationstest (station_id, punkte_erreicht, punkte_moeglich, bestanden) VALUES (?, 4, 5, ?)",
+                    (s_id, bestanden))
+    p_id = inventar.pruefung_anlegen(con, {"jahr": 2030, "saison": "Sommer", "bereich": inventar.PLANEN, "format": "aktuell", "dauer_min": 90})
+    for nr, th, anzahl in ((1, eins, 4), (2, zwei, 4), (3, drei, 10)):  # neu: [Drei], [Eins, Zwei]
+        a_id = con.execute("INSERT INTO aufgabe (pruefung_id, nummer) VALUES (?, ?)", (p_id, nr)).lastrowid
+        for k in "abcdefghij"[:anzahl]:
+            t_id = con.execute("INSERT INTO teilaufgabe (aufgabe_id, kennung, position, punkte) VALUES (?, ?, 0, 2)", (a_id, k)).lastrowid
+            con.execute("INSERT INTO teilaufgabe_thema (teilaufgabe_id, thema_id, quelle) VALUES (?, ?, 'ki')", (t_id, th))
+    tests_vorher = con.execute("SELECT id, punkte_erreicht, bestanden FROM stationstest ORDER BY id").fetchall()
+    con.commit()
+    lernpfad.ausfuehren(con, tmp_path, True, "api")
+
+    stationen = {frozenset(int(i) for i in z[2].split(",")): (z[0], z[1]) for z in con.execute(
+        "SELECT s.id, s.einfuehrung, group_concat(st.thema_id) FROM station s JOIN station_thema st ON st.station_id = s.id GROUP BY s.id")}
+    assert set(stationen) == {frozenset({drei}), frozenset({eins, zwei})}
+    assert [tuple(z) for z in con.execute("SELECT id, punkte_erreicht, bestanden FROM stationstest ORDER BY id")] == \
+        [tuple(z) for z in tests_vorher]
+    paar, nur_drei = stationen[frozenset({eins, zwei})], stationen[frozenset({drei})]
+    assert [z[0] for z in con.execute("SELECT station_id FROM stationstest ORDER BY id")] == [paar[0], paar[0], nur_drei[0]]
+    assert (paar[1], nur_drei[1]) == (None, "E3")

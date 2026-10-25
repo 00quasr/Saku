@@ -1,6 +1,6 @@
 # Sensei 先生 – der KI-Tutor
 
-Sensei ist der KI-Tutor von Saku. Er läuft über die Claude-API und kennt in jedem Moment den Kontext: die Teilaufgabe, die Einleitung ihrer Aufgabe, den Lösungshinweis, das Thema und den eigenen Lernstand. Außerdem hilft dieselbe Anbindung der Pipeline beim Analysieren; deren Erstlauf geht auch über das lokale Claude Code (`claude -p`, siehe [Architektur](ARCHITEKTUR.md#pipeline)).
+Sensei ist der KI-Tutor von Saku. Er läuft über die Claude-API und kennt in jedem Moment den Kontext: die Teilaufgabe, die Einleitung ihrer Aufgabe, den Lösungshinweis, das Thema und den eigenen Lernstand. Außerdem hilft dieselbe Anbindung der Pipeline beim Analysieren; die Pipeline läuft dabei standardmäßig über das lokale Claude Code (`claude -p`, siehe [Architektur](ARCHITEKTUR.md#pipeline)).
 
 ## Modi
 
@@ -22,8 +22,8 @@ Zwei Rollen, beide in `.env` einstellbar:
 
 | Rolle | Variable | Wofür |
 |---|---|---|
-| schnell | `SAKU_MODELL_SCHNELL` (Haiku) | Deckblätter lesen, Teilaufgaben klassifizieren, Suchbegriffe bilden |
-| stark | `SAKU_MODELL_STARK` (Sonnet) | alle Tutor-Modi, Antworten prüfen, Lernpfad, Einführungen |
+| schnell | `SAKU_MODELL_SCHNELL` (Haiku) | Deckblätter lesen, Teilaufgaben klassifizieren, Suchbegriffe bilden, die kurzen Tutor-Modi Tipp und Thema erklären |
+| stark | `SAKU_MODELL_STARK` (Sonnet) | Erklären, Ähnliche Übung, Frag Sensei, Fachgespräch, Antworten prüfen, Lernpfad, Einführungen |
 
 Aktuelle Modellnamen: [Claude-Dokumentation, Modellübersicht](https://platform.claude.com/docs/en/about-claude/models/overview).
 
@@ -151,13 +151,14 @@ Alle Schritte rufen `client.strukturiert()` mit einem JSON-Schema auf; Antworten
 
 - **Cache:** Anfragen mit identischem Inhalt werden aus `ki_cache` beantwortet. Ein zweiter Pipeline-Lauf kostet so fast nichts. Für den Chat gilt das nicht.
 - **Prompt-Caching:** Gleichbleibende Teile wie Systemprompt und Themenliste werden bei der API als cachebar markiert.
-- **Erstlauf über Claude Code:** Die einmaligen Pipeline-Schritte laufen über `claude -p` mit eigenem Login statt über die API.
-- **Protokoll:** Jeder Aufruf landet mit Tokens in `ki_aufruf`. Bunseki zeigt die Summen.
+- **Pipeline über Claude Code:** Die Pipeline-Schritte laufen standardmäßig über `claude -p` mit eigenem Login; über die API nur mit `--ki api`.
+- **Modell je Modus:** Tipp (höchstens drei Sätze) und Thema erklären (höchstens 200 Wörter) laufen über das schnelle Modell mit wenig `max_tokens` (`SCHNELL` in `web/routen/sensei.py`), alle anderen Modi über das starke.
+- **Protokoll:** Jeder Aufruf landet mit Tokens in `ki_aufruf`, auch ein Stream, den der Browser mittendrin schließt (dann mit den bis dahin bekannten Tokens). Die schon geschriebene Teilantwort bleibt im Verlauf. Bunseki zeigt die Summen.
 
 ## Fehler und Grenzen
 
 - **Kein API-Schlüssel:** Die Sensei-Knöpfe sind ausgegraut, mit einem Hinweis, wo der Schlüssel hingehört. Alles andere funktioniert weiter.
-- **Keine Verbindung:** Eine freundliche Meldung, die Lösung bleibt sichtbar. Das SDK wiederholt fehlgeschlagene Anfragen automatisch.
+- **Keine Verbindung:** Eine freundliche Meldung, die Lösung bleibt sichtbar. Das SDK wiederholt fehlgeschlagene Anfragen automatisch. Nach 60 Sekunden ohne Antwort bricht ein Aufruf ab, damit ein hängender Aufruf die App nicht blockiert; nur große Pipeline-Aufträge ohne Stream dürfen bis zu 10 Minuten dauern (`ZEITLIMIT` in `sensei/client.py`).
 - **KI kann sich irren:** Der Lösungshinweis bleibt immer sichtbar. Bewertungen und Punkte schlägt Sensei nur vor.
 - **Fehlender Lösungshinweis:** Sensei erklärt trotzdem, aber mit dem sichtbaren Hinweis, dass es keine offizielle Lösung gibt.
 
