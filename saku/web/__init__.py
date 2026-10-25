@@ -159,6 +159,9 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     app.config["SENSEI_BEREIT"] = bool(config.API_KEY)
     app.config["FENSTER"] = False  # True im eigenen App-Fenster (python -m saku start)
     app.config["SERVER"] = server
+    # Zeichnungen kommen als data-URL im Formular (bis 5 MB, base64 ein Drittel mehr); Flask nimmt sonst nur 500 kB.
+    # Kein MAX_CONTENT_LENGTH: das Paket (bis 2 GB) liest kern.paket_hochladen selbst in Blöcken aus dem Rumpf
+    app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
     # DNS-Rebinding: eine fremde Seite, deren Name auf 127.0.0.1 zeigt, gälte im Browser als gleiche Herkunft und könnte
     # Lernstand lesen und Sensei (API-Kosten) aufrufen – Flask beantwortet jeden anderen Host-Namen mit 400
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost", *config.domains()]  # Saku lauscht lokal nur auf IPv4
