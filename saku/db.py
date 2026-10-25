@@ -2,7 +2,9 @@
 
 import json
 import logging
+import os
 import sqlite3
+import tempfile
 from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
@@ -89,12 +91,17 @@ def sichern(pfad: Path | None = None, erzwingen: bool = False, behalten: int = 7
     if not pfad.exists() or (ziel.exists() and not erzwingen):
         return None
     ordner.mkdir(exist_ok=True)
-    teil = ziel.with_suffix(".teil")  # erst fertig schreiben, dann umbenennen: nie eine halbe Sicherung
-    teil.unlink(missing_ok=True)
-    kopieren(pfad, teil)
-    teil.replace(ziel)
+    # erst fertig schreiben, dann umbenennen: nie eine halbe Sicherung. Eine Teildatei je Aufruf, denn im Server sichern
+    # nach Mitternacht mehrere Anfragen gleichzeitig
+    datei, teil = tempfile.mkstemp(".teil", f"{ziel.stem}-", ordner)
+    os.close(datei)
+    try:
+        kopieren(pfad, teil)
+        os.replace(teil, ziel)
+    finally:
+        Path(teil).unlink(missing_ok=True)
     for alt in sorted(ordner.glob("saku-????-??-??.db"))[:-behalten]:
-        alt.unlink()
+        alt.unlink(missing_ok=True)  # eine gleichzeitige Sicherung räumt dieselben weg
     return ziel
 
 
