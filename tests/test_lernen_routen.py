@@ -274,11 +274,13 @@ def test_wann_und_tag():
 
 def test_verlauf_nach_tagen_mit_filter(client, con):
     assert "Noch keine Bewertung" in client.get("/keiko/verlauf").get_data(as_text=True)
-    from datetime import datetime, timedelta, timezone
+    from datetime import date, datetime, time, timedelta, timezone
 
     from saku.lernen import karten
     jetzt = datetime.now(timezone.utc)
-    karten.bewerten(con, 1, 1, jetzt=jetzt - timedelta(days=1), dauer_s=120)
+    # gestern Mittag, Ortszeit: jetzt - 1 Tag ist am Tag der Zeitumstellung (25 Stunden) früh am Morgen noch heute
+    gestern = datetime.combine(date.today() - timedelta(days=1), time(12)).astimezone(timezone.utc)
+    karten.bewerten(con, 1, 1, jetzt=gestern, dauer_s=120)
     karten.bewerten(con, 1, 3, jetzt=jetzt, quelle="sensei", punkte=5)
     karten.bewerten(con, 2, 2, jetzt=jetzt, quelle="simulation")
     html = client.get("/keiko/verlauf").get_data(as_text=True)

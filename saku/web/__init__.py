@@ -16,6 +16,10 @@ from saku.db import einstellung, taeglich_sichern, verbinden
 
 BERUFE = {"1201": "Anwendungsentwicklung", "1202": "Systemintegration"}
 
+# Bilder nur von Saku selbst: ein Bild von außen im Markdown (Sensei, Notizen) verriete beim Laden, wer was liest; data:
+# für Favicon und Zeichnungen. Ohne script-src: Vorlagen haben Inline-Skripte (Einstellungen, Themen-Graph)
+CSP = "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
 # (Endpunkt, Kanji, Wort) für die Seitenleiste; Endpunkte heißen intern weiter nach den alten Bereichsnamen
 BEREICHE = [
     ("heute.index", "今", "Heute"),
@@ -155,6 +159,9 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     app.config["SENSEI_BEREIT"] = bool(config.API_KEY)
     app.config["FENSTER"] = False  # True im eigenen App-Fenster (python -m saku start)
     app.config["SERVER"] = server
+    # Zeichnungen kommen als data-URL im Formular (bis 5 MB, base64 ein Drittel mehr); Flask nimmt sonst nur 500 kB.
+    # Kein MAX_CONTENT_LENGTH: das Paket (bis 2 GB) liest kern.paket_hochladen selbst in Blöcken aus dem Rumpf
+    app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
     # DNS-Rebinding: eine fremde Seite, deren Name auf 127.0.0.1 zeigt, gälte im Browser als gleiche Herkunft und könnte
     # Lernstand lesen und Sensei (API-Kosten) aufrufen – Flask beantwortet jeden anderen Host-Namen mit 400
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost", *config.domains()]  # Saku lauscht lokal nur auf IPv4
@@ -223,6 +230,15 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     if server:
         # sonst sicherte Saku nur bei jedem Deploy; ist die von heute schon da, kostet das einen Blick ins Verzeichnis
         app.before_request(lambda: taeglich_sichern(app.config["DB_PFAD"]))
+
+    @app.after_request
+    def kopfzeilen(antwort):
+        antwort.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+                                "Referrer-Policy": "same-origin"})
+        # im Netz: Seiten und Bilder mit Prüfungstext bleiben nach dem Abmelden nicht im Cache des Browsers
+        if app.config["PASSWORT"] and request.endpoint != "static":
+            antwort.headers["Cache-Control"] = "no-store"
+        return antwort
 
     @app.errorhandler(OverflowError)
     def zahl_zu_gross(fehler):
