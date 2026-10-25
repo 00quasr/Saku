@@ -65,6 +65,22 @@ def test_michi_pfad_station_und_freischaltung(client, con):
     assert client.post("/michi/2/test", data={"teilaufgabe": "4", "punkte-4": "viel"}).status_code == 400
 
 
+
+def test_mini_test_zweimal_abgeschickt_zaehlt_einmal(client, con):
+    """Doppelklick oder neu laden schickt das Formular noch einmal: jede Teilaufgabe zählt trotzdem nur einmal."""
+    vorher = con.execute("SELECT COUNT(*) FROM stationstest").fetchone()[0]
+    assert client.post("/michi/1/test", data={"teilaufgabe": "1", "punkte-1": "1"}).status_code == 400  # nie geöffnet
+    ids = re.findall(r'name="teilaufgabe" value="(\d+)"', client.get("/michi/1/test").get_data(as_text=True))
+    daten = {"teilaufgabe": ids} | {f"punkte-{i}": "0" for i in ids}
+    assert "Noch nicht." in client.post("/michi/1/test", data=daten, headers=HTMX).get_data(as_text=True)
+    zweites = client.post("/michi/1/test", data=daten | {f"punkte-{i}": "99" for i in ids}, headers=HTMX)
+    assert zweites.status_code == 200 and "Noch nicht." in zweites.get_data(as_text=True)  # das Ergebnis von eben
+    assert con.execute("SELECT COUNT(*) FROM bewertung WHERE quelle = 'stationstest'").fetchone()[0] == len(ids)
+    assert con.execute("SELECT COUNT(*) FROM stationstest").fetchone()[0] == vorher + 1
+    assert not pfad.stationen(con)[0]["bestanden"]
+    client.get("/michi/1/test")  # ein neuer, noch offener Test verdrängt das letzte Ergebnis nicht
+    assert "Zuletzt: 0 von" in client.get("/michi/1").get_data(as_text=True)
+
 def test_shiken_simulation_bis_zum_hanko(client, con):
     assert "頑張って" in client.get("/shiken/").get_data(as_text=True)
     start = client.post("/shiken/neu", data={"bereich": "Entwicklung und Umsetzung von Algorithmen"})

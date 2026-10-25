@@ -34,7 +34,7 @@ def station(station_id):
     con = db()
     s, stationen = _station_oder_404(con, station_id)
     letzter = con.execute(
-        "SELECT punkte_erreicht, punkte_moeglich, bestanden FROM stationstest WHERE station_id = ? "
+        "SELECT punkte_erreicht, punkte_moeglich, bestanden FROM stationstest WHERE station_id = ? AND beendet_am IS NOT NULL "
         "ORDER BY id DESC LIMIT 1", (station_id,)).fetchone()
     return render_template(
         "michi/station.html", station=s, stationen=stationen, stufen=pfad.STUFEN, letzter=letzter,
@@ -65,8 +65,10 @@ def test(station_id):
     if s["gesperrt"]:  # Der Pfad sperrt nur sich selbst; geübt wird in Keiko
         return redirect(url_for("michi.station", station_id=station_id))
     if request.method == "GET":
-        return render_template("michi/test.html", station=s, stationen=stationen,
-                               aufgaben=karten.lade(con, pfad.testaufgaben(con, station_id)))
+        aufgaben = karten.lade(con, pfad.testaufgaben(con, station_id))
+        if aufgaben:
+            pfad.test_starten(con, station_id)
+        return render_template("michi/test.html", station=s, stationen=stationen, aufgaben=aufgaben)
 
     ids = request.form.getlist("teilaufgabe", type=int)
     # nicht geprüft, also ohne Punkte: anklickbare und SQL mit Sandbox wertet Saku selbst aus
@@ -79,7 +81,8 @@ def test(station_id):
                 raise ValueError
         except ValueError:
             abort(400)
-    ergebnis = pfad.test_auswerten(con, station_id, punkte)
+    if not (ergebnis := pfad.test_auswerten(con, station_id, punkte)):
+        abort(400)  # kein Mini-Test geöffnet
     stationen = pfad.stationen(con)
     naechste = next((n for n in stationen if n["position"] > s["position"]), None)
     return seite_oder_fragment("michi/test.html", "michi/_ergebnis.html", station=s, stationen=stationen,

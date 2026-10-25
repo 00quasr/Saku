@@ -118,23 +118,28 @@ def laufende(con: sqlite3.Connection) -> sqlite3.Row | None:
 
 
 def auswerten(con: sqlite3.Connection, sim_id: int, punkte: dict[int, float]) -> None:
-    """Speichert die vergebenen Punkte, Note und Ergebnis; jede Teilaufgabe fließt als Bewertung in den Lernstand."""
+    """Speichert die vergebenen Punkte, Note und Ergebnis; jede Teilaufgabe fließt als Bewertung in den Lernstand.
+    Nur einmal: hat die Simulation schon eine Note (zweite Abgabe, Doppelklick), ändert sich nichts."""
     zeilen = con.execute(
         "SELECT st.teilaufgabe_id, st.antwort, COALESCE(t.punkte, 0) AS maximal FROM simulation_teilaufgabe st "
         "JOIN teilaufgabe t ON t.id = st.teilaufgabe_id WHERE st.simulation_id = ?", (sim_id,)).fetchall()
-    erreicht = moeglich = 0.0
+    erreicht = {z["teilaufgabe_id"]: min(max(punkte.get(z["teilaufgabe_id"], 0.0), 0.0), z["maximal"]) for z in zeilen}
+    summe, moeglich = sum(erreicht.values(), 0.0), sum((z["maximal"] for z in zeilen), 0.0)
+    punkte_100 = umrechnen(summe, moeglich)
+    # in einer Anweisung: von zwei gleichzeitigen Anfragen setzt nur eine die Note
+    zuerst = con.execute(
+        "UPDATE simulation SET beendet_am = COALESCE(beendet_am, datetime('now')), punkte_erreicht = ?, "
+        "punkte_moeglich = ?, note = ?, bestanden = ? WHERE id = ? AND note IS NULL",
+        (summe, moeglich, note(punkte_100), int(punkte_100 >= BESTANDEN_AB), sim_id)).rowcount
+    con.commit()
+    if not zuerst:
+        return
     for z in zeilen:
-        p = min(max(punkte.get(z["teilaufgabe_id"], 0.0), 0.0), z["maximal"])
+        p = erreicht[z["teilaufgabe_id"]]
         con.execute("UPDATE simulation_teilaufgabe SET punkte_erreicht = ?, quelle = 'selbst' "
                     "WHERE simulation_id = ? AND teilaufgabe_id = ?", (p, sim_id, z["teilaufgabe_id"]))
-        erreicht, moeglich = erreicht + p, moeglich + z["maximal"]
         if z["maximal"]:
             bewerten(con, z["teilaufgabe_id"], ergebnis_aus_punkten(p, z["maximal"]), quelle="simulation", antwort=_als_text(z["antwort"]))
-    punkte_100 = umrechnen(erreicht, moeglich)
-    con.execute(
-        "UPDATE simulation SET beendet_am = COALESCE(beendet_am, datetime('now')), punkte_erreicht = ?, "
-        "punkte_moeglich = ?, note = ?, bestanden = ? WHERE id = ?",
-        (erreicht, moeglich, note(punkte_100), int(punkte_100 >= BESTANDEN_AB), sim_id))
     con.commit()
 
 

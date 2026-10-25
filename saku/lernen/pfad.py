@@ -68,23 +68,34 @@ def testaufgaben(con: sqlite3.Connection, station_id: int, anzahl: int = 5) -> l
     )]
 
 
-def test_auswerten(con: sqlite3.Connection, station_id: int, punkte: dict[int, float]) -> dict:
-    """Speichert den Mini-Test: bestanden ab stationstest_schwelle; jede Teilaufgabe zählt als Bewertung."""
+def test_starten(con: sqlite3.Connection, station_id: int) -> None:
+    """Öffnet einen Mini-Test der Station; ein älterer offener (ohne Ergebnis) fällt weg, test_auswerten schließt ihn."""
+    con.execute("DELETE FROM stationstest WHERE station_id = ? AND beendet_am IS NULL AND punkte_moeglich IS NULL", (station_id,))
+    con.execute("INSERT INTO stationstest (station_id) VALUES (?)", (station_id,))
+    con.commit()
+
+
+def test_auswerten(con: sqlite3.Connection, station_id: int, punkte: dict[int, float]) -> dict | None:
+    """Wertet den offenen Mini-Test aus: bestanden ab stationstest_schwelle; jede Teilaufgabe zählt als Bewertung.
+    Zweimal abgeschickt (Doppelklick, neu laden) zählt einmal: dann das letzte Ergebnis, None ohne eins."""
     erlaubt = set(teilaufgaben(con, station_id))
     maximal = dict(con.execute(
         f"SELECT id, punkte FROM teilaufgabe WHERE id IN ({','.join('?' * len(punkte))})", list(punkte)
     ).fetchall()) if punkte else {}
-    erreicht = moeglich = 0.0
-    for t_id, p in punkte.items():
-        if t_id not in erlaubt or not maximal.get(t_id):
-            continue
-        p = min(max(p, 0.0), maximal[t_id])
-        erreicht, moeglich = erreicht + p, moeglich + maximal[t_id]
-        bewerten(con, t_id, ergebnis_aus_punkten(p, maximal[t_id]), quelle="stationstest")
+    gezaehlt = {t_id: min(max(p, 0.0), maximal[t_id]) for t_id, p in punkte.items() if t_id in erlaubt and maximal.get(t_id)}
+    erreicht, moeglich = sum(gezaehlt.values(), 0.0), sum((maximal[t_id] for t_id in gezaehlt), 0.0)
     schwelle = float(einstellung(con, "stationstest_schwelle", "0.8"))
     bestanden = moeglich > 0 and erreicht / moeglich >= schwelle
-    con.execute(
-        "INSERT INTO stationstest (station_id, beendet_am, punkte_erreicht, punkte_moeglich, bestanden) "
-        "VALUES (?, datetime('now'), ?, ?, ?)", (station_id, erreicht, moeglich, int(bestanden)))
+    # in einer Anweisung: von zwei gleichzeitigen Anfragen schließt nur eine den offenen Test
+    zuerst = con.execute(
+        "UPDATE stationstest SET beendet_am = datetime('now'), punkte_erreicht = ?, punkte_moeglich = ?, bestanden = ? "
+        "WHERE id = (SELECT MAX(id) FROM stationstest WHERE station_id = ? AND beendet_am IS NULL AND punkte_moeglich IS NULL)",
+        (erreicht, moeglich, int(bestanden), station_id)).rowcount
     con.commit()
+    if not zuerst:
+        letzter = con.execute("SELECT punkte_erreicht, punkte_moeglich, bestanden FROM stationstest WHERE station_id = ? "
+                              "AND beendet_am IS NOT NULL ORDER BY id DESC LIMIT 1", (station_id,)).fetchone()
+        return {"erreicht": letzter[0], "moeglich": letzter[1], "bestanden": bool(letzter[2]), "schwelle": schwelle} if letzter else None
+    for t_id, p in gezaehlt.items():
+        bewerten(con, t_id, ergebnis_aus_punkten(p, maximal[t_id]), quelle="stationstest")
     return {"erreicht": erreicht, "moeglich": moeglich, "bestanden": bestanden, "schwelle": schwelle}
