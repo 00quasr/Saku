@@ -3,7 +3,7 @@
 
 flask>=3.1              # Web-App (TRUSTED_HOSTS)
 pymupdf>=1.24           # PDFs lesen, Ausschnitte rendern
-anthropic>=2.3          # Claude-API (Sensei und Pipeline; betas, output_config)
+anthropic>=1.17         # Claude-API (Sensei und Pipeline; betas, output_config)
 python-dotenv>=1.0      # .env einlesen
 fsrs>=6.0,<7            # Wiederholungsplanung wie in Anki (gespeicherte Karten sind JSON dieser Version)
 networkx>=3.2           # Graph für Lernpfad und Garten

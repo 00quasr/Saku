@@ -25,12 +25,14 @@ def test_mit_passwort_nichts_im_cache(daten, monkeypatch):
     assert client.get("/").headers["Cache-Control"] == "no-store"  # die Weiterleitung zur Anmeldung
     with client.session_transaction() as sitzung:
         sitzung["angemeldet"] = True
-    assert client.get("/").headers["Cache-Control"] == "no-store"
+    seite = client.get("/")
+    assert seite.headers["Cache-Control"] == "no-store" and '"historyCacheSize": 0' in seite.get_data(as_text=True)
     assert client.get("/keiko/1/loesung", headers={"HX-Request": "true"}).headers["Cache-Control"] == "no-store"
     assert "no-store" not in client.get("/static/js/saku.js").headers.get("Cache-Control", "")
 
 
-def test_lokal_cache_wie_bisher_und_htmx_ohne_abbilder(client):
+def test_lokal_cache_und_htmx_wie_bisher(client):
+    """Lokal meldet sich niemand ab: Zurück bleibt schnell (htmx-Abbilder), kein no-store."""
     antwort = client.get("/")
     assert "Cache-Control" not in antwort.headers
-    assert '"historyCacheSize": 0' in antwort.get_data(as_text=True)
+    assert "historyCacheSize" not in antwort.get_data(as_text=True)
