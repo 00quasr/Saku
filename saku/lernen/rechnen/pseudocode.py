@@ -474,8 +474,9 @@ def _zaehlen(rng):
         bedingung = (">" if art_ == "über" else ">=", _x(), "grenze")
         auftrag = (f"zählt, wie viele Bestellungen {'über der Grenze liegen (mehr als' if art_ == 'über' else 'die Grenze erreichen (mindestens'}"
                    " `grenze` Euro) und eine Freigabe brauchen, und die Anzahl ausgibt")
+        # der erste Wert passt (eine Schleife ab Index 1 fällt auf), einer liegt genau auf der Grenze
         eingaben, faelle = {"grenze": "ganze Zahl"}, [{"zahlen": [grenze, grenze - 1, grenze + 1], "grenze": grenze},
-                                                     {"zahlen": [1, 2, 3], "grenze": 3}]
+                                                     {"zahlen": [1, 2, 3], "grenze": 3}, {"zahlen": [grenze + 1, grenze - 1], "grenze": grenze}]
     rumpf = [wenn(bedingung, [setze("anzahl", ("+", "anzahl", 1))])]
     beispiel = {"zahlen": zahlen} | ({"grenze": grenze} if art_ != "gerade" else {})
     kontext = ("verteilt Bestellungen auf zwei Packstationen, gerade Bestellnummern gehen an Station A." if art_ == "gerade"
@@ -568,7 +569,8 @@ def _primzahl(rng):
             "auftrag": "prüft, ob n eine Primzahl ist (genau zwei Teiler: 1 und sich selbst), und WAHR oder FALSCH ausgibt",
             "eingaben": {"n": "ganze Zahl ab 1"}, "ergebnis": "`AUSGABE WAHR` oder `AUSGABE FALSCH`", "ziel": "",
             "programm": [setze("prim", (">=", "n", 2)), setze("i", 2), schleife, ("ausgabe", ["prim"])],
-            "faelle": [{"n": n}, {"n": 1}, {"n": 2}, {"n": rng.choice([49, 121, 169])}, {"n": rng.choice([97, 101, 113, 127])}],
+            "faelle": [{"n": n}, {"n": 1}, {"n": 2}, {"n": 4}, {"n": rng.choice([49, 121, 169])},  # 4: Teiler ab 3 fiele durch
+                       {"n": rng.choice([97, 101, 113, 127])}],
             "erklaerung": r"1 ist keine Primzahl, 2 schon. Probiert werden die Teiler ab 2; es reicht bis $\sqrt{n}$ ($i \cdot i \leq n$), "
                           r"bis $n - 1$ geht auch. Bei $i \cdot i < n$ fiele $49 = 7 \cdot 7$ durch. Sobald ein Teiler gefunden ist, endet die Schleife."}
 
@@ -627,7 +629,7 @@ def _teiler(rng):
                        "die Summe der echten Teiler von n berechnet (alle Teiler außer n selbst) und ausgibt",
             "eingaben": {"n": "ganze Zahl ab 1"}, "ziel": "", "programm": programm,
             "ergebnis": "`AUSGABE WAHR` oder `AUSGABE FALSCH`" if vollkommen else "die Teilersumme mit `AUSGABE`",
-            "faelle": [{"n": n}, {"n": 1}, {"n": 6}, {"n": 28}, {"n": rng.choice([13, 17, 19, 23])}],
+            "faelle": [{"n": n}, {"n": 1}, {"n": 2}, {"n": 6}, {"n": 28}, {"n": rng.choice([13, 17, 19, 23])}],  # 2: BIS n − 2 fiele durch
             "erklaerung": "Echte Teiler sind 1 bis n − 1: die Schleife endet vor n, sonst zählt n selbst mit. i ist ein Teiler, "
                           "wenn n MOD i = 0 ist. Für n = 1 läuft die Schleife nicht, die Summe bleibt 0."
                           + (" Zum Schluss genügt `AUSGABE summe = n`: der Vergleich ist schon WAHR oder FALSCH." if vollkommen else "")}
