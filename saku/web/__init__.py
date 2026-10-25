@@ -232,6 +232,9 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     def kopfzeilen(antwort):
         antwort.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
                                 "Referrer-Policy": "same-origin"})
+        # im Netz: Seiten und Bilder mit Prüfungstext bleiben nach dem Abmelden nicht im Cache des Browsers
+        if app.config["PASSWORT"] and request.endpoint != "static":
+            antwort.headers["Cache-Control"] = "no-store"
         return antwort
 
     @app.errorhandler(OverflowError)
