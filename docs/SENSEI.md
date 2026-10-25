@@ -158,7 +158,7 @@ Alle Schritte rufen `client.strukturiert()` mit einem JSON-Schema auf; Antworten
 ## Fehler und Grenzen
 
 - **Kein API-Schlüssel:** Die Sensei-Knöpfe sind ausgegraut, mit einem Hinweis, wo der Schlüssel hingehört. Alles andere funktioniert weiter.
-- **Keine Verbindung:** Eine freundliche Meldung, die Lösung bleibt sichtbar. Das SDK wiederholt fehlgeschlagene Anfragen automatisch.
+- **Keine Verbindung:** Eine freundliche Meldung, die Lösung bleibt sichtbar. Das SDK wiederholt fehlgeschlagene Anfragen automatisch. Nach 60 Sekunden ohne Antwort bricht ein Aufruf ab, damit ein hängender Aufruf die App nicht blockiert; nur große Pipeline-Aufträge ohne Stream dürfen bis zu 10 Minuten dauern (`ZEITLIMIT` in `sensei/client.py`).
 - **KI kann sich irren:** Der Lösungshinweis bleibt immer sichtbar. Bewertungen und Punkte schlägt Sensei nur vor.
 - **Fehlender Lösungshinweis:** Sensei erklärt trotzdem, aber mit dem sichtbaren Hinweis, dass es keine offizielle Lösung gibt.
 

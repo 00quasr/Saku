@@ -226,6 +226,24 @@ def test_abgebrochener_stream_protokolliert_verbrauch(con, monkeypatch, ein, pro
     assert [tuple(z) for z in con.execute("SELECT zweck, tokens_ein, tokens_aus FROM ki_aufruf")] == protokoll
 
 
+def test_zeitlimit_gegen_haengende_aufrufe(monkeypatch):
+    """Ein hängender Aufruf blockiert keinen Server-Thread 10 Minuten; nur große Pipeline-Aufträge dürfen länger."""
+    from saku import config
+    monkeypatch.setattr(config, "API_KEY", "nur-fuer-den-test")
+    monkeypatch.setattr(ki, "_client", None)
+    assert ki.anthropic_client().timeout == 60
+    zeiten = []
+
+    def create(**parameter):
+        zeiten.append(parameter["timeout"])
+        return NS(stop_reason="end_turn", content=[NS(type="text", text="{}")], usage=NS(input_tokens=1, output_tokens=1))
+
+    monkeypatch.setattr(ki, "_anfrage", lambda *a: (NS(create=create), {}))
+    for max_tokens in (1500, 4000, 16000):
+        ki._api("demo", "System", "Text", {}, None, max_tokens)
+    assert zeiten == [60, 60, 600]
+
+
 def test_variante_gekennzeichnet(client, bereit, con, ki_mock):
     blase = client.post("/sensei/variante", data={"teilaufgabe": 1}).get_data(as_text=True)
     assert "KI-Übung, keine IHK-Aufgabe" in blase
