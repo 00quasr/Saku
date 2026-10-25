@@ -214,6 +214,7 @@ Zuordnungen lassen sich in der App korrigieren. Manuelle Zuordnungen (`quelle = 
 3. Die Reihenfolge ergibt sich topologisch, bei Gleichstand gewinnt das Thema mit dem höheren Punkteanteil: `nx.lexicographical_topological_sort(G, key=…)`.
 4. Kleine Themen werden zu Stationen gebündelt, Ziel sind 8 bis 15 Teilaufgaben je Station.
 5. Für jede Station schreibt Sensei eine kurze Einführung.
+6. Ändert sich die Bündelung, behält eine Station mit gleichen Themen ihre Einführung. Jeder Mini-Test zieht zur neuen Station mit den meisten gemeinsamen Themen (bei Gleichstand zur früheren), kein Ergebnis geht verloren.
 
 ## Datenmodell
 

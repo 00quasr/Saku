@@ -148,22 +148,27 @@ def _pfad(con: sqlite3.Connection, daten: Path, pfad: str, ohne_ki: bool, ki: st
 
     alt = [sorted(z[0] for z in con.execute("SELECT thema_id FROM station_thema WHERE station_id = ?", (s[0],)))
            for s in con.execute("SELECT id FROM station WHERE pfad = ? ORDER BY position", (pfad,))]
-    if alt != [sorted(s) for s in neu]:
-        # Neue Gliederung: Stationen neu anlegen, Einführung und Mini-Tests gleicher Themen bleiben erhalten
-        bisher = {}
+    if neu and alt != [sorted(s) for s in neu]:
+        # Neue Gliederung: Stationen neu anlegen; die Einführung bleibt bei gleichen Themen, jeder Mini-Test zieht zur
+        # neuen Station mit den meisten gemeinsamen Themen (bei Gleichstand zur früheren)
+        bisher = []
         for s in con.execute("SELECT id, einfuehrung FROM station WHERE pfad = ?", (pfad,)).fetchall():
             themen_s = frozenset(z[0] for z in con.execute("SELECT thema_id FROM station_thema WHERE station_id = ?", (s[0],)))
-            tests = con.execute("SELECT gestartet_am, beendet_am, punkte_erreicht, punkte_moeglich, bestanden "
+            tests = con.execute("SELECT id, gestartet_am, beendet_am, punkte_erreicht, punkte_moeglich, bestanden "
                                 "FROM stationstest WHERE station_id = ?", (s[0],)).fetchall()
-            bisher[themen_s] = (s[1], [tuple(t) for t in tests])
+            bisher.append((themen_s, s[1], [tuple(t) for t in tests]))
+        einfuehrungen = {themen_s: einfuehrung for themen_s, einfuehrung, _ in bisher}
         con.execute("DELETE FROM station WHERE pfad = ?", (pfad,))
+        stationen = []
         for pos, ids in enumerate(neu, start=1):
-            einfuehrung, tests = bisher.get(frozenset(ids), (None, []))
             s_id = con.execute("INSERT INTO station (pfad, position, titel, einfuehrung) VALUES (?, ?, ?, ?)",
-                               (pfad, pos, _titel(con, ids), einfuehrung)).lastrowid
+                               (pfad, pos, _titel(con, ids), einfuehrungen.get(frozenset(ids)))).lastrowid
             con.executemany("INSERT INTO station_thema (station_id, thema_id) VALUES (?, ?)", [(s_id, i) for i in ids])
-            con.executemany("INSERT INTO stationstest (station_id, gestartet_am, beendet_am, punkte_erreicht, punkte_moeglich, "
-                            "bestanden) VALUES (?, ?, ?, ?, ?, ?)", [(s_id, *t) for t in tests])
+            stationen.append((s_id, set(ids)))
+        for themen_s, _, tests in bisher:
+            ziel = max(stationen, key=lambda s: len(s[1] & themen_s))[0]  # max nimmt bei Gleichstand die erste
+            con.executemany("INSERT INTO stationstest (id, station_id, gestartet_am, beendet_am, punkte_erreicht, "
+                            "punkte_moeglich, bestanden) VALUES (?, ?, ?, ?, ?, ?, ?)", [(t[0], ziel, *t[1:]) for t in tests])
         con.commit()
 
     if not ohne_ki:
