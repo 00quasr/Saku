@@ -133,7 +133,7 @@ sequenceDiagram
 
 ## Stand
 
-Alle Phasen der [Roadmap](docs/ROADMAP.md) sind umgesetzt, dazu Rechnen, Fahrplan, Verlauf, SQL-Sandbox und automatische Auswertung; 290 Tests laufen grün. Saku deckt **Fachinformatiker/-in Anwendungsentwicklung (1201) und Systemintegration (1202)** ab, jeweils **AP1 und AP2** samt WiSo; umgeschaltet wird oben in der Seitenleiste. Die Aufgaben baut Claude einmalig aus den PDF-Ausschnitten als echten Text neu auf (Tabellen, Code, anklickbare Antworten). Standard ist das dunkle Farbschema.
+Alle Phasen der [Roadmap](docs/ROADMAP.md) sind umgesetzt, dazu Rechnen, Fahrplan, Verlauf, SQL-Sandbox und automatische Auswertung; alle Tests laufen grün. Saku deckt **Fachinformatiker/-in Anwendungsentwicklung (1201) und Systemintegration (1202)** ab, jeweils **AP1 und AP2** samt WiSo; umgeschaltet wird oben in der Seitenleiste. Die Aufgaben baut Claude einmalig aus den PDF-Ausschnitten als echten Text neu auf (Tabellen, Code, anklickbare Antworten). Standard ist das dunkle Farbschema.
 
 ## Schnellstart
 

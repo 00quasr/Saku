@@ -415,7 +415,7 @@ Prüfungstermine, Beruf und Prüfungsteil, Puffer, Schwelle des Mini-Tests, Rech
 
 ## Tests
 
-- `pytest` (290 Tests) mit erfundenen Textbeispielen und der Demo-Datenbank aus `tests/demo_daten.py`. Echte Prüfungstexte kommen nie ins Repo.
+- `pytest` mit erfundenen Textbeispielen und der Demo-Datenbank aus `tests/demo_daten.py`. Echte Prüfungstexte kommen nie ins Repo.
 - Getestet werden die Erkennungsmuster der Segmentierung, die Fahrschul-Regeln, Notenschlüssel und Tagesziel, jede Rechenart, SQL-Sandbox und automatische Auswertung, Lernstand-Export und Migrationen.
 - `tests/test_crawler.py` besucht ab `/` jeden internen Link (als Seite, geboostet und als Fragment) in mehreren Zuständen und nach einem POST-Rundgang je Bereich; kein Link darf auf 404 oder 500 führen. `tests/test_eingaben.py` schickt kaputte und riesige Werte an die Formulare.
 
