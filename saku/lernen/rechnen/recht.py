@@ -843,4 +843,4 @@ def _lizenzkosten(rng):
                    f"Abonnement: {nutzer} · {euro(abo)} · 12 · {jahre} = **{euro(miete)}**",
                    f"Günstiger: **{guenstiger}**, um {euro(abs(kauf - miete))}; die gekaufte Version darf man danach weiter nutzen, "
                    "das Abo endet mit der Kündigung")
-    return Aufgabe(frage, felder, weg, toleranz=0.001, titel="Lizenzkosten vergleichen")
+    return Aufgabe(frage, felder, weg, titel="Lizenzkosten vergleichen")  # exakte Summen

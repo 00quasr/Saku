@@ -325,7 +325,7 @@ def _gesamtkosten(rng):
                "Miete": [(miete * monate / 12, jahre)]}
     felder = [Feld(n.lower(), f"Gesamtkosten {n}", k, "€", typisch=tuple(typisch[n])) for n, k in kosten.items()]
     felder.append(Feld("beste", "Günstigste Variante", beste, typ="text", optionen=list(kosten)))
-    return Aufgabe(frage, felder, weg, toleranz=0.001, titel="Gesamtkosten")
+    return Aufgabe(frage, felder, weg, titel="Gesamtkosten")  # ganze Euro, exakt
 
 
 def _ab_wann(rng):

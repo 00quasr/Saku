@@ -159,6 +159,20 @@ def test_zahlen_in_deutscher_schreibweise():
     assert rechnen.stimmt(Feld("x", "Kosten", 1234.5, "€"), "1.234,50 €") and rechnen.stimmt(Feld("n", "Netze", 65536, stellen=0), "2^16")
 
 
+def test_euro_hoechstens_fuenf_cent_daneben():
+    """Die relative Toleranz wäre bei großen Beträgen Euro breit: 40 € Versand vergessen fiele bei 52.096 € nicht auf."""
+    a = rechnen.erzeugen("kalkulation", 16)
+    f = next(f for f in a.felder if f.name == "angebot_a")
+    assert f.loesung == 52096 and not rechnen.stimmt(f, "52.056,00", a.toleranz)
+    assert rechnen.stimmt(f, "52.096,05", a.toleranz)  # anders gerundete Zwischenschritte
+    assert "Versand vergessen" in rechnen.denkfehler(a, {"angebot_a": "52.056,00"})["angebot_a"]
+    for art in rechnen.ARTEN:
+        for seed, a in _alle(art):
+            for f in a.felder:
+                if f.typ == "zahl" and f.einheit.startswith("€"):
+                    assert not rechnen.stimmt(f, de(float(f.loesung) + 0.06), a.toleranz), (art, seed, f.name)
+
+
 def test_text_ip_pfad_und_zahlensysteme():
     ip = Feld("netz", "Netz-ID", "192.168.1.10", typ="ip")
     assert all(rechnen.stimmt(ip, t) for t in ["192.168.1.10", " 192.168.001.010 ", "192.168.1.10/24"])
