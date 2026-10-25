@@ -22,8 +22,8 @@ Zwei Rollen, beide in `.env` einstellbar:
 
 | Rolle | Variable | Wofür |
 |---|---|---|
-| schnell | `SAKU_MODELL_SCHNELL` (Haiku) | Deckblätter lesen, Teilaufgaben klassifizieren, Suchbegriffe bilden |
-| stark | `SAKU_MODELL_STARK` (Sonnet) | alle Tutor-Modi, Antworten prüfen, Lernpfad, Einführungen |
+| schnell | `SAKU_MODELL_SCHNELL` (Haiku) | Deckblätter lesen, Teilaufgaben klassifizieren, Suchbegriffe bilden, die kurzen Tutor-Modi Tipp und Thema erklären |
+| stark | `SAKU_MODELL_STARK` (Sonnet) | Erklären, Ähnliche Übung, Frag Sensei, Fachgespräch, Antworten prüfen, Lernpfad, Einführungen |
 
 Aktuelle Modellnamen: [Claude-Dokumentation, Modellübersicht](https://platform.claude.com/docs/en/about-claude/models/overview).
 
@@ -152,7 +152,8 @@ Alle Schritte rufen `client.strukturiert()` mit einem JSON-Schema auf; Antworten
 - **Cache:** Anfragen mit identischem Inhalt werden aus `ki_cache` beantwortet. Ein zweiter Pipeline-Lauf kostet so fast nichts. Für den Chat gilt das nicht.
 - **Prompt-Caching:** Gleichbleibende Teile wie Systemprompt und Themenliste werden bei der API als cachebar markiert.
 - **Pipeline über Claude Code:** Die Pipeline-Schritte laufen standardmäßig über `claude -p` mit eigenem Login; über die API nur mit `--ki api`.
-- **Protokoll:** Jeder Aufruf landet mit Tokens in `ki_aufruf`. Bunseki zeigt die Summen.
+- **Modell je Modus:** Tipp (höchstens drei Sätze) und Thema erklären (höchstens 200 Wörter) laufen über das schnelle Modell mit wenig `max_tokens` (`SCHNELL` in `web/routen/sensei.py`), alle anderen Modi über das starke.
+- **Protokoll:** Jeder Aufruf landet mit Tokens in `ki_aufruf`, auch ein Stream, den der Browser mittendrin schließt (dann mit den bis dahin bekannten Tokens). Die schon geschriebene Teilantwort bleibt im Verlauf. Bunseki zeigt die Summen.
 
 ## Fehler und Grenzen
 

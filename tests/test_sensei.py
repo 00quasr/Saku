@@ -1,6 +1,7 @@
 """Sensei: Prompt-Aufbau, SSE, Vorschlagsregel, Quellen-Links, RAG-Suche, Pause. Die API ist immer gemockt."""
 
 import re
+from types import SimpleNamespace as NS
 
 import pytest
 from flask import render_template_string
@@ -29,7 +30,7 @@ def ki_mock(monkeypatch):
                  "suche": {"begriffe": ["Normalform", "ab", "Tabelle"]}}
 
     def stream(con, zweck, system, nachrichten, **kw):
-        aufrufe["stream"].append({"zweck": zweck, "system": system, "nachrichten": nachrichten})
+        aufrufe["stream"].append({"zweck": zweck, "system": system, "nachrichten": nachrichten, "optionen": kw})
         if isinstance(antworten["stream"], Exception):
             raise antworten["stream"]
         yield from antworten["stream"]
@@ -169,6 +170,60 @@ def test_tipp_streamt_und_speichert(client, bereit, con, ki_mock):
     assert [tuple(z) for z in gespeichert] == [("user", "tipp", tid), ("assistant", "tipp", tid)]
     # die Anfrage wird nur einmal abgeholt
     assert "abgelaufen" in client.get(f"/sensei/stream/{anfrage_id}").get_data(as_text=True)
+
+
+def _stream_url(blase: str) -> str:
+    return "/sensei/stream/" + re.search(r"/sensei/stream/([0-9a-f]+)", blase).group(1)
+
+
+def test_kurze_modi_ueber_das_schnelle_modell(client, bereit, con, ki_mock):
+    """Tipp und Thema sind kurz und laufen über das schnelle Modell mit wenig Tokens, der Rest über das starke."""
+    aufrufe, _ = ki_mock
+    for modus, feld in (("tipp", "teilaufgabe"), ("thema", "thema"), ("erklaeren", "teilaufgabe"), ("variante", "teilaufgabe")):
+        client.get(_stream_url(client.post(f"/sensei/{modus}", data={feld: 1}).get_data(as_text=True))).get_data()
+    rollen = [(o.get("rolle", "stark"), o.get("max_tokens", 16000)) for o in (a["optionen"] for a in aufrufe["stream"])]
+    assert [r for r, _ in rollen] == ["schnell", "schnell", "stark", "stark"]
+    assert rollen[0][1] <= 1000 and rollen[1][1] <= 2000 and rollen[2][1] == rollen[3][1] == 16000
+
+
+def test_abgebrochener_stream_speichert_teilantwort(client, bereit, con, ki_mock):
+    """Schließt der Browser die Verbindung mitten in der Antwort, bleibt der schon bezahlte Text erhalten."""
+    blase = client.post("/sensei/erklaeren", data={"teilaufgabe": 1}).get_data(as_text=True)
+    antwort = client.get(_stream_url(blase), buffered=False)
+    assert next(iter(antwort.response)).startswith(b"event: delta")
+    antwort.close()
+    gespeichert = con.execute("SELECT rolle, modus, inhalt FROM sensei_nachricht ORDER BY id").fetchall()
+    assert [tuple(z) for z in gespeichert][-2:] == [("user", "erklaeren", "Erklären"), ("assistant", "erklaeren", "Denk an ")]
+
+
+class _Antwort:
+    """Antwort-Stream wie im SDK: Text Stück für Stück, Verbrauch im Schnappschuss ab message_start."""
+
+    def __init__(self, ein: int | None):
+        self.text_stream = iter(["Hallo ", "Welt"])
+        self.ein = ein
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *fehler):
+        return False
+
+    @property
+    def current_message_snapshot(self):
+        assert self.ein is not None  # wie das SDK vor message_start
+        return NS(usage=NS(input_tokens=self.ein, cache_read_input_tokens=None, cache_creation_input_tokens=None, output_tokens=3))
+
+
+@pytest.mark.parametrize("ein, protokoll", [(1200, [("tutor", 1200, 3)]), (None, [])])
+def test_abgebrochener_stream_protokolliert_verbrauch(con, monkeypatch, ein, protokoll):
+    monkeypatch.setattr(ki, "verfuegbar", lambda: True)
+    monkeypatch.setattr(ki, "_anfrage", lambda *a: (NS(stream=lambda **kw: _Antwort(ein)), {}))
+    con.execute("DELETE FROM ki_aufruf")
+    teile = ki.stream(con, "tutor", "System", [])
+    assert next(teile) == "Hallo "
+    teile.close()  # Browser weg: GeneratorExit
+    assert [tuple(z) for z in con.execute("SELECT zweck, tokens_ein, tokens_aus FROM ki_aufruf")] == protokoll
 
 
 def test_variante_gekennzeichnet(client, bereit, con, ki_mock):

@@ -36,7 +36,7 @@ def test_schleife_rechnet_und_antwortet(con, monkeypatch):
         aufrufe.append({**parameter, "messages": list(parameter["messages"])})
         text, final = runden[len(aufrufe) - 1]
         final.usage = NS(input_tokens=10, cache_read_input_tokens=5, cache_creation_input_tokens=None, output_tokens=7)
-        yield NS(text_stream=iter(text), get_final_message=lambda: final)
+        yield NS(text_stream=iter(text), get_final_message=lambda: final, current_message_snapshot=final)
 
     monkeypatch.setattr(ki, "verfuegbar", lambda: True)
     monkeypatch.setattr(ki, "_anfrage", lambda *a: (NS(stream=stream), {"model": "demo"}))
@@ -55,8 +55,8 @@ def test_schleife_rechnet_und_antwortet(con, monkeypatch):
 def test_rechenaufgaben_nutzen_die_schleife(app, client, con, monkeypatch):
     app.config["SENSEI_BEREIT"] = True
     benutzt = []
-    monkeypatch.setattr(werkzeuge, "stream", lambda *a, **k: benutzt.append("werkzeuge") or iter(["ok"]))
-    monkeypatch.setattr(ki, "stream", lambda *a, **k: benutzt.append("client") or iter(["ok"]))
+    monkeypatch.setattr(werkzeuge, "stream", lambda *a, **k: benutzt.append("werkzeuge") or (s for s in ["ok"]))
+    monkeypatch.setattr(ki, "stream", lambda *a, **k: benutzt.append("client") or (s for s in ["ok"]))
     con.execute("UPDATE teilaufgabe SET typ = 'berechnen' WHERE id = 2")
     con.commit()
     for tid in (2, 1):

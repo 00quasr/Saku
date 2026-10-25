@@ -173,10 +173,21 @@ def stream(con: sqlite3.Connection, zweck: str, system: str, nachrichten: list[d
         raise KiFehler("Kein API-Schlüssel gesetzt (ANTHROPIC_API_KEY in .env).")
     modell = config.MODELLE[rolle]
     endpunkt, parameter = _anfrage(modell, system, max_tokens, aufwand)
+    antwort = None
     try:
         with endpunkt.stream(messages=nachrichten, **parameter) as antwort:
             yield from antwort.text_stream
-            final = antwort.get_final_message()
     except anthropic.APIError as fehler:
         raise KiFehler(f"Claude-API: {fehler}") from fehler
-    _protokoll(con, zweck, modell, _tokens_ein(final.usage), final.usage.output_tokens, False)
+    finally:
+        verbrauch(con, zweck, modell, antwort)
+
+
+def verbrauch(con: sqlite3.Connection, zweck: str, modell: str, antwort) -> None:
+    """Verbrauch eines Streams protokollieren, auch wenn er abbricht (Browser zu, Fehler mittendrin).
+    shortcut: tokens_aus meldet die API erst am Ende; nach einem Abbruch steht dort nur der Stand von message_start."""
+    try:
+        usage = antwort.current_message_snapshot.usage
+    except (AttributeError, AssertionError):  # keine Verbindung oder noch kein message_start: nichts bekannt
+        return
+    _protokoll(con, zweck, modell, _tokens_ein(usage), usage.output_tokens or 0, False)
