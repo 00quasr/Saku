@@ -51,9 +51,9 @@ def tage_bis_pruefung(con: sqlite3.Connection, heute: date | None = None) -> int
 
 
 def lerntage(con: sqlite3.Connection, heute: date | None = None) -> int | None:
-    """Tage bis zur Prüfung − Puffer, mindestens 1; None ohne Termin."""
+    """Tage bis zur Prüfung − Puffer, mindestens 1; None ohne Termin oder wenn er vorbei ist."""
     tage = tage_bis_pruefung(con, heute)
-    return None if tage is None else max(1, tage - int(einstellung(con, "puffer_tage", "7") or 0))
+    return None if tage is None or tage < 0 else max(1, tage - int(einstellung(con, "puffer_tage", "7") or 0))
 
 
 def neu_am_tag(neue: int, lerntage: int | None) -> int:

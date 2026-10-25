@@ -52,6 +52,16 @@ def test_fsrs_ohne_termin_ohne_obergrenze(con):
     assert _faellig_nach_drei_mal_gewusst(con)[:10] > "2027-01-10"
 
 
+def test_vergangener_termin_wie_keiner(con):
+    """Sonst wären alle neuen das Tagesziel, und jedes Intervall bliebe für immer bei einem Tag."""
+    db.setze_einstellung(con, "pruefungstermin", "2026-12-31")  # vor den Bewertungen im Januar 2027
+    assert _faellig_nach_drei_mal_gewusst(con)[:10] > "2027-01-10"
+    heute = date(2027, 1, 1)
+    assert karten.scheduler(con, heute).maximum_interval == 36500 and tagesziel.lerntage(con, heute) is None
+    assert tagesziel.tagesziel(con, heute)["neu"] == tagesziel.NEU_MINDESTENS
+    assert tagesziel.tage_bis_pruefung(con, heute) == -1  # die Anzeige „liegt hinter dir“ bleibt
+
+
 def test_tagesziel(con):
     heute = date.today()
     db.setze_einstellung(con, "pruefungstermin", (heute + timedelta(days=17)).isoformat())  # 10 Lerntage
