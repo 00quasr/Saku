@@ -16,6 +16,10 @@ from saku.db import einstellung, taeglich_sichern, verbinden
 
 BERUFE = {"1201": "Anwendungsentwicklung", "1202": "Systemintegration"}
 
+# Bilder nur von Saku selbst: ein Bild von außen im Markdown (Sensei, Notizen) verriete beim Laden, wer was liest; data:
+# für Favicon und Zeichnungen. Ohne script-src: Vorlagen haben Inline-Skripte (Einstellungen, Themen-Graph)
+CSP = "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
 # (Endpunkt, Kanji, Wort) für die Seitenleiste; Endpunkte heißen intern weiter nach den alten Bereichsnamen
 BEREICHE = [
     ("heute.index", "今", "Heute"),
@@ -223,6 +227,12 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     if server:
         # sonst sicherte Saku nur bei jedem Deploy; ist die von heute schon da, kostet das einen Blick ins Verzeichnis
         app.before_request(lambda: taeglich_sichern(app.config["DB_PFAD"]))
+
+    @app.after_request
+    def kopfzeilen(antwort):
+        antwort.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+                                "Referrer-Policy": "same-origin"})
+        return antwort
 
     @app.errorhandler(OverflowError)
     def zahl_zu_gross(fehler):
