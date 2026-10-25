@@ -9,6 +9,8 @@ data/
 **/saku-paket*.tar.gz
 .venv/
 venv/
+.claude/
+.playwright-mcp/
 .git/
 **/__pycache__/
 .pytest_cache/
