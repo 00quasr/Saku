@@ -230,3 +230,19 @@ def test_deckblatt_si_ap1_und_kopfleiste():
     assert inventar.teil_und_beruf(ap1) == ("AP1", "IT")
     scan = inventar.deckblatt(["kaum lesbar Sommer 2030"], "Sommer 2030 G1 (SI).pdf")
     assert (scan["bereich"], scan["beruf"]) == (inventar.KONZEPTION, "1202")
+
+
+def test_analyse_standardmaessig_ueber_claude_code(tmp_path, monkeypatch):
+    """Ohne --ki laufen die KI-Schritte über das Abo (Claude Code), nicht über die bezahlte API; --ki api geht weiter."""
+    import inspect
+
+    import saku.pipeline
+    from saku import __main__, config
+    assert inspect.signature(saku.pipeline.ausfuehren).parameters["ki"].default == "claude-code"
+    monkeypatch.setattr(config, "DATEN", tmp_path)
+    aufrufe = []
+    monkeypatch.setattr(saku.pipeline, "ausfuehren", lambda **kw: aufrufe.append(kw["ki"]))
+    for argv in (["saku", "analyse"], ["saku", "analyse", "--ki", "api"]):
+        monkeypatch.setattr("sys.argv", argv)
+        __main__.main()
+    assert aufrufe == ["claude-code", "api"]

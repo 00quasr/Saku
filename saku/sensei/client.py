@@ -1,6 +1,6 @@
 """Claude-Anbindung für Pipeline und Sensei: Cache, Protokoll, API oder lokales Claude Code.
 
-strukturiert() liefert JSON nach Schema – über die API oder (Erstlauf der Pipeline) über `claude -p`.
+strukturiert() liefert JSON nach Schema – über die API oder (Pipeline, Standard) über `claude -p`.
 stream() liefert Text Stück für Stück – nur über die API.
 """
 

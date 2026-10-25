@@ -117,11 +117,11 @@ saku/
 Die Pipeline läuft in zwölf Schritten. Jeder Schritt ist wiederholbar: Unveränderte Dateien (gleicher SHA-256-Hash) werden übersprungen, KI-Antworten kommen beim zweiten Lauf aus dem Cache, und Daten werden per Upsert aktualisiert, damit der Lernstand erhalten bleibt.
 
 ```bash
-python -m saku analyse                  # alle Schritte
+python -m saku analyse                  # alle Schritte, KI über das lokale Claude Code (Abo)
 python -m saku analyse --schritt segmente
 python -m saku analyse --ohne-ki        # nur lokale Schritte, kostenlos
-python -m saku analyse --ki claude-code # Erstlauf: KI über das lokale Claude Code statt der API
-python -m saku analyse --schritt sandbox --ki claude-code  # nur die SQL-Sandboxen
+python -m saku analyse --ki api         # KI über die bezahlte Claude-API statt Claude Code
+python -m saku analyse --schritt sandbox # nur die SQL-Sandboxen
 ```
 
 | Schritt | Was passiert | Ergebnis |

@@ -1,6 +1,6 @@
 # Sensei 先生 – der KI-Tutor
 
-Sensei ist der KI-Tutor von Saku. Er läuft über die Claude-API und kennt in jedem Moment den Kontext: die Teilaufgabe, die Einleitung ihrer Aufgabe, den Lösungshinweis, das Thema und den eigenen Lernstand. Außerdem hilft dieselbe Anbindung der Pipeline beim Analysieren; deren Erstlauf geht auch über das lokale Claude Code (`claude -p`, siehe [Architektur](ARCHITEKTUR.md#pipeline)).
+Sensei ist der KI-Tutor von Saku. Er läuft über die Claude-API und kennt in jedem Moment den Kontext: die Teilaufgabe, die Einleitung ihrer Aufgabe, den Lösungshinweis, das Thema und den eigenen Lernstand. Außerdem hilft dieselbe Anbindung der Pipeline beim Analysieren; die Pipeline läuft dabei standardmäßig über das lokale Claude Code (`claude -p`, siehe [Architektur](ARCHITEKTUR.md#pipeline)).
 
 ## Modi
 
@@ -151,7 +151,7 @@ Alle Schritte rufen `client.strukturiert()` mit einem JSON-Schema auf; Antworten
 
 - **Cache:** Anfragen mit identischem Inhalt werden aus `ki_cache` beantwortet. Ein zweiter Pipeline-Lauf kostet so fast nichts. Für den Chat gilt das nicht.
 - **Prompt-Caching:** Gleichbleibende Teile wie Systemprompt und Themenliste werden bei der API als cachebar markiert.
-- **Erstlauf über Claude Code:** Die einmaligen Pipeline-Schritte laufen über `claude -p` mit eigenem Login statt über die API.
+- **Pipeline über Claude Code:** Die Pipeline-Schritte laufen standardmäßig über `claude -p` mit eigenem Login; über die API nur mit `--ki api`.
 - **Protokoll:** Jeder Aufruf landet mit Tokens in `ki_aufruf`. Bunseki zeigt die Summen.
 
 ## Fehler und Grenzen
