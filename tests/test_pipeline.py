@@ -126,9 +126,8 @@ def test_regeln_ohne_ki():
     assert klassifikation.regeln(th, "Schreiben Sie ein SELECT mit JOIN") == [(1, 1.0)]
 
 
-def test_pipeline_ende_zu_ende(tmp_path):
-    """Inventar-Daten von Hand, dann Segmente, Lösungen, Themen, Klassifikation ohne KI, Statistik, Lernpfad."""
-    daten = tmp_path
+def _inventar(daten):
+    """Inventar-Daten von Hand: eine erfundene Prüfung mit Aufgaben- und Lösungs-PDF."""
     (daten / "pdfs").mkdir()
     pfade = [_pdf(daten / "pdfs" / "aufgaben.pdf", AUFGABEN), _pdf(daten / "pdfs" / "loesungen.pdf", LOESUNGEN)]
     (daten / "themen.md").write_text("# Planen eines Softwareproduktes\n## Datenbanken\n- Datenmodell: Entität, Normalform\n"
@@ -139,6 +138,13 @@ def test_pipeline_ende_zu_ende(tmp_path):
     for pfad, art in zip(pfade, ("aufgaben", "loesungen")):
         con.execute("INSERT INTO dokument (dateiname, sha256, seiten, art, pruefung_id) VALUES (?, ?, 2, ?, ?)",
                     (pfad.name, hashlib.sha256(pfad.read_bytes()).hexdigest(), art, p_id))
+    return con
+
+
+def test_pipeline_ende_zu_ende(tmp_path):
+    """Inventar-Daten von Hand, dann Segmente, Lösungen, Themen, Klassifikation ohne KI, Statistik, Lernpfad."""
+    daten = tmp_path
+    con = _inventar(daten)
     for schritt in (segmente, loesungen, themen, klassifikation, statistik, lernpfad):
         schritt.ausfuehren(con, daten, True, "api")
 
@@ -246,3 +252,15 @@ def test_analyse_standardmaessig_ueber_claude_code(tmp_path, monkeypatch):
         monkeypatch.setattr("sys.argv", argv)
         __main__.main()
     assert aufrufe == ["claude-code", "api"]
+
+
+def test_segmente_behaelt_aufbereiteten_text(tmp_path):
+    """Ein neuer Segmente-Lauf überschreibt den Text nicht, den Aufbereiten aus dem Markdown gesetzt hat."""
+    con = _inventar(tmp_path)
+    segmente.ausfuehren(con, tmp_path, True, "api")
+    t_id = con.execute("SELECT id FROM teilaufgabe WHERE kennung = 'aa'").fetchone()[0]
+    con.execute("UPDATE teilaufgabe SET inhalt = '**Beschreiben** Sie …', text = 'Beschreiben Sie bereinigt' WHERE id = ?", (t_id,))
+    segmente.ausfuehren(con, tmp_path, True, "api")
+    assert con.execute("SELECT text FROM teilaufgabe WHERE id = ?", (t_id,)).fetchone()[0] == "Beschreiben Sie bereinigt"
+    # ohne Inhalt bleibt der erkannte Text aus dem PDF
+    assert "Angriff" in con.execute("SELECT text FROM teilaufgabe WHERE kennung = 'ab'").fetchone()[0]
