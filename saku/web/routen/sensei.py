@@ -27,7 +27,7 @@ BEWERTUNGEN = {1: "Nicht gewusst", 2: "Teilweise", 3: "Gewusst"}
 
 NICHT_ERREICHBAR = "Sensei ist gerade nicht erreichbar. Der Lösungshinweis bleibt sichtbar, versuch es gleich noch einmal."
 PAUSIERT = "Sensei ist während der Simulation pausiert."
-OHNE_SCHLUESSEL = "Sensei braucht einen API-Schlüssel: Trag ANTHROPIC_API_KEY in die Datei .env ein und starte Saku neu."
+OHNE_SCHLUESSEL = "Sensei braucht einen API-Schlüssel: Trag ANTHROPIC_API_KEY (Claude) oder GROQ_API_KEY (Groq, kostenlos) in die Datei .env ein und starte Saku neu."
 
 # Offene Anfragen bis der Stream sie abholt; die App läuft lokal, ein Dict reicht
 anfragen: dict[str, dict] = {}

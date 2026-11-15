@@ -28,6 +28,15 @@ ZAHLENSYSTEM = {
     },
 }
 
+ZAHLENSYSTEM_OPENAI = {
+    "type": "function",
+    "function": {
+        "name": ZAHLENSYSTEM["name"],
+        "description": ZAHLENSYSTEM["description"],
+        "parameters": ZAHLENSYSTEM["input_schema"],
+    },
+}
+
 RUNDEN = 5  # höchstens so viele Werkzeug-Runden, falls das Modell nicht aufhört
 
 
@@ -35,6 +44,19 @@ def zahlensystem_umrechnen(zahl: str, von: str) -> dict:
     """'FF', 'hexadezimal' → {'binaer': '11111111', 'dezimal': '255', 'hexadezimal': 'FF'}"""
     wert = int(zahl.strip().replace(" ", "").replace("_", ""), BASEN[von])
     return {"binaer": format(wert, "b"), "dezimal": str(wert), "hexadezimal": format(wert, "X")}
+
+
+def ausfuehren(name: str, argumente: str) -> str:
+    """Führt ein Werkzeug für die OpenAI-/Groq-Schnittstelle aus und gibt das Ergebnis als Text zurück."""
+    try:
+        if name != ZAHLENSYSTEM["name"]:
+            raise KeyError(name)
+        daten = json.loads(argumente)
+        if not isinstance(daten, dict):
+            raise TypeError(argumente)
+        return json.dumps(zahlensystem_umrechnen(**daten), ensure_ascii=False)
+    except (KeyError, TypeError, ValueError) as fehler:
+        return f"Fehler – nicht umrechenbar: {fehler}"
 
 
 def ergebnis(block) -> dict:
@@ -52,6 +74,14 @@ def ergebnis(block) -> dict:
 def stream(con: sqlite3.Connection, zweck: str, system: str, nachrichten: list[dict], *,
            rolle: str = "stark", aufwand: str | None = "medium", max_tokens: int = 16000) -> Iterator[str]:
     """Wie client.stream(), aber Sensei darf zwischendurch rechnen lassen."""
+    if config.KI_ANBIETER == "groq":
+        if not client.verfuegbar():
+            raise client.KiFehler("Kein API-Schlüssel gesetzt (GROQ_API_KEY in .env).")
+        from saku.sensei import groq
+        yield from groq.stream(con, zweck, system, nachrichten, aufwand=aufwand, max_tokens=max_tokens,
+                               werkzeuge=[ZAHLENSYSTEM_OPENAI], ausfuehren=ausfuehren)
+        return
+
     import anthropic
 
     if not client.verfuegbar():

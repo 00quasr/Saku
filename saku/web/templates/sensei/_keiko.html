@@ -13,7 +13,7 @@
     <span id="sensei-arbeitet" class="htmx-indicator klein gedaempft">Sensei denkt nach …</span>
   </div>
   {% if not sensei_bereit %}
-  <p class="klein gedaempft">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
+  <p class="klein gedaempft">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY (Claude) oder GROQ_API_KEY (Groq, kostenlos) in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
   {% endif %}
   <div id="sensei-antwort" class="sensei-antwort"></div>
 </section>

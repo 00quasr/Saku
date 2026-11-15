@@ -7,7 +7,7 @@
     <p>Sensei kennt jede Aufgabe samt Lösungshinweis. Er gibt Denkanstöße, erklärt Lösungswege, prüft deine Antworten und
       erzeugt neue Übungen. Seine Bewertungen sind Vorschläge: Was zählt, entscheidest du.</p>
     {% if not sensei_bereit %}
-    <p class="hinweis hinweis--fehler">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
+    <p class="hinweis hinweis--fehler">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY (Claude) oder GROQ_API_KEY (Groq, kostenlos) in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
     {% elif sensei_pausiert() %}
     <p class="hinweis">Sensei ist während der Simulation pausiert.</p>
     {% endif %}

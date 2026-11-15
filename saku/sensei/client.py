@@ -1,7 +1,7 @@
-"""Claude-Anbindung für Pipeline und Sensei: Cache, Protokoll, API oder lokales Claude Code.
+"""Claude- und Groq-Anbindung für Pipeline und Sensei: Cache, Protokoll, API oder lokales Claude Code.
 
-strukturiert() liefert JSON nach Schema – über die API oder (Erstlauf der Pipeline) über `claude -p`.
-stream() liefert Text Stück für Stück – nur über die API.
+strukturiert() liefert JSON nach Schema – über die API (Claude oder Groq) oder (Erstlauf der Pipeline) über `claude -p`.
+stream() liefert Text Stück für Stück – nur über die API (Claude oder Groq mit Modell-Kette).
 """
 
 import base64
@@ -27,8 +27,8 @@ _client = None
 
 
 def verfuegbar() -> bool:
-    """Ist ein API-Schlüssel gesetzt? Ohne ihn sind die Sensei-Knöpfe ausgegraut."""
-    return bool(config.API_KEY)
+    """Ist ein API-Schlüssel für den gewählten Anbieter gesetzt? Ohne ihn sind die Sensei-Knöpfe ausgegraut."""
+    return bool(config.GROQ_API_KEY) if config.KI_ANBIETER == "groq" else bool(config.API_KEY)
 
 
 def anthropic_client():
@@ -75,7 +75,8 @@ def strukturiert(con: sqlite3.Connection, zweck: str, rolle: str, system: str, t
 
     Gleiche Anfrage, gleiche Antwort: Treffer kommen aus ki_cache, egal über welchen Weg sie entstanden.
     """
-    modell = config.MODELLE[rolle]
+    ist_groq = ki == "api" and config.KI_ANBIETER == "groq"
+    modell = "groq:" + ",".join(config.GROQ_MODELLE) if ist_groq else config.MODELLE[rolle]
     inhalt = [[name, hashlib.sha256(_bytes(bild)).hexdigest()] for name, bild in bilder]
     schluessel = hashlib.sha256(
         json.dumps([modell, system, text, schema] + ([inhalt] if inhalt else []), sort_keys=True, ensure_ascii=False).encode()
@@ -86,8 +87,16 @@ def strukturiert(con: sqlite3.Connection, zweck: str, rolle: str, system: str, t
         _protokoll(con, zweck, modell, 0, 0, True)
         return json.loads(treffer[0])
 
+    verwendet = modell
     if ki == "claude-code":
         daten, ein, aus = _claude_code(modell, system, text, schema, bilder)
+    elif ist_groq:
+        if bilder:
+            raise KiFehler("Bilder und Zeichnungen prüft Sensei nur mit Claude (ANTHROPIC_API_KEY in .env).")
+        if not verfuegbar():
+            raise KiFehler("Kein API-Schlüssel gesetzt (GROQ_API_KEY in .env).")
+        from saku.sensei import groq
+        daten, ein, aus, verwendet = groq.strukturiert(system, text, schema, aufwand, max_tokens)
     else:
         daten, ein, aus = _api(modell, system, text, schema, aufwand, max_tokens, bilder)
 
@@ -95,7 +104,7 @@ def strukturiert(con: sqlite3.Connection, zweck: str, rolle: str, system: str, t
         "INSERT OR REPLACE INTO ki_cache (schluessel, modell, antwort) VALUES (?, ?, ?)",
         (schluessel, modell, json.dumps(daten, ensure_ascii=False)),
     )
-    _protokoll(con, zweck, modell, ein, aus, False)
+    _protokoll(con, zweck, verwendet, ein, aus, False)
     return daten
 
 
@@ -167,6 +176,13 @@ def _claude_code(modell, system, text, schema, bilder=()) -> tuple[dict, int, in
 def stream(con: sqlite3.Connection, zweck: str, system: str, nachrichten: list[dict], *,
            rolle: str = "stark", aufwand: str | None = "medium", max_tokens: int = 16000) -> Iterator[str]:
     """Text der Antwort Stück für Stück (für Server-Sent Events). Wirft KiFehler, wenn Sensei nicht erreichbar ist."""
+    if config.KI_ANBIETER == "groq":
+        if not verfuegbar():
+            raise KiFehler("Kein API-Schlüssel gesetzt (GROQ_API_KEY in .env).")
+        from saku.sensei import groq
+        yield from groq.stream(con, zweck, system, nachrichten, aufwand=aufwand, max_tokens=max_tokens)
+        return
+
     import anthropic
 
     if not verfuegbar():
