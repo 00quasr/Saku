@@ -484,3 +484,5 @@ schrift.save("ios/Saku/Schriften/ShipporiMincho-SemiBold.ttf")
 ```
 
 Die Zeichen der Bereiche (`Assets.xcassets/Zeichen`) sind SVG aus den Umrissen dieser Schrift: je Kanji der Umriss mit `fontTools.pens.svgPathPen.SVGPathPen` durch einen `TransformPen` in ein Feld von 28 pt gesetzt, nach der Tinte mittig. `zeichen-<bereich>` ist das Vorlagenbild (23 pt), `zeichen-<bereich>-aktiv` der Stempel (19 pt in Papier auf einem Quadrat in Zinnoberrot, hell und dunkel). App-Icon (hell, dunkel, getönt) und Startbild sind 咲 in derselben Schrift, mit Pillow nach der Tinte mittig gesetzt; die Bilder der Köpfe (`Assets.xcassets/Kopf`) sind die `-1200.jpg` aus `saku/web/static/img`.
+
+Die Skripte dazu liegen in `ios/werkzeug/` (`zeichen.py`, `icon.py`), außerhalb des App-Bündels; Aufruf im Wurzelordner mit der venv.
