@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Die Eingabefelder einer Rechenaufgabe, nativ: Eingabetabelle (Wertetabelle, Array), Editor für SQL und Pseudocode,
-/// sonst je Feld Beschriftung, Eingabe mit passender Tastatur und Einheit. Nach dem Prüfen (`ergebnis`) sind sie gesperrt
-/// und zeigen Zeichen, Wort und Farbe, bei falschen die Lösung und den Denkfehler. Geprüft wird auf dem Server.
+/// sonst je Feld Beschriftung, Eingabe mit passender Tastatur und Einheit. Nach dem Prüfen (`ergebnis`) stehen sie fest
+/// und zeigen Zeichen und Farbe, bei falschen die Lösung und den Denkfehler. Geprüft wird auf dem Server.
 struct RechenfelderAnsicht: View {
     let aufgabe: Rechnen.Aufgabe
     @Binding var eingaben: [String: String]
@@ -16,6 +16,8 @@ struct RechenfelderAnsicht: View {
 
     /// Feste Breiten der Tabellenzellen wachsen mit der Textgröße.
     @ScaledMetric(relativeTo: .body) private var mass: CGFloat = 1
+    /// Der Editor, in dem gerade getippt wird: UITextView kennt den Fokus von SwiftUI nicht.
+    @State private var editorFokus: String?
 
     private typealias Feld = Rechnen.Aufgabe.Feld
 
@@ -25,10 +27,16 @@ struct RechenfelderAnsicht: View {
     private var tippfelder: [Feld] { aufgabe.felder.filter { $0.optionen.isEmpty && !istEditor($0) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if let tabelle = aufgabe.tabelle { self.tabelle(tabelle) }
-            ForEach(aufgabe.felder.filter { !inTabelle.contains($0.name) }) { feld in
-                if istEditor(feld) { editor(feld) } else { zeile(feld) }
+        ScrollViewReader { leser in
+            VStack(alignment: .leading, spacing: SakuMass.rand) {
+                if let tabelle = aufgabe.tabelle { self.tabelle(tabelle) }
+                ForEach(aufgabe.felder.filter { !inTabelle.contains($0.name) }) { feld in
+                    if istEditor(feld) { editor(feld) } else { zeile(feld).id(praefix + feld.name) }
+                }
+            }
+            // iOS rückt nur die Schreibmarke über die Tastatur: das Feld soll mit Beschriftung und Rand frei stehen
+            .onChange(of: fokus.wrappedValue) { _, neu in
+                if let neu, !inTabelle.contains(String(neu.dropFirst(praefix.count))) { bewegt { leser.scrollTo(neu, anchor: .center) } }
             }
         }
     }
@@ -39,54 +47,70 @@ struct RechenfelderAnsicht: View {
         Binding(get: { eingaben[feld.name] ?? "" }, set: { eingaben[feld.name] = $0 })
     }
 
-    /// Rahmen und Fläche eines Felds: neutral, nach dem Prüfen grün oder rot (dazu immer ein Zeichen).
+    /// Fläche eines Felds nach dem Prüfen: Matcha oder Karmin, dazu immer das Zeichen im Feld.
     private func rahmen(_ r: Rechnen.Feldergebnis?) -> some View {
-        let farbe = r.map { $0.richtig ? Color.matcha : Color.beni }
-        return RoundedRectangle(cornerRadius: 6)
-            .fill(farbe?.opacity(0.08) ?? Color.washiHell)
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(farbe ?? Color.linie, lineWidth: 1))
+        let farbe = r.map { $0.richtig ? Color.matcha : Color.beni } ?? Color.linie
+        return RoundedRectangle(cornerRadius: SakuMass.radius)
+            .fill(r == nil ? Color.washiHell : farbe.opacity(0.1))
+            .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(farbe, lineWidth: r == nil ? 1 : 1.5))
+    }
+
+    @ViewBuilder private func zeichen(_ r: Rechnen.Feldergebnis?) -> some View {
+        if let r {
+            Image(systemName: r.richtig ? "checkmark" : "xmark")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(r.richtig ? Color.matcha : Color.beni)
+                .accessibilityHidden(true)
+        }
     }
 
     // MARK: Feld mit Beschriftung
 
     private func zeile(_ feld: Feld) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(feld.label).font(.subheadline).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 if feld.optionen.isEmpty { eingabe(feld) } else { auswahl(feld) }
                 if !feld.einheit.isEmpty { Text(feld.einheit).foregroundStyle(Color.sumiMittel).accessibilityHidden(true) }
             }
-            if let r = rueckmeldung(feld) { marke(r, einheit: feld.einheit) }
+            if let r = rueckmeldung(feld), !r.richtig { loesung(r, einheit: feld.einheit) }
         }
     }
 
-    private func eingabe(_ feld: Feld, zeichen: Bool = false) -> some View {
+    private func eingabe(_ feld: Feld) -> some View {
         let r = rueckmeldung(feld)
+        let wert = eingaben[feld.name] ?? ""
         let letztes = tippfelder.last?.name == feld.name
-        return TextField(feld.platzhalter ?? "", text: bindung(feld))
-            .font(["ip", "ipv6", "binaer", "hex", "liste", "pfad"].contains(feld.typ) ? .code : .body.monospacedDigit())
-            .keyboardType(tastatur(feld.typ))
-            .textInputAutocapitalization(feld.typ == "hex" || feld.typ == "pfad" ? .characters : .never)
-            .autocorrectionDisabled()
-            .focused(fokus, equals: praefix + feld.name)
-            .submitLabel(letztes ? .done : .next)
-            .onSubmit { weiter(nach: feld) }
-            .disabled(gesperrt)
-            .padding(.leading, 12)
-            .padding(.trailing, zeichen && r != nil ? 30 : 12)
-            .frame(minHeight: 44)
-            .background(rahmen(r))
-            .overlay(alignment: .trailing) {
-                if zeichen, let r {
-                    Image(systemName: r.richtig ? "checkmark" : "xmark")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(r.richtig ? Color.matcha : Color.beni)
-                        .padding(.trailing, 10)
-                        .accessibilityLabel(r.richtig ? "richtig" : "falsch")
+        let schrift: Font = ["ip", "ipv6", "binaer", "hex", "liste", "pfad"].contains(feld.typ) ? .code : .body.monospacedDigit()
+        // gleiche Beschriftung, andere Einheit (Dauer in s und in min): vorgelesen wird beides
+        let name = feld.einheit.isEmpty ? feld.label : "\(feld.label) in \(feld.einheit)"
+        return Group {
+            if gesperrt {
+                // Text statt eines gesperrten Felds: das dämpft iOS, und die eigene Eingabe soll neben der Lösung lesbar bleiben
+                HStack(spacing: 8) {
+                    Text(wert.isEmpty ? "–" : wert).font(schrift).foregroundStyle(wert.isEmpty ? Color.sumiMittel : Color.sumi)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    zeichen(r)
                 }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .frame(minHeight: SakuMass.tippflaeche)
+                .background(rahmen(r))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(name)
+                .accessibilityValue("\(wert.isEmpty ? "leer" : wert), \(r?.richtig == true ? "richtig" : "falsch")")
+            } else {
+                TextField(feld.platzhalter ?? "", text: bindung(feld))
+                    .font(schrift)
+                    .keyboardType(tastatur(feld.typ))
+                    .textInputAutocapitalization(feld.typ == "hex" || feld.typ == "pfad" ? .characters : .never)
+                    .autocorrectionDisabled()
+                    .focused(fokus, equals: praefix + feld.name)
+                    .submitLabel(letztes ? .done : .next)
+                    .onSubmit { weiter(nach: feld) }
+                    .eingabefeld(fokus: fokus.wrappedValue == praefix + feld.name)
+                    .accessibilityLabel(name)
             }
-            // gleiche Beschriftung, andere Einheit (Dauer in s und in min): vorgelesen wird beides
-            .accessibilityLabel(feld.einheit.isEmpty ? feld.label : "\(feld.label) in \(feld.einheit)")
+        }
     }
 
     /// Ziffern mit Komma, Punkt, Minus und Doppelpunkt (Dezimalzahlen, negative Werte, IP, Datum, Verhältnis); ↵ springt weiter.
@@ -109,44 +133,42 @@ struct RechenfelderAnsicht: View {
 
     private func auswahl(_ feld: Feld) -> some View {
         let wert = eingaben[feld.name] ?? ""
+        let r = rueckmeldung(feld)
         return Menu {
             Picker(feld.label, selection: bindung(feld)) {
                 Text("Keine Auswahl").tag("")
                 ForEach(feld.optionen, id: \.self) { Text($0).tag($0) }
             }
         } label: {
-            HStack {
-                Text(wert.isEmpty ? "Bitte wählen" : wert)
+            HStack(spacing: 8) {
+                Text(wert.isEmpty ? (gesperrt ? "–" : "Bitte wählen") : wert)
                     .foregroundStyle(wert.isEmpty ? Color.sumiMittel : Color.sumi)
                     .multilineTextAlignment(.leading)
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.sumiMittel)
+                if gesperrt {
+                    zeichen(r)
+                } else {
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.sumiMittel)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: 44)
-            .background(rahmen(rueckmeldung(feld)))
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .frame(minHeight: SakuMass.tippflaeche)
+            .background(rahmen(r))
+            .contentShape(Rectangle())
         }
-        .disabled(gesperrt)
+        .buttonStyle(.zeile)
+        .allowsHitTesting(!gesperrt)  // nicht `disabled`: das dämpfte die eigene Antwort
         .accessibilityLabel(feld.label)
-        .accessibilityValue(wert.isEmpty ? "Keine Auswahl" : wert)
+        .accessibilityValue(wert.isEmpty ? "Keine Auswahl" : r.map { "\(wert), \($0.richtig ? "richtig" : "falsch")" } ?? wert)
     }
 
-    /// Richtig oder falsch als Zeichen und Wort; bei falsch die Lösung und der typische Denkfehler dazu.
-    @ViewBuilder
-    private func marke(_ r: Rechnen.Feldergebnis, einheit: String = "") -> some View {
-        if r.richtig {
-            Label("Richtig", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.matcha)
-        } else {
-            VStack(alignment: .leading, spacing: 2) {
-                Label("Falsch", systemImage: "xmark").font(.subheadline.weight(.semibold)).foregroundStyle(Color.beni)
-                if let loesung = r.loesung {
-                    Text("richtig: \(Text(loesung).font(.code).fontWeight(.semibold)) \(einheit)").font(.subheadline)
-                }
-                if let hinweis = r.denkfehler {
-                    Text(hinweis).font(.footnote).foregroundStyle(Color.sumiMittel)
-                }
+    /// Unter einem falschen Feld: die Lösung und der typische Denkfehler dazu.
+    private func loesung(_ r: Rechnen.Feldergebnis, einheit: String = "") -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let loesung = r.loesung {
+                Text("richtig: \(Text(loesung).font(.code).fontWeight(.semibold)) \(einheit)").font(.subheadline)
             }
+            if let hinweis = r.denkfehler { Text(hinweis).kleinGedaempft() }
         }
     }
 
@@ -165,12 +187,13 @@ struct RechenfelderAnsicht: View {
                             if let feld = zelle.feld.flatMap({ felder[$0] }) {
                                 self.zelle(feld)
                             } else {
-                                Text(zelle.text ?? "").font(.subheadline).frame(minHeight: 44)
+                                Text(zelle.text ?? "").font(.subheadline).frame(minHeight: SakuMass.tippflaeche)
                             }
                         }
                     }
                 }
             }
+            .padding(2)  // der Fokusring liegt auf dem Rand der Zelle
             .padding(.bottom, 8)  // Platz für den Rollbalken
         }
     }
@@ -179,7 +202,7 @@ struct RechenfelderAnsicht: View {
     private func zelle(_ feld: Feld) -> some View {
         let breite: CGFloat = feld.typ == "ip" ? 176 : feld.typ == "zahl" ? 88 : 136
         return VStack(alignment: .leading, spacing: 2) {
-            eingabe(feld, zeichen: true)
+            eingabe(feld)
             if let r = rueckmeldung(feld), !r.richtig, let loesung = r.loesung {
                 Text(loesung).font(.caption.monospaced()).foregroundStyle(Color.sumiMittel).accessibilityLabel("richtig: \(loesung)")
             }
@@ -191,9 +214,18 @@ struct RechenfelderAnsicht: View {
 
     private func editor(_ feld: Feld) -> some View {
         let leer = (eingaben[feld.name] ?? "").isEmpty
+        let r = rueckmeldung(feld)
+        let tippt = editorFokus == feld.name && !gesperrt
         return VStack(alignment: .leading, spacing: 8) {
-            Text(feld.label).etikett()
-            Codefeld(text: bindung(feld), beschriftung: feld.label, gesperrt: gesperrt)
+            HStack(alignment: .firstTextBaseline) {
+                Text(feld.label).etikett()
+                Spacer(minLength: 8)
+                if let r {
+                    Label(r.richtig ? "Richtig" : "Falsch", systemImage: r.richtig ? "checkmark" : "xmark")
+                        .font(.footnote.weight(.semibold)).foregroundStyle(r.richtig ? Color.matcha : Color.beni)
+                }
+            }
+            Codefeld(text: bindung(feld), beschriftung: feld.label, gesperrt: gesperrt) { editorFokus = $0 ? feld.name : nil }
                 .frame(height: (feld.typ == "code" ? 280 : 180) * mass)
                 .overlay(alignment: .topLeading) {
                     if leer, let platzhalter = feld.platzhalter {
@@ -202,8 +234,9 @@ struct RechenfelderAnsicht: View {
                             .allowsHitTesting(false).accessibilityHidden(true)
                     }
                 }
-                .background(rahmen(rueckmeldung(feld)))
-            if let r = rueckmeldung(feld) { marke(r) }
+                .background(rahmen(r))
+                .overlay { if tippt { RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.shu, lineWidth: 2) } }
+            if let r, !r.richtig { loesung(r) }
         }
     }
 }
@@ -214,6 +247,8 @@ private struct Codefeld: UIViewRepresentable {
     @Binding var text: String
     let beschriftung: String
     let gesperrt: Bool
+    /// Der Editor hat den Fokus bekommen oder verloren.
+    let tippt: (Bool) -> Void
 
     func makeCoordinator() -> Koordinator { Koordinator(self) }
 
@@ -222,6 +257,8 @@ private struct Codefeld: UIViewRepresentable {
         feld.font = UIFontMetrics(forTextStyle: .callout).scaledFont(for: .monospacedSystemFont(ofSize: 16, weight: .regular))
         feld.adjustsFontForContentSizeCategory = true
         feld.backgroundColor = .clear
+        feld.textColor = UIColor(Color.sumi)
+        feld.tintColor = UIColor(Color.shu)  // Schreibmarke wie in `eingabefeld`
         feld.textContainerInset = UIEdgeInsets(top: 8, left: 8, bottom: 8, right: 8)
         feld.autocorrectionType = .no
         feld.autocapitalizationType = .none
@@ -251,6 +288,8 @@ private struct Codefeld: UIViewRepresentable {
         init(_ eltern: Codefeld) { self.eltern = eltern }
 
         func textViewDidChange(_ feld: UITextView) { eltern.text = feld.text }
+        func textViewDidBeginEditing(_ feld: UITextView) { eltern.tippt(true) }
+        func textViewDidEndEditing(_ feld: UITextView) { eltern.tippt(false) }
     }
 }
 

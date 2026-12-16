@@ -18,11 +18,11 @@ struct RechensprintAnsicht: View {
     var body: some View {
         Group {
             if let sprint {
-                RechenheftAnsicht(eintraege: eintraege(sprint), ende: ende, minuten: sprint.minuten, eingaben: $eingaben, ergebnis: ergebnis,
-                                  laeuft: laeuft, abgabeFehler: $abgabeFehler, abgeben: abgeben) {
+                RechenheftAnsicht(titel: "Rechen-Sprint", eintraege: eintraege(sprint), ende: ende, minuten: sprint.minuten, eingaben: $eingaben,
+                                  ergebnis: ergebnis, laeuft: laeuft, abgabeFehler: $abgabeFehler, gleichLos: true, abgeben: abgeben) {
                     EmptyView()
                 } danach: {
-                    RechenFehlerzeile(meldung: meldung)
+                    if let meldung { SakuHinweis(meldung, art: .fehler) }
                     RechenKnopf(titel: "Neuer Sprint", laeuft: laeuft, aktion: starten)
                 }
             } else {
@@ -33,7 +33,6 @@ struct RechensprintAnsicht: View {
                 }
             }
         }
-        .background(Color.washi)
         .navigationTitle("Rechen-Sprint")
         .navigationBarTitleDisplayMode(.inline)
         // der Sprint liegt nur auf dem Gerät: wer zurückgeht, verliert ihn
@@ -43,23 +42,19 @@ struct RechensprintAnsicht: View {
 
     private func eintraege(_ sprint: Rechnen.Sprint) -> [RechenheftEintrag] {
         sprint.aufgaben.enumerated().map { nummer, aufgabe in
-            RechenheftEintrag(kopf: "Aufgabe \(nummer + 1) von \(sprint.aufgaben.count) · \(aufgabe.gruppe) › \(aufgabe.artTitel)",
-                              zeile: "\(sprint.punkte) Punkte", aufgabe: aufgabe)
+            RechenheftEintrag(kopf: "Aufgabe \(nummer + 1)", zeile: "\(sprint.punkte) Punkte", aufgabe: aufgabe)
         }
     }
 
     private func start(_ eckdaten: Rechnen.SprintEckdaten) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("\(eckdaten.anzahl) Aufgaben, \(eckdaten.minuten) Minuten.").font(.ueberschrift)
-                Text("Gemischt aus den Arten deiner Prüfung, je nach Lernpfad. SQL und eigener Pseudocode sind nicht dabei, die brauchen Ausführen und mehr Zeit. Was zuletzt oft falsch war, kommt häufiger.")
-                Text("Jede Aufgabe bringt \(eckdaten.punkte) Punkte, anteilig nach richtig gelösten Feldern, zusammen \(eckdaten.anzahl * eckdaten.punkte) wie in der Prüfung. Am Ende stehen Punkte, Note nach dem IHK-Schlüssel und zu jeder Aufgabe der Rechenweg. Läuft die Zeit ab, gibt Saku selbst ab.")
-                RechenFehlerzeile(meldung: meldung)
-                RechenKnopf(titel: "Sprint starten", laeuft: laeuft, aktion: starten)
-            }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+        SakuSeite(titel: "Rechen-Sprint") {
+            SakuKopf(bild: "keiko", kanji: "算", wort: "Rechnen", titel: "Rechen-Sprint", schmal: true)
+            Text("\(eckdaten.anzahl) Aufgaben, \(eckdaten.minuten) Minuten.").font(.ueberschrift).monospacedDigit().padding(.top, 8)
+            Text("Gemischt aus den Arten deiner Prüfung, je nach Lernpfad. SQL und eigener Pseudocode sind nicht dabei, die brauchen Ausführen und mehr Zeit. Was zuletzt oft falsch war, kommt häufiger.")
+            Text("Jede Aufgabe bringt \(eckdaten.punkte) Punkte, anteilig nach richtig gelösten Feldern, zusammen \(eckdaten.anzahl * eckdaten.punkte) wie in der Prüfung. Am Ende stehen Punkte, Note nach dem IHK-Schlüssel und zu jeder Aufgabe der Rechenweg. Läuft die Zeit ab, gibt Saku selbst ab.")
+                .font(.subheadline).foregroundStyle(Color.sumiMittel)
+            if let meldung { SakuHinweis(meldung, art: .fehler) }
+            RechenKnopf(titel: "Sprint starten", laeuft: laeuft, aktion: starten)
         }
     }
 
