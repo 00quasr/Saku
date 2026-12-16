@@ -1,8 +1,46 @@
 import XCTest
 @testable import SakuKern
 
-/// Der Leser bekommt feste Eingaben, kein Netz: die Zeilen, wie der Server sie schreibt (tests/test_api_sensei.py).
+/// Antwortet anstelle des Netzes mit festem Status und Rumpf.
+private final class StromAttrappe: URLProtocol {
+    static var antwort = (status: 200, rumpf: "")
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        let kopf = HTTPURLResponse(url: request.url!, statusCode: Self.antwort.status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: kopf, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(Self.antwort.rumpf.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+/// Leser und Strom bekommen feste Eingaben, kein Netz: die Zeilen, wie der Server sie schreibt (tests/test_api_sensei.py).
 final class StromTests: XCTestCase {
+    func testStromDerSchnittstelleOhneNetz() async throws {
+        let einstellung = URLSessionConfiguration.ephemeral
+        einstellung.protocolClasses = [StromAttrappe.self]
+        let api = Schnittstelle(server: URL(string: "http://saku.test")!, sitzung: URLSession(configuration: einstellung))
+
+        StromAttrappe.antwort = (200, "event: delta\ndata: Denk an \n\nevent: fertig\ndata: <!doctype html>\ndata: <p>Denk an Puffer</p>\n\n")
+        var ereignisse: [SenseiEreignis] = []
+        for try await ereignis in api.strom("sensei/stream/abc") {
+            ereignisse.append(try XCTUnwrap(SenseiEreignis(ereignis)))
+        }
+        XCTAssertEqual(ereignisse, [.delta("Denk an "), .fertig("<!doctype html>\n<p>Denk an Puffer</p>")])
+
+        // ein Fehler-Status kommt als Satz des Servers, wie bei jedem anderen Aufruf
+        StromAttrappe.antwort = (401, #"{"fehler": "Nicht angemeldet."}"#)
+        do {
+            for try await _ in api.strom("sensei/stream/abc") {}
+            XCTFail("Der Strom hätte den Fehler werfen müssen.")
+        } catch {
+            XCTAssertEqual(error as? SakuFehler, SakuFehler(status: 401, meldung: "Nicht angemeldet."))
+        }
+    }
+
     private func lies(_ text: String) -> [StromEreignis] {
         var leser = StromLeser()
         return Array(text.utf8).compactMap { leser.lies($0) }

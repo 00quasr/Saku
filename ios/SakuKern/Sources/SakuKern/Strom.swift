@@ -40,9 +40,9 @@ struct StromLeser {
 }
 
 extension Schnittstelle {
-    /// GET /api/<pfad> als Strom von Ereignissen, bis der Server die Verbindung schließt. Wer nicht mehr zuhört (Aufgabe
-    /// abgebrochen, Schleife verlassen), schließt sie, und der Server hört auf zu schreiben. Bei einem Fehler-Status
-    /// wirft der Strom den Satz des Servers wie `hole`.
+    /// GET /api/<pfad> als Strom von Ereignissen, bis der Server die Verbindung schließt. Wird die Aufgabe abgebrochen, die
+    /// ihn liest, schließt die App die Verbindung, und der Server hört auf zu schreiben. Bei einem Fehler-Status wirft der
+    /// Strom den Satz des Servers wie `hole`.
     func strom(_ pfad: String) -> AsyncThrowingStream<StromEreignis, Error> {
         var anfrage = URLRequest(url: adresse(pfad))
         anfrage.setValue("text/event-stream", forHTTPHeaderField: "Accept")
