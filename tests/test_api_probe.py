@@ -60,7 +60,7 @@ def test_start_neu_und_die_laufende(client, con):
     assert client.post("/rechnen/probe/neu").headers["Location"] == f"/rechnen/probe/{heft['id']}"  # auch für das Web
     start = client.get("/api/rechnen/probe").get_json()
     assert (start["laufend"], start["knopf"]) == (heft["id"], "Weiter zur Probeprüfung")
-    assert start["verlauf"] == [{"id": heft["id"], "datum": start["verlauf"][0]["datum"], "umfang": "AP2-1201", "punkte_text": None,
+    assert start["verlauf"] == [{"id": heft["id"], "datum": start["verlauf"][0]["datum"], "umfang": "AP2 · Anwendungsentwicklung", "punkte_text": None,
                                  "note_text": None, "bestanden": None, "ergebnis": "Läuft"}]
     db.setze_einstellung(con, "teil", "AP1")  # eine neue richtet sich nach dem gewählten Prüfungsteil
     assert client.get("/api/rechnen/probe").get_json()["umfang"] == "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes"
@@ -148,7 +148,7 @@ def test_alles_richtig_und_leer(client, con):
     assert len(_uebungen(con)) == 24 and not any(z[2] for z in _uebungen(con)[12:])
     verlauf = client.get("/api/rechnen/probe").get_json()["verlauf"]
     assert [(p["punkte_text"], p["ergebnis"], p["bestanden"]) for p in verlauf] == [("0", "Noch nicht", False), ("100", "Bestanden", True)]
-    assert all(p["umfang"] == "AP1" for p in verlauf)
+    assert all(p["umfang"] == "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes" for p in verlauf)  # in Worten, nicht der Schlüssel
 
 
 def test_zeit_um_und_routen_robust(client, con):
