@@ -8,7 +8,7 @@
       hx-post="{{ url_for('shiken.speichern', sim_id=sim.id) }}" hx-trigger="input delay:1s" hx-target="#gespeichert" hx-swap="innerHTML">
   <div class="shiken-leiste">
     <p class="shiken-zeit"><span class="etikett">Restzeit</span>
-      <time id="uhr" class="zahl" role="timer" data-rest="{{ rest }}">{{ rest // 60 }}:{{ '%02d' % (rest % 60) }}</time></p>
+      <time id="uhr" class="zahl" role="timer" data-rest="{{ heft.rest }}">{{ heft.rest // 60 }}:{{ '%02d' % (heft.rest % 60) }}</time></p>
     <span id="gespeichert" class="klein gedaempft" aria-live="polite"></span>
     <div class="zeile">
       <button type="button" class="btn" data-variant="outline" data-size="sm"
@@ -19,33 +19,31 @@
   </div>
 
   {# Wie das IHK-Aufgabenheft: Deckblatt, Aufgaben mit Punkten am Korrekturrand, Antwortlinien, Zeitplan je Aufgabe #}
-  {% set gesamt = aufgaben|map('map', attribute='punkte')|map('select')|map('sum')|sum %}
-  {% set minuten_je_punkt = sim.dauer_min / (gesamt or 1) %}
+  {# Punkte, Zeitplan und Hinweise rechnet und formuliert shiken.heft; die App zeigt dieselben Sätze (api/shiken.py) #}
+  {% set aufgaben = heft.aufgaben %}
   <div class="heft">
     <header class="heft-deckblatt">
       <p class="etikett">Abschlussprüfung · Simulation</p>
       <h2 class="heft-bereich">{{ sim.bereich }}</h2>
-      <p class="heft-daten zahl">{{ aufgaben|length }} Aufgaben · {{ sim.dauer_min }} Minuten Prüfungszeit · {{ k.punkte(gesamt) }} Punkte</p>
+      <p class="heft-daten zahl">{{ heft.daten }}</p>
       <ul class="heft-hinweise klein">
-        <li>Lies jede Aufgabe ganz, bevor du anfängst. Plane etwa {{ '%.1f'|format(minuten_je_punkt)|replace('.', ',') }} Minuten je Punkt.</li>
-        <li>Beachte die Operatoren: „nennen“ verlangt Stichworte, „erläutern“ eine Begründung.</li>
-        {% if schnelltest %}
-        <li>Deine Antworten werden laufend gespeichert. Alles hier prüft Saku bei der Abgabe selbst, du bekommst sofort Punkte und Note.</li>
-        {% else %}
-        <li>Deine Antworten werden laufend gespeichert. Ankreuz-, Zuordnungs- und Rechenaufgaben und SQL mit Beispieldaten prüft Saku nach der Abgabe selbst, den Rest bewertest du, auf Wunsch mit Sensei.</li>
-        {% endif %}
+        <li>{{ heft.hinweise[0] }}</li>
+        <li>{{ heft.hinweise[1] }}</li>
+        {% with wer_prueft = heft.hinweise[2] %}
+        <li>{{ wer_prueft }}</li>
+        {% endwith %}
       </ul>
     </header>
-    {% for gruppe in aufgaben %}
+    {% for aufgabe in aufgaben %}
+    {% set gruppe = aufgabe.teile %}
     {% set erste = gruppe[0] %}
-    {% set summe = gruppe|map(attribute='punkte')|select|sum %}
     {% set material %}{{ k.kontext(erste) }}{% endset %}
     <section class="heft-aufgabe{{ ' heft-aufgabe--material' if material|trim }}" aria-labelledby="aufgabe-{{ loop.index }}">
       <header class="heft-kopf">
-        <h2 id="aufgabe-{{ loop.index }}">{{ loop.index }}. Aufgabe ({{ k.punkte(summe) }} Punkte)</h2>
-        <span class="heft-zeit klein">≈ {{ (summe * minuten_je_punkt)|round|int }} min</span>
+        <h2 id="aufgabe-{{ loop.index }}">{{ aufgabe.titel }}</h2>
+        <span class="heft-zeit klein">{{ aufgabe.zeit }}</span>
       </header>
-      <p class="klein gedaempft heft-herkunft">aus {{ erste.termin }}, Aufgabe {{ erste.aufgabe_nr }}</p>
+      <p class="klein gedaempft heft-herkunft">{{ aufgabe.herkunft }}</p>
       {% if material|trim %}<div class="stapel heft-material">{{ material }}</div>{% endif %}
       <div class="heft-teile">
       {% for t in gruppe %}
