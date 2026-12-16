@@ -16,13 +16,19 @@ struct UebenSenseiAnsicht: View {
             let gesperrt = antwort.laeuft || uebung.laeuft
             VStack(alignment: .leading, spacing: 8) {
                 SenseiEtikett()
-                // eine leise Reihe, die neben „Lösung zeigen“ zurücktritt; bei großer Schrift zwei mal zwei
+                // eine leise Reihe, die neben „Lösung zeigen“ zurücktritt; bei großer Schrift zwei mal zwei, zuletzt untereinander
                 ViewThatFits(in: .horizontal) {
                     reihe(Self.modi[...])
                     VStack(spacing: 0) {
                         reihe(Self.modi[..<2])
                         Color.linie.frame(height: 1)
                         reihe(Self.modi[2...])
+                    }
+                    VStack(spacing: 0) {
+                        ForEach(Self.modi.indices, id: \.self) { stelle in
+                            if stelle > 0 { Color.linie.frame(height: 1) }
+                            reihe(Self.modi[stelle...stelle])
+                        }
                     }
                 }
                 .flaeche()
@@ -50,7 +56,7 @@ struct UebenSenseiAnsicht: View {
                     // „Prüfen“ vergleicht die eigene Antwort mit dem Lösungshinweis; fehlt sie, sagt der Server, was zu tun ist
                     antwort.fragen(sitzung, modus: modus.0, SenseiFrage(teilaufgabe: teilaufgabe, antwort: modus.0 == "pruefen" ? uebung.wert.text : nil))
                 } label: {
-                    Text(modus.1).font(.subheadline.weight(.medium)).foregroundStyle(Color.ai).lineLimit(1)
+                    Text(modus.1).font(.subheadline.weight(.medium)).foregroundStyle(Color.ai)
                         .padding(.horizontal, 8)
                         .frame(maxWidth: .infinity, minHeight: SakuMass.tippflaeche)
                 }

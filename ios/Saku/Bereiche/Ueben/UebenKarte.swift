@@ -6,6 +6,7 @@ struct UebenKarteAnsicht: View {
     @Bindable var uebung: Uebung
     let karte: UebenKarte
     @State private var flaeche = CGSize.zero
+    @Environment(\.dynamicTypeSize) private var schriftgroesse
 
     private var t: Teilaufgabe { karte.teilaufgabe }
     private static let aufgedeckt = "aufgedeckt"
@@ -165,9 +166,9 @@ struct UebenKarteAnsicht: View {
 
     @ViewBuilder private var knoepfe: some View {
         if t.pruefbar {
-            Button { tun { await uebung.pruefen() } } label: { Text("Prüfen").lineLimit(1).frame(maxWidth: .infinity) }
+            Button { tun { await uebung.pruefen() } } label: { Text("Prüfen").frame(maxWidth: .infinity) }
                 .buttonStyle(SakuKnopf(gefuellt: true))
-            Button { tun { await uebung.loesungZeigen() } } label: { Text("Nur Lösung zeigen").lineLimit(1).frame(maxWidth: .infinity) }
+            Button { tun { await uebung.loesungZeigen() } } label: { Text("Nur Lösung zeigen").frame(maxWidth: .infinity) }
                 .buttonStyle(SakuKnopf())
         } else {
             Button { tun { await uebung.loesungZeigen() } } label: { Text("Lösung zeigen").frame(maxWidth: .infinity) }
@@ -178,17 +179,19 @@ struct UebenKarteAnsicht: View {
     /// Wohin es von dieser Karte aus weitergehen kann, leise unter einer Linie.
     @ViewBuilder private var verweise: some View {
         if karte.rechenart != nil || !karte.aehnlich.isEmpty {
-            // die Tippflächen der Zeilen (44 pt) greifen ineinander, sonst stünden die Sätze zu weit auseinander
-            VStack(alignment: .leading, spacing: -12) {
+            // die Tippflächen der Zeilen (44 pt) greifen ineinander, sonst stünden die Sätze zu weit auseinander; sehr große
+            // Schrift füllt sie selbst
+            let eng: CGFloat = schriftgroesse.isAccessibilitySize ? 0 : -12
+            VStack(alignment: .leading, spacing: eng) {
                 Color.linie.frame(height: 1).padding(.bottom, 16)
                 if let rechenart = karte.rechenart {
-                    SakuFluss(abstand: 12, zeilenabstand: -12) {
+                    SakuFluss(abstand: 12, zeilenabstand: eng) {
                         Text("Ähnliches rechnen, mit immer neuen Zahlen:").kleinGedaempft().frame(minHeight: SakuMass.tippflaeche)
                         UebenVerweisKnopf(verweis: rechenart)
                     }
                 }
                 if !karte.aehnlich.isEmpty {
-                    SakuFluss(abstand: 12, zeilenabstand: -12) {
+                    SakuFluss(abstand: 12, zeilenabstand: eng) {
                         Text("Kam so ähnlich auch dran:").kleinGedaempft().frame(minHeight: SakuMass.tippflaeche)
                         ForEach(karte.aehnlich, id: \.pfad) { UebenVerweisKnopf(verweis: $0) }
                     }
