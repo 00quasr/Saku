@@ -92,7 +92,7 @@ struct AntwortEingabe: View {
             // nicht der Ziffernblock: der Server versteht auch „-3“, „2^16“ und „2,18e14“
             TextField("Zahl", text: $wert.zahl)
                 .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
-                .monospacedDigit().eingabefeld().frame(maxWidth: 220)
+                .monospacedDigit().antwortFeld().frame(maxWidth: 220)
                 .accessibilityLabel("Dein Ergebnis")
             if !antwort.einheit.isEmpty { Text(antwort.einheit).foregroundStyle(Color.sumiMittel) }
             Markenzeichen(marke: marke("zahl"))
@@ -102,14 +102,14 @@ struct AntwortEingabe: View {
     @ViewBuilder private var freitext: some View {
         Text("Deine Antwort").etikett()
         TextField("Überleg dir die Antwort oder tipp sie ein.", text: $wert.text, axis: .vertical)
-            .lineLimit(4...16).eingabefeld()
+            .lineLimit(4...16).antwortFeld()
             .accessibilityLabel("Deine Antwort")
     }
 
     @ViewBuilder private var code: some View {
         let titel = antwort.art == .sql ? "Deine SQL-Anweisung" : "Dein Code"
         Text(titel).etikett()
-        AntwortCodeFeld(text: $wert.text, titel: titel).frame(height: codeHoehe).eingabefeld(innen: 4)
+        AntwortCodeFeld(text: $wert.text, titel: titel).frame(height: codeHoehe).antwortFeld(innen: 4)
     }
 
     // MARK: Tabelle
@@ -124,7 +124,7 @@ struct AntwortEingabe: View {
                             if z == 0 {
                                 Text(vorgabe).font(.subheadline.weight(.semibold))
                             } else if vorgabe.isEmpty {
-                                TextField("", text: zelle(z, s)).eingabefeld(innen: 8).frame(minWidth: 140)
+                                TextField("", text: zelle(z, s)).antwortFeld(innen: 8).frame(minWidth: 140)
                                     .accessibilityLabel("\(antwort.zeilen[0].indices.contains(s) ? antwort.zeilen[0][s] : "Spalte \(s + 1)"), Zeile \(z)")
                             } else {
                                 Text(vorgabe)
@@ -149,58 +149,60 @@ struct AntwortEingabe: View {
     }
 }
 
-/// Große Zeile einer Option: Zeichen der Auswahl, Ziffer oder Buchstabe, Text, dahinter oder darunter ein Zusatz (Platz, Ziel)
-/// und nach dem Prüfen die Marke. Rahmen und Fläche sagen dasselbe wie Zeichen und Marke, nie allein.
-private struct Optionszeile<Zusatz: View>: View {
-    let option: AntwortOption
-    let marke: AntwortMarke?
-    var gewaehlt = false
-    var symbol: String? = nil
-    var darunter = false
-    @ViewBuilder var zusatz: Zusatz
+private extension AntwortEingabe {
+    /// Große Zeile einer Option: Zeichen der Auswahl, Ziffer oder Buchstabe, Text, dahinter oder darunter ein Zusatz (Platz, Ziel)
+    /// und nach dem Prüfen die Marke. Rahmen und Fläche sagen dasselbe wie Zeichen und Marke, nie allein.
+    struct Optionszeile<Zusatz: View>: View {
+        let option: AntwortOption
+        let marke: AntwortMarke?
+        var gewaehlt = false
+        var symbol: String? = nil
+        var darunter = false
+        @ViewBuilder var zusatz: Zusatz
 
-    private var farbe: Color? { marke?.richtig.map { $0 ? Color.matcha : Color.beni } }
+        private var farbe: Color? { marke?.richtig.map { $0 ? Color.matcha : Color.beni } }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-                Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit()
-                Text(option.text).frame(maxWidth: .infinity, alignment: .leading)
-                if !darunter { zusatz }
-                Markenzeichen(marke: marke)
-            }
-            if darunter { zusatz }
-        }
-        .padding(.horizontal, 12).padding(.vertical, 10)
-        .frame(minHeight: 44)
-        .background((farbe ?? Color.washiHell).opacity(farbe == nil ? 1 : 0.12), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: gewaehlt ? 2 : 1))
-        .contentShape(Rectangle())
-    }
-}
-
-/// „✓“, „✕“ und was der Server dazuschreibt („Platz 2“, „Richtig: 28 Tage“).
-private struct Markenzeichen: View {
-    let marke: AntwortMarke?
-
-    var body: some View {
-        if let marke, marke.richtig != nil || marke.hinweis != nil {
-            HStack(spacing: 6) {
-                if let hinweis = marke.hinweis { Text(hinweis).font(.footnote.weight(.semibold)) }
-                if let richtig = marke.richtig {
-                    Image(systemName: richtig ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .accessibilityLabel(richtig ? "richtig" : "falsch")
+        var body: some View {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+                    Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    Text(option.text).frame(maxWidth: .infinity, alignment: .leading)
+                    if !darunter { zusatz }
+                    Markenzeichen(marke: marke)
                 }
+                if darunter { zusatz }
             }
-            .foregroundStyle(marke.richtig.map { $0 ? Color.matcha : Color.beni } ?? Color.sumiMittel)
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .frame(minHeight: 44)
+            .background((farbe ?? Color.washiHell).opacity(farbe == nil ? 1 : 0.12), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).stroke(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: gewaehlt ? 2 : 1))
+            .contentShape(Rectangle())
+        }
+    }
+
+    /// „✓“, „✕“ und was der Server dazuschreibt („Platz 2“, „Richtig: 28 Tage“).
+    struct Markenzeichen: View {
+        let marke: AntwortMarke?
+
+        var body: some View {
+            if let marke, marke.richtig != nil || marke.hinweis != nil {
+                HStack(spacing: 6) {
+                    if let hinweis = marke.hinweis { Text(hinweis).font(.footnote.weight(.semibold)) }
+                    if let richtig = marke.richtig {
+                        Image(systemName: richtig ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .accessibilityLabel(richtig ? "richtig" : "falsch")
+                    }
+                }
+                .foregroundStyle(marke.richtig.map { $0 ? Color.matcha : Color.beni } ?? Color.sumiMittel)
+            }
         }
     }
 }
 
 private extension View {
     /// Fläche eines Eingabefelds wie in der Web-Oberfläche: feine Linie, mindestens 44 pt hoch.
-    func eingabefeld(innen: CGFloat = 12) -> some View {
+    func antwortFeld(innen: CGFloat = 12) -> some View {
         padding(innen)
             .frame(minHeight: 44)
             .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))

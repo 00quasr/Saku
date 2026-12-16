@@ -246,6 +246,8 @@ def test_antwortarten_als_daten(client, con):
     assert p["ergebnis"] == 1 and p["marken"] == [{"wert": "zahl", "richtig": False, "hinweis": "Richtig: 7.4 Punkte"}]
     assert client.post(f"/api/keiko/{_id(con, 'Nutzwertanalyse')}/pruefen", json={"eingabe": {"zahl": "7,4"}}).get_json()["marken"][0] == {
         "wert": "zahl", "richtig": True, "hinweis": None}
+    _mit_antwort(con, {"art": "zahl", "richtig": ["3"]})  # ältere Aufbereitung ohne Einheit
+    assert client.post(f"/api/keiko/{_id(con, 'Nutzwertanalyse')}/pruefen", json={"eingabe": {"zahl": "4"}}).get_json()["marken"][0]["hinweis"] == "Richtig: 3"
 
     # Tabelle zum Ausfüllen: leere Zellen sind Eingabefelder; Code mit vorgegebenem Gerüst; beides bewertet man selbst
     vorlage = "| Kriterium | Gewicht |\n|---|---|\n| Preis | |\n| Service | |"
@@ -255,9 +257,11 @@ def test_antwortarten_als_daten(client, con):
     _mit_antwort(con, _wahl("code", [], []) | {"vorlage": "summe = 0\n"})
     code = client.get(f"/api/keiko/karte?teilaufgabe={t_id}").get_json()["karte"]["teilaufgabe"]["antwort"]
     assert (code["art"], code["vorlage"], code["sandbox"]) == ("code", "summe = 0\n", False)
-    # ohne Optionen bleibt nur Freitext, wie im Antwortfeld der Web-Oberfläche
-    _mit_antwort(con, _wahl("einfach", [], ["1"]))
-    assert client.get(f"/api/keiko/karte?teilaufgabe={t_id}").get_json()["karte"]["teilaufgabe"]["antwort"]["art"] == "frei"
+    # ohne Optionen bleibt nur Freitext, wie im Antwortfeld der Web-Oberfläche; fehlende Felder kommen leer
+    for antwort in (_wahl("einfach", [], ["1"]), {"art": "einfach", "richtig": ["1"]}):
+        _mit_antwort(con, antwort)
+        assert client.get(f"/api/keiko/karte?teilaufgabe={t_id}").get_json()["karte"]["teilaufgabe"]["antwort"] == {
+            "art": "frei", "optionen": [], "ziele": [], "einheit": "", "vorlage": "", "zeilen": [], "sandbox": False}
 
 
 def test_sql_sandbox(client, con):

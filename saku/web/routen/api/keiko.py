@@ -33,12 +33,14 @@ def _verweis(titel: str, endpunkt: str, **werte) -> dict:
 def eingabefeld(t: dict) -> dict:
     """Welche Eingabe die App zeigt, entschieden wie im Makro antwortfeld: ohne Optionen, Ziele oder Tabelle bleibt
     Freitext. Die Lösung (richtig) geht nicht mit, ausgewertet wird hier."""
-    a = t["antwort"] or {"art": "frei", "optionen": [], "ziele": [], "einheit": "", "vorlage": ""}
-    zeilen = antwort.tabelle(a["vorlage"]) if a["art"] == "tabelle" else []
-    noetig = {"einfach": a["optionen"], "mehrfach": a["optionen"], "reihenfolge": a["optionen"],
-              "zuordnung": a["optionen"] and a["ziele"], "zahl": True, "tabelle": zeilen, "code": True, "sql": True}
-    art = a["art"] if noetig.get(a["art"]) else "frei"
-    return {"art": art, "optionen": a["optionen"], "ziele": a["ziele"], "einheit": a["einheit"], "vorlage": a["vorlage"],
+    a = t["antwort"] or {}
+    # fehlt ein Feld (ältere Aufbereitung), zeigt das Makro einfach nichts; die App braucht alle
+    art, optionen, ziele, vorlage = a.get("art"), a.get("optionen") or [], a.get("ziele") or [], a.get("vorlage") or ""
+    zeilen = antwort.tabelle(vorlage) if art == "tabelle" else []
+    noetig = {"einfach": optionen, "mehrfach": optionen, "reihenfolge": optionen, "zuordnung": optionen and ziele,
+              "zahl": True, "tabelle": zeilen, "code": True, "sql": True}
+    art = art if noetig.get(art) else "frei"
+    return {"art": art, "optionen": optionen, "ziele": ziele, "einheit": a.get("einheit") or "", "vorlage": vorlage,
             "zeilen": zeilen, "sandbox": art == "sql" and bool(t["sandbox"])}
 
 
@@ -67,16 +69,17 @@ def eingabe(roh) -> dict:
 
 def marken(a: dict, eingabe: dict, werte: dict) -> list[dict]:
     """Nach dem Prüfen je Option richtig, falsch oder nichts und was dabeisteht, wie das Makro antwortfeld."""
+    optionen = a.get("optionen") or []
     if a["art"] in ("einfach", "mehrfach"):  # die richtigen bekommen den Haken, falsch ist nur, was gewählt wurde
         return [{"wert": o["wert"], "hinweis": None,
                  "richtig": True if o["wert"] in a["richtig"] else False if o["wert"] in eingabe["wahl"] else None}
-                for o in a["optionen"]]
+                for o in optionen]
     if a["art"] == "zahl":
         return [{"wert": "zahl", "richtig": werte["zahl"],
-                 "hinweis": None if werte["zahl"] else f"Richtig: {a['richtig'][0]} {a['einheit']}".strip()}]
+                 "hinweis": None if werte["zahl"] else f"Richtig: {a['richtig'][0]} {a.get('einheit') or ''}".strip()}]
     return [{"wert": o["wert"], "richtig": werte.get(o["wert"]),
              "hinweis": f"Platz {a['richtig'].index(o['wert']) + 1}" if a["art"] == "reihenfolge" and o["wert"] in a["richtig"] else None}
-            for o in a["optionen"]]
+            for o in optionen]
 
 
 # --- Karte und Abschluss ---
