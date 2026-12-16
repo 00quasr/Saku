@@ -35,6 +35,7 @@ struct UebenKarteAnsicht: View {
                 if t.antwort.sandbox { sandbox }
                 aufdecken
                 if let fehler = uebung.fehler { UebenMeldung(text: fehler) }
+                UebenSenseiAnsicht(uebung: uebung, teilaufgabe: t.id)
                 if uebung.aufgedeckt {
                     UebenAufgedeckt(pruefung: uebung.pruefung, loesung: uebung.loesung, vorschlag: uebung.vorschlag) { ergebnis in
                         tun { await uebung.bewerten(ergebnis) }

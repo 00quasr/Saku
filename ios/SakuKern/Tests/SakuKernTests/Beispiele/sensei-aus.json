@@ -1,0 +1,8 @@
+{
+  "bereit": false,
+  "einleitung": "Frag nach allem, was in den Prüfungen vorkam, z. B. „Was wurde zu Normalisierung schon gefragt?“ Sensei sucht die passenden Aufgaben und nennt sie als Quelle.",
+  "gespraech": "c015f7084ef44f0eba6ed55d2a76011a",
+  "hinweis": "Sensei braucht einen API-Schlüssel: Trag ANTHROPIC_API_KEY in die Datei .env ein und starte Saku neu.",
+  "nachrichten": [],
+  "platzhalter": "Was wurde zu SQL-Joins schon gefragt?"
+}

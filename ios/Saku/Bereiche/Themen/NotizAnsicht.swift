@@ -72,6 +72,11 @@ private struct ThemaNotizInhalt: View {
 
 private struct BegriffNotizInhalt: View {
     let begriff: BegriffNotiz
+    @Environment(Sitzung.self) private var sitzung
+    /// Von Sensei eben geschrieben; beim nächsten Laden bringt die Notiz sie selbst mit.
+    @State private var erklaert: String?
+    @State private var laeuft = false
+    @State private var meldung: String?
 
     var body: some View {
         Blatt {
@@ -80,12 +85,41 @@ private struct BegriffNotizInhalt: View {
                 Text(begriff.name).font(.titel).foregroundStyle(Color.sumi)
                 Text(begriff.kennzahlen).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
             }
-            if let html = begriff.erklaerungHtml {
+            if let html = begriff.erklaerungHtml ?? erklaert {
                 InhaltAnsicht(html: html)
+            } else if sitzung.senseiBereit {
+                // Sensei schreibt die Erklärung nur auf diesen Tipp hin, nie beim Öffnen der Notiz
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Button { erklaeren() } label: {
+                            HStack(spacing: 6) {
+                                Text("先生").accessibilityHidden(true)
+                                Text("Sensei erklärt")
+                            }
+                        }
+                        .buttonStyle(SakuKnopf())
+                        .disabled(laeuft)
+                        if laeuft { ProgressView() }
+                    }
+                    if let meldung { Text(meldung).font(.footnote).foregroundStyle(Color.sumiMittel) }
+                }
             }
             Chips(titel: "Themen", verweise: begriff.themen, notiz: Notiz.thema)
             Chips(titel: "Kommt oft zusammen mit", verweise: begriff.verwandt, notiz: Notiz.begriff)
             Fundstellen(titel: "Fundstellen", fundstellen: begriff.fundstellen)
+        }
+    }
+
+    private func erklaeren() {
+        laeuft = true
+        meldung = nil
+        Task {
+            defer { laeuft = false }
+            do {
+                erklaert = try await (sitzung.sende("begriffe/\(begriff.id)/erklaeren") as SenseiErklaerung).erklaerungHtml
+            } catch {
+                if !abgebrochen(error) { meldung = fehlertext(error) }
+            }
         }
     }
 }

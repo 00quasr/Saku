@@ -78,6 +78,14 @@ final class Uebung {
         fehler = await aufruf { zeige(try await sitzung.sende("keiko/\(id)/bewerten", schritt)) }
     }
 
+    /// Den Vorschlag von Sensei übernehmen („Prüfen“ an der Karte): Seine Punkte zählen, und im Verlauf steht, dass die
+    /// Bewertung von ihm kommt (im Web: „Übernehmen“).
+    func uebernehmen(_ bewertung: SenseiBewertung) async {
+        guard let id else { return }
+        let schritt = SenseiUebernahme(zustand: runde.zustand, ergebnis: bewertung.vorschlag, punkte: bewertung.punkte, antwort: wert.text)
+        fehler = await aufruf { zeige(try await sitzung.sende("keiko/\(id)/bewerten", schritt)) }
+    }
+
     func ueberspringen() async {
         guard let id else { return }
         fehler = await aufruf { zeige(try await sitzung.sende("keiko/\(id)/ueberspringen", UebenSchritt(zustand: runde.zustand))) }
