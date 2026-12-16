@@ -1,0 +1,155 @@
+{
+  "bereiche": [
+    {
+      "bereich": "Entwicklung und Umsetzung von Algorithmen",
+      "eckdaten": "90 Minuten · 2 Aufgaben · aus 2 Prüfungen",
+      "etikett": "Prüfungsbereich",
+      "hinweis": null,
+      "name": "Entwicklung und Umsetzung von Algorithmen"
+    },
+    {
+      "bereich": "Planen eines Softwareproduktes",
+      "eckdaten": "90 Minuten · 2 Aufgaben · aus 1 Prüfung",
+      "etikett": "Prüfungsbereich",
+      "hinweis": null,
+      "name": "Planen eines Softwareproduktes"
+    },
+    {
+      "bereich": "Wirtschafts- und Sozialkunde",
+      "eckdaten": "60 Minuten · 3 Aufgaben · aus 2 Prüfungen",
+      "etikett": "Prüfungsbereich",
+      "hinweis": null,
+      "name": "Wirtschafts- und Sozialkunde"
+    },
+    {
+      "bereich": "WiSo-Schnelltest",
+      "eckdaten": "12 Teilaufgaben zum Anklicken · etwa 25 Minuten · aus 2 Terminen",
+      "etikett": "Schnelltest",
+      "hinweis": "Zufällig quer durch alle Termine, Zeit wie in der Prüfung. Saku wertet sofort aus.",
+      "name": "WiSo gemischt"
+    }
+  ],
+  "erklaerung": "Saku stellt aus Aufgaben verschiedener Jahrgänge eine Prüfung zusammen, die es so nie gab. Bevorzugt kommt, was noch nicht sitzt. Sensei ist währenddessen pausiert, wie im Prüfungsraum.",
+  "hochrechnung": {
+    "bestanden": false,
+    "ergaenzungen": [
+      "Mündliche Ergänzungsprüfung in Planen eines Softwareproduktes möglich: mit 70 Punkten im Mündlichen wäre der Bereich ausreichend (schriftlich zählt doppelt)."
+    ],
+    "erklaerung": "Gewichtung nach der Ausbildungsverordnung 2020. Die schriftlichen Bereiche schätzt Saku aus deiner letzten Simulation, sonst aus dem Lernstand, die AP1 aus deinen Probeprüfungen. Eigene Werte überschreiben die Schätzung.",
+    "note": "Punkte · Note 3",
+    "punkte": 70,
+    "regeln": [
+      {
+        "erfuellt": true,
+        "text": "Teil 1 und Teil 2 zusammen mindestens ausreichend"
+      },
+      {
+        "erfuellt": true,
+        "text": "Teil 2 mindestens ausreichend"
+      },
+      {
+        "erfuellt": true,
+        "text": "Projektarbeit mindestens ausreichend"
+      },
+      {
+        "erfuellt": false,
+        "text": "Mindestens zwei der übrigen Bereiche ausreichend"
+      },
+      {
+        "erfuellt": false,
+        "text": "Kein Bereich von Teil 2 ungenügend"
+      }
+    ],
+    "urteil": "nicht bestanden",
+    "zeilen": [
+      {
+        "eigene_punkte": 60,
+        "einstellung": "note_ap1",
+        "gewicht": "20 %",
+        "name": "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes",
+        "note": 4,
+        "punkte": 60,
+        "quelle": "deine Angabe"
+      },
+      {
+        "eigene_punkte": 90,
+        "einstellung": "note_projekt",
+        "gewicht": "50 %",
+        "name": "Betriebliche Projektarbeit mit Präsentation und Fachgespräch",
+        "note": 2,
+        "punkte": 90,
+        "quelle": "deine Angabe"
+      },
+      {
+        "eigene_punkte": 40,
+        "einstellung": "note_pb2",
+        "gewicht": "10 %",
+        "name": "Planen eines Softwareproduktes",
+        "note": 5,
+        "punkte": 40,
+        "quelle": "deine Angabe"
+      },
+      {
+        "eigene_punkte": null,
+        "einstellung": "note_pb3",
+        "gewicht": "10 %",
+        "name": "Entwicklung und Umsetzung von Algorithmen",
+        "note": 6,
+        "punkte": 16,
+        "quelle": "letzte Simulation"
+      },
+      {
+        "eigene_punkte": 72,
+        "einstellung": "note_wiso",
+        "gewicht": "10 %",
+        "name": "Wirtschafts- und Sozialkunde",
+        "note": 3,
+        "punkte": 72,
+        "quelle": "deine Angabe"
+      }
+    ]
+  },
+  "laufend": {
+    "gesperrt": "Es läuft schon eine Simulation",
+    "hinweis": "Eine Simulation läuft noch: Planen eines Softwareproduktes.",
+    "id": 3
+  },
+  "leer": null,
+  "motto": "Viel Erfolg. Die Zeit läuft, sobald du startest.",
+  "verlauf": [
+    {
+      "bereich": "Planen eines Softwareproduktes",
+      "bestanden": null,
+      "datum": "16.12.2026",
+      "ergebnis": "Läuft",
+      "gestartet_am": "2026-12-16T11:13:06Z",
+      "id": 3,
+      "note": null,
+      "punkte": null,
+      "stand": "laeuft"
+    },
+    {
+      "bereich": "Entwicklung und Umsetzung von Algorithmen",
+      "bestanden": false,
+      "datum": "16.12.2026",
+      "ergebnis": "Noch nicht",
+      "gestartet_am": "2026-12-16T11:13:06Z",
+      "id": 2,
+      "note": "6 · ungenügend",
+      "punkte": 16,
+      "stand": "fertig"
+    },
+    {
+      "bereich": "Entwicklung und Umsetzung von Algorithmen",
+      "bestanden": true,
+      "datum": "16.12.2026",
+      "ergebnis": "Bestanden",
+      "gestartet_am": "2026-12-16T11:13:06Z",
+      "id": 1,
+      "note": "1 · sehr gut",
+      "punkte": 100,
+      "stand": "fertig"
+    }
+  ],
+  "verlauf_leer": "Noch keine Simulation. Zwei bestandene in Folge gehören zur vollen Blüte, 満開."
+}
