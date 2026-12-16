@@ -10,7 +10,7 @@ struct SakuFehler: LocalizedError, Equatable {
 /// JSON-Schnittstelle des Saku-Servers (docs/API.md). Schlüssel kommen in snake_case und heißen in Swift camelCase.
 final class Schnittstelle: @unchecked Sendable {
     let server: URL
-    private let sitzung: URLSession
+    let sitzung: URLSession  // auch für Erweiterungen in anderen Dateien (Strom für Sensei)
 
     init(server: URL, sitzung: URLSession = .shared) {
         self.server = server
