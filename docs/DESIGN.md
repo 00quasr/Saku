@@ -451,6 +451,14 @@ Reiterleiste unten (iPhone) und oben oder als Seitenleiste (iPad), Navigationsle
 | `Laden`, `InhaltAnsicht`, `Platzhalter` | wie in [API.md](API.md); `Laden` zeigt Fortschritt, Fehler und Inhalt schon auf Papier |
 | `Font.titel`, `.ueberschrift`, `.kanji`, `.mincho(_:relativeTo:)`, `Text.kleinGedaempft()` | Schriften; nie `design: .serif` |
 
+Dazugekommen beim Umstellen der Bereiche:
+
+- `SakuBewertung(vorschlag:) { ergebnis in … }`: die drei Knöpfe „Nicht gewusst“, „Teilweise“, „Gewusst“ mit Zeichen in Ampelfarben, gleich hoch (Üben, Grundwissen).
+- `SakuUhr(ende:dauer:knappAb:stand:fehler:)`: Uhr als Leiste oben, mit „Gespeichert um …“ (Sprint, Probeprüfung, Simulation).
+- `SakuLeiste`, `SakuBlaettern`, `SakuTastaturFertig`: feste Leiste über Reiterleiste und Tastatur für die Hauptaktion oder zum Blättern.
+- `SakuStempel(bestanden:klein:)`: Hanko, 合格 in Zinnoberrot oder 再 in Grau, immer neben dem deutschen Satz.
+- Hefte mit vielen Aufgaben zeigen eine Aufgabe je Seite: jede Inhalts-Ansicht ist ein eigener Web-Prozess mit rund 220 MB.
+
 ### Prüfliste für einen Bereich
 
 1. Jede Seite steht in `SakuSeite` oder hat Papier als Grund (`.papier()`); nirgends Systemgrau, Schwarz oder Weiß.
