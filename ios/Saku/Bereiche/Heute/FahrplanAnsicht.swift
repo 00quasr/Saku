@@ -53,13 +53,14 @@ struct FahrplanAnsicht: View {
                 Text(hinweis).font(.subheadline).opacity(0.85)
                 Button("Termin eintragen") { wegweiser.oeffne("/einstellungen") }.buttonStyle(SakuKnopf(gefuellt: true)).padding(.top, 12)
             } else {
-                // nebeneinander wie im Bildband der Web-Oberfläche, solange nichts umbricht; schmal als Zeilen
+                // nebeneinander wie im Bildband der Web-Oberfläche, solange nichts umbricht; schmal als Zeilen. Die Etiketten
+                // schon großgeschrieben: `etikett()` misst sonst den kleinen Text und kürzt, wenn die Versalien mehr Zeilen brauchen
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: SakuMass.abschnitt) {
                         ForEach(fahrplan.kennzahlen, id: \.etikett) { kennzahl in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(kennzahl.zahl).font(.zahl)
-                                Text(kennzahl.etikett).etikett()
+                                Text(kennzahl.etikett.uppercased()).etikett().accessibilityLabel(kennzahl.etikett)
                                 Text(kennzahl.text).kleinGedaempft()
                             }
                             .lineLimit(1).fixedSize()
@@ -71,7 +72,7 @@ struct FahrplanAnsicht: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 Text(kennzahl.zahl).font(.zahl).frame(minWidth: zahlbreite, alignment: .trailing)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(kennzahl.etikett).etikett()
+                                    Text(kennzahl.etikett.uppercased()).etikett().accessibilityLabel(kennzahl.etikett)
                                     Text(kennzahl.text).kleinGedaempft()
                                 }
                             }

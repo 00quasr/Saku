@@ -97,7 +97,8 @@ struct PruefungHeft: View {
     private func aufgabe(_ aufgabe: Pruefung.Heft.Aufgabe, nummer: Int) -> some View {
         SakuSeite(titel: lauf.stand.bereich) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(lauf.stand.bereich).etikett()
+                // schon großgeschrieben: `etikett()` misst sonst den kleinen Text und kürzt, wenn die Versalien eine Zeile mehr brauchen
+                Text(lauf.stand.bereich.uppercased()).etikett().accessibilityLabel(lauf.stand.bereich)
                 Text(aufgabe.titel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
                 Text("\(aufgabe.zeit) · \(aufgabe.herkunft)").kleinGedaempft()
             }

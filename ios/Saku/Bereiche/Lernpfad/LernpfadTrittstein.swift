@@ -18,16 +18,7 @@ struct LernpfadTrittstein: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(station.titel).font(.ueberschrift).foregroundStyle(station.gesperrt ? Color.sumiMittel : Color.sumi)
                     .multilineTextAlignment(.leading)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    // Wachstumsstufe wie im Web nur, wo die Station schon offen ist
-                    if !station.gesperrt, station.stand != "leer" {
-                        Text(station.stufeZeichen).font(.mincho(13, relativeTo: .footnote)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                        Text("\(station.stufeWort) ·")
-                    }
-                    if station.gesperrt { Image(systemName: "lock").font(.caption2).accessibilityHidden(true) }
-                    Text(station.standText).fontWeight(station.aktuell ? .semibold : .regular)
-                        .foregroundStyle(station.aktuell ? Color.shu : Color.sumiMittel)
-                }
+                stand
                 Text(station.fortschritt).monospacedDigit()
             }
             .font(.footnote)
@@ -46,6 +37,15 @@ struct LernpfadTrittstein: View {
         .accessibilityAddTraits(station.aktuell ? .isSelected : [])
     }
 
+    /// Wachstumsstufe (wie im Web nur, wo die Station schon offen ist) und Stand als ein Satz: bei großer Schrift bricht er um.
+    private var stand: Text {
+        let wort = Text(station.standText).fontWeight(station.aktuell ? .semibold : .regular)
+            .foregroundStyle(station.aktuell ? Color.shu : Color.sumiMittel)
+        if station.gesperrt { return Text("\(Image(systemName: "lock")) \(wort)") }
+        if station.stand == "leer" { return wort }
+        return Text("\(Text(station.stufeZeichen).font(.mincho(13, relativeTo: .footnote)).foregroundStyle(Color.sumi)) \(station.stufeWort) · \(wort)")
+    }
+
     /// Der Stein trägt die Nummer der Station. Die aktuelle ist größer und zinnoberrot; jeder Stein liegt ein wenig anders.
     private var stein: some View {
         let form = LernpfadStein.formen[nr % LernpfadStein.formen.count]
@@ -58,6 +58,7 @@ struct LernpfadTrittstein: View {
             .overlay {
                 Text("\(station.position)").font(.footnote.weight(.semibold)).monospacedDigit()
                     .foregroundStyle(station.gesperrt ? Color.sumiMittel : Color.washi)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // die Nummer bleibt im Stein, Titel und Stand daneben wachsen
             }
             .accessibilityHidden(true)
     }
