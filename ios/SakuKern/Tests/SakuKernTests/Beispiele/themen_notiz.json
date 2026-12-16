@@ -1,0 +1,105 @@
+{
+  "art": "thema",
+  "begriffe": [
+    {
+      "id": 1,
+      "name": "Assoziation"
+    }
+  ],
+  "beschreibung_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa\"><h3>Kern</h3>\n<table>\n<thead>\n<tr>\n<th>Zeichen</th>\n<th>Bedeutung</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Raute</td>\n<td>Aggregation</td>\n</tr>\n</tbody>\n</table>\n<p>So kam es dran: <a class=\"quelle\" href=\"/keiko/?teilaufgabe=4\">Sommer 2023 · Aufgabe 2 a</a></p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+  "folgen": [
+    {
+      "id": 12,
+      "name": "Algorithmen"
+    }
+  ],
+  "id": 5,
+  "kennzahlen": "38 % sicher · 16 Punkte in den Prüfungen",
+  "lernfelder": [
+    {
+      "id": 1,
+      "name": "LF5 Daten verwalten"
+    }
+  ],
+  "lernstand": [
+    {
+      "anteil": 0.375,
+      "status": "gruen",
+      "text": "6 Punkte"
+    },
+    {
+      "anteil": 0.0,
+      "status": "gelb",
+      "text": "0 Punkte"
+    },
+    {
+      "anteil": 0.0,
+      "status": "rot",
+      "text": "0 Punkte"
+    },
+    {
+      "anteil": 0.625,
+      "status": "neu",
+      "text": "10 Punkte"
+    }
+  ],
+  "name": "Modellierung mit UML",
+  "rechnen": {
+    "titel": "Klassendiagramm",
+    "ziel": "/rechnen/klassen"
+  },
+  "stufe": "keim",
+  "stufe_wort": "Keim",
+  "stufe_zeichen": "芽",
+  "teilaufgaben": [
+    {
+      "auszug": "Erstellen Sie ein UML-Klassendiagramm für Kunde und Bestellung.",
+      "punkte": "10 P.",
+      "status": "neu",
+      "teilaufgabe_id": 4,
+      "titel": "Sommer 2023 · Aufgabe 2 a",
+      "ziel": "/keiko/?teilaufgabe=4"
+    },
+    {
+      "auszug": "Zeichnen Sie ein Sequenzdiagramm für den Login.",
+      "punkte": "6 P.",
+      "status": "gruen",
+      "teilaufgabe_id": 5,
+      "titel": "Sommer 2023 · Aufgabe 2 b",
+      "ziel": "/keiko/?teilaufgabe=5"
+    }
+  ],
+  "ueben": "/keiko/?thema=5",
+  "unterthemen": [
+    {
+      "art": "unterthema",
+      "aufgeblueht": false,
+      "gewicht": "10 Punkte · 10,4 % aller Punkte",
+      "id": 6,
+      "kinder": [],
+      "lernstand": "0 % sicher",
+      "name": "Klassendiagramm",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種"
+    },
+    {
+      "art": "unterthema",
+      "aufgeblueht": false,
+      "gewicht": "6 Punkte · 6,2 % aller Punkte",
+      "id": 7,
+      "kinder": [],
+      "lernstand": "100 % sicher",
+      "name": "Sequenzdiagramm",
+      "stufe": "bluete",
+      "stufe_wort": "Blüte",
+      "stufe_zeichen": "花"
+    }
+  ],
+  "voraussetzungen": [
+    {
+      "id": 8,
+      "name": "Anforderungen"
+    }
+  ]
+}

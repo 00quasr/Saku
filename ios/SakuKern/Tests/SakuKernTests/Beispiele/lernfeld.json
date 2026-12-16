@@ -1,0 +1,13 @@
+{
+  "etikett": "Lernfeld 5 · 2. Ausbildungsjahr",
+  "id": 1,
+  "kennzahlen": "80 Unterrichtsstunden · 4 Teilaufgaben in den Prüfungen",
+  "name": "Daten verwalten",
+  "themen": [
+    {
+      "id": 16,
+      "name": "Datenbanken",
+      "untertitel": "4 Teilaufgaben · 2 Termine"
+    }
+  ]
+}

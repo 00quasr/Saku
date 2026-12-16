@@ -36,7 +36,7 @@ def _im_umfang(con: sqlite3.Connection) -> list[sqlite3.Row]:
     bereiche = inventar.BEREICHE_JE_PFAD.get(con.execute("SELECT pfad FROM v_umfang").fetchone()[0], [])
     return con.execute(f"""
         SELECT th.id, th.name, th.ebene, th.eltern_id, l.punkte_gesamt, l.punkte_neu, l.beherrschung, l.stufe,
-               s.teilaufgaben, s.termine
+               s.teilaufgaben, s.termine, s.anteil_prozent
         FROM thema th
         JOIN v_thema_vorfahr v ON v.thema_id = th.id
         JOIN thema b ON b.id = v.vorfahr_id AND b.ebene = 1 AND b.name IN ({','.join('?' * len(bereiche))})

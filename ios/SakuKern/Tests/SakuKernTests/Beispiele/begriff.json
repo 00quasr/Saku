@@ -1,0 +1,40 @@
+{
+  "erklaerung_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"sensei-blase prosa\"><p class=\"etikett\"><span lang=\"ja\" aria-hidden=\"true\">先生</span> Sensei</p><p>Verweist auf einen <strong>Primärschlüssel</strong>.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+  "fundstellen": [
+    {
+      "auszug": "Schreiben Sie eine SQL-Abfrage: Anzahl Artikel je Lager.",
+      "punkte": "8 P.",
+      "status": "neu",
+      "teilaufgabe_id": 9,
+      "titel": "Winter 2023/24 · Aufgabe 2 a",
+      "ziel": "/keiko/?teilaufgabe=9"
+    },
+    {
+      "auszug": "Überführen Sie die Tabelle in die 3. Normalform.",
+      "punkte": "10 P.",
+      "status": "neu",
+      "teilaufgabe_id": 10,
+      "titel": "Winter 2023/24 · Aufgabe 2 b",
+      "ziel": "/keiko/?teilaufgabe=10"
+    }
+  ],
+  "id": 2,
+  "kennzahlen": "2 Fundstellen in den Prüfungen",
+  "name": "Fremdschlüssel",
+  "themen": [
+    {
+      "id": 18,
+      "name": "Normalisierung"
+    },
+    {
+      "id": 17,
+      "name": "SQL"
+    }
+  ],
+  "verwandt": [
+    {
+      "id": 1,
+      "name": "Primärschlüssel"
+    }
+  ]
+}

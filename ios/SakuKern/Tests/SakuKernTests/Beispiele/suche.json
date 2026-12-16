@@ -1,0 +1,103 @@
+{
+  "gruppen": [
+    {
+      "titel": "Themen",
+      "treffer": [
+        {
+          "art": "thema",
+          "status": null,
+          "titel": "Datenbanken",
+          "untertitel": "Thema",
+          "ziel": "/niwa/?thema=16"
+        }
+      ]
+    },
+    {
+      "titel": "Fachbegriffe",
+      "treffer": [
+        {
+          "art": "begriff",
+          "status": null,
+          "titel": "Datensatz",
+          "untertitel": "4 Fundstellen",
+          "ziel": "/niwa/?begriff=1"
+        }
+      ]
+    },
+    {
+      "titel": "Teilaufgaben",
+      "treffer": [
+        {
+          "art": "teilaufgabe",
+          "status": "neu",
+          "titel": "Winter 2023/24 · Aufgabe 2 c",
+          "untertitel": "Nennen Sie zwei Whitebox-Testverfahren.",
+          "ziel": "/keiko/?teilaufgabe=11"
+        },
+        {
+          "art": "teilaufgabe",
+          "status": "neu",
+          "titel": "Winter 2023/24 · Aufgabe 2 b",
+          "untertitel": "Überführen Sie die Tabelle in die 3. Normalform.",
+          "ziel": "/keiko/?teilaufgabe=10"
+        },
+        {
+          "art": "teilaufgabe",
+          "status": "neu",
+          "titel": "Winter 2023/24 · Aufgabe 2 a",
+          "untertitel": "Schreiben Sie eine SQL-Abfrage: Anzahl Artikel je Lager.",
+          "ziel": "/keiko/?teilaufgabe=9"
+        }
+      ]
+    },
+    {
+      "titel": "Befehle",
+      "treffer": [
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: Übertragungszeit",
+          "untertitel": null,
+          "ziel": "/rechnen/uebertragung"
+        },
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: OSI- und TCP/IP-Modell",
+          "untertitel": null,
+          "ziel": "/rechnen/osi"
+        },
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: Datenmenge",
+          "untertitel": null,
+          "ziel": "/rechnen/datenmenge"
+        },
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: Datensicherung",
+          "untertitel": null,
+          "ziel": "/rechnen/backup"
+        },
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: Bandbreite von Bus und Speicher",
+          "untertitel": null,
+          "ziel": "/rechnen/bandbreite"
+        },
+        {
+          "art": "befehl",
+          "status": null,
+          "titel": "Rechnen: DSGVO in Zahlen",
+          "untertitel": null,
+          "ziel": "/rechnen/dsgvo"
+        }
+      ]
+    }
+  ],
+  "hinweis": null,
+  "q": "daten"
+}

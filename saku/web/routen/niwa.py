@@ -12,7 +12,8 @@ bp = Blueprint("niwa", __name__, url_prefix="/niwa")
 UMFANG = "SELECT teilaufgabe_id FROM v_teilaufgabe"
 
 
-def _thema(thema_id: int) -> dict:
+def thema_notiz(thema_id: int) -> dict:
+    """Alles für die Notiz zu einem Thema (auch für die App, api/themen.py)."""
     con = db()
     lernstand = con.execute("SELECT * FROM v_thema_lernstand WHERE thema_id = ?", (thema_id,)).fetchone()
     if lernstand is None:
@@ -37,6 +38,38 @@ def _thema(thema_id: int) -> dict:
     }
 
 
+def begriff_notiz(begriff_id: int) -> dict:
+    """Alles für die Notiz zu einem Fachbegriff: Fundstellen, Themen und Begriffe, die oft mit ihm zusammen drankommen."""
+    con = db()
+    b = con.execute("SELECT * FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
+    if b is None:
+        abort(404)
+    return {
+        "begriff": b,
+        "fundstellen": con.execute(
+            "SELECT v.teilaufgabe_id, v.termin, v.aufgabe_nr, v.kennung, v.punkte, v.status, t.text FROM teilaufgabe_begriff tb "
+            "JOIN v_teilaufgabe v ON v.teilaufgabe_id = tb.teilaufgabe_id JOIN teilaufgabe t ON t.id = tb.teilaufgabe_id "
+            "WHERE tb.begriff_id = ? ORDER BY v.termin_index DESC, v.aufgabe_nr, v.kennung", (begriff_id,)).fetchall(),
+        "themen": con.execute(
+            f"SELECT th.id, th.name, COUNT(*) AS n FROM teilaufgabe_begriff tb JOIN teilaufgabe_thema tt ON tt.teilaufgabe_id = tb.teilaufgabe_id "
+            f"JOIN thema th ON th.id = tt.thema_id WHERE tb.begriff_id = ? AND tb.teilaufgabe_id IN ({UMFANG}) "
+            f"GROUP BY th.id ORDER BY n DESC LIMIT 6", (begriff_id,)).fetchall(),
+        "verwandt": con.execute(
+            f"SELECT b.id, b.name, COUNT(*) AS n FROM teilaufgabe_begriff x JOIN teilaufgabe_begriff y "
+            f"ON y.teilaufgabe_id = x.teilaufgabe_id AND y.begriff_id <> x.begriff_id JOIN begriff b ON b.id = y.begriff_id "
+            f"WHERE x.begriff_id = ? AND x.teilaufgabe_id IN ({UMFANG}) GROUP BY b.id ORDER BY n DESC, b.name LIMIT 14",
+            (begriff_id,)).fetchall(),
+    }
+
+
+def lernfeld_notiz(lernfeld_id: int) -> dict:
+    """Das Lernfeld mit seinen Themen und wie oft sie geprüft wurden."""
+    feld = next((f for f in niwa.lehrplan(db()) if f["id"] == lernfeld_id), None)
+    if feld is None:
+        abort(404)
+    return feld
+
+
 @bp.get("/")
 def index():
     con = db()
@@ -53,32 +86,14 @@ def index():
 def thema(thema_id):
     if not ist_fragment():
         return redirect(url_for("niwa.index", thema=thema_id))
-    return render_template("niwa/_thema.html", **_thema(thema_id))
+    return render_template("niwa/_thema.html", **thema_notiz(thema_id))
 
 
 @bp.get("/begriff/<int:begriff_id>")
 def begriff(begriff_id):
     if not ist_fragment():  # als ganze Seite: der Graph mit offener Notiz statt eines Fragments ohne Rahmen
         return redirect(url_for("niwa.index", begriff=begriff_id))
-    con = db()
-    b = con.execute("SELECT * FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
-    if b is None:
-        abort(404)
-    return render_template(
-        "niwa/_begriff.html", begriff=b,
-        fundstellen=con.execute(
-            "SELECT v.teilaufgabe_id, v.termin, v.aufgabe_nr, v.kennung, v.status, t.text FROM teilaufgabe_begriff tb "
-            "JOIN v_teilaufgabe v ON v.teilaufgabe_id = tb.teilaufgabe_id JOIN teilaufgabe t ON t.id = tb.teilaufgabe_id "
-            "WHERE tb.begriff_id = ? ORDER BY v.termin_index DESC, v.aufgabe_nr, v.kennung", (begriff_id,)).fetchall(),
-        themen=con.execute(
-            f"SELECT th.id, th.name, COUNT(*) AS n FROM teilaufgabe_begriff tb JOIN teilaufgabe_thema tt ON tt.teilaufgabe_id = tb.teilaufgabe_id "
-            f"JOIN thema th ON th.id = tt.thema_id WHERE tb.begriff_id = ? AND tb.teilaufgabe_id IN ({UMFANG}) "
-            f"GROUP BY th.id ORDER BY n DESC LIMIT 6", (begriff_id,)).fetchall(),
-        verwandt=con.execute(
-            f"SELECT b.id, b.name, COUNT(*) AS n FROM teilaufgabe_begriff x JOIN teilaufgabe_begriff y "
-            f"ON y.teilaufgabe_id = x.teilaufgabe_id AND y.begriff_id <> x.begriff_id JOIN begriff b ON b.id = y.begriff_id "
-            f"WHERE x.begriff_id = ? AND x.teilaufgabe_id IN ({UMFANG}) GROUP BY b.id ORDER BY n DESC, b.name LIMIT 14",
-            (begriff_id,)).fetchall())
+    return render_template("niwa/_begriff.html", **begriff_notiz(begriff_id))
 
 
 @bp.post("/begriff/<int:begriff_id>/erklaeren")
@@ -114,8 +129,4 @@ def erklaeren(begriff_id):
 def lernfeld(lernfeld_id):
     if not ist_fragment():
         return redirect(url_for("niwa.index", lernfeld=lernfeld_id))
-    con = db()
-    feld = next((f for f in niwa.lehrplan(con) if f["id"] == lernfeld_id), None)
-    if feld is None:
-        abort(404)
-    return render_template("niwa/_lernfeld.html", feld=feld)
+    return render_template("niwa/_lernfeld.html", feld=lernfeld_notiz(lernfeld_id))
