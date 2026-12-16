@@ -66,7 +66,7 @@ private struct VerlaufListe: View {
 
     /// Alle, ✗ Nicht gewusst, ~ Teilweise, ✓ Gewusst, je mit Anzahl.
     private var filter: some View {
-        SakuFluss(abstand: 8, zeilenabstand: 0) {
+        UebenFluss(abstand: 8, zeilenabstand: 0) {
             ForEach(verlauf.filter, id: \.titel) { eintrag in
                 SakuChip(titel: [eintrag.zeichen, eintrag.titel, "· \(eintrag.anzahl)"].compactMap { $0 }.joined(separator: " "),
                          aktiv: eintrag.ergebnis == ergebnis) { ergebnis = eintrag.ergebnis }

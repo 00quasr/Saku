@@ -114,7 +114,7 @@ struct UebenKarteAnsicht: View {
         }
         if let hinweis = karte.hinweis { SakuHinweis(hinweis) }
         if let muster = karte.muster {
-            SakuFluss(abstand: 8, zeilenabstand: 0) {
+            UebenFluss(abstand: 8, zeilenabstand: 0) {
                 Text(muster.titel).kleinGedaempft().frame(minHeight: SakuMass.tippflaeche)
                 UebenVerweisKnopf(verweis: UebenVerweis(titel: "Alle üben", pfad: muster.pfad))
             }
@@ -144,7 +144,7 @@ struct UebenKarteAnsicht: View {
     // MARK: Arbeit
 
     @ViewBuilder private var sandbox: some View {
-        SakuFluss {
+        UebenFluss {
             Button { tun { await uebung.sqlAusfuehren() } } label: { Label("Ausführen", systemImage: "play") }
             Button { tun { await uebung.sqlTabellen() } } label: { Label("Tabellen ansehen", systemImage: "tablecells") }
         }
@@ -185,13 +185,13 @@ struct UebenKarteAnsicht: View {
             VStack(alignment: .leading, spacing: eng) {
                 Color.linie.frame(height: 1).padding(.bottom, 16)
                 if let rechenart = karte.rechenart {
-                    SakuFluss(abstand: 12, zeilenabstand: eng) {
+                    UebenFluss(abstand: 12, zeilenabstand: eng) {
                         Text("Ähnliches rechnen, mit immer neuen Zahlen:").kleinGedaempft().frame(minHeight: SakuMass.tippflaeche)
                         UebenVerweisKnopf(verweis: rechenart)
                     }
                 }
                 if !karte.aehnlich.isEmpty {
-                    SakuFluss(abstand: 12, zeilenabstand: eng) {
+                    UebenFluss(abstand: 12, zeilenabstand: eng) {
                         Text("Kam so ähnlich auch dran:").kleinGedaempft().frame(minHeight: SakuMass.tippflaeche)
                         ForEach(karte.aehnlich, id: \.pfad) { UebenVerweisKnopf(verweis: $0) }
                     }
@@ -213,7 +213,7 @@ private struct UebenOperatoren: View {
         VStack(alignment: .leading, spacing: 4) {
             Button { bewegt { offen.toggle() } } label: {
                 HStack(spacing: 8) {
-                    SakuFluss(abstand: 8, zeilenabstand: 4) {
+                    UebenFluss(abstand: 8, zeilenabstand: 4) {
                         ForEach(operatoren, id: \.name) { eintrag in
                             Text(eintrag.name).font(.caption.weight(.semibold)).foregroundStyle(Color.ai)
                                 .padding(.horizontal, 10).padding(.vertical, 2)

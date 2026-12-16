@@ -167,7 +167,7 @@ private struct Chips: View {
     var body: some View {
         if !verweise.isEmpty {
             SakuAbschnitt(titel) {
-                SakuFluss(abstand: 8, zeilenabstand: 0) {
+                UebenFluss(abstand: 8, zeilenabstand: 0) {
                     ForEach(verweise) { verweis in
                         NavigationLink(value: notiz(verweis.id)) {
                             // wie `SakuChip`: die Form bleibt schlank, die Tippfläche ist 44 pt hoch
@@ -234,7 +234,7 @@ private struct Lernstand: View {
         VStack(alignment: .leading, spacing: 8) {
             SakuBalken(teile: teile.map { ($0.anteil, ["gruen": Color.matcha, "gelb": .yamabuki, "rot": .beni][$0.status] ?? .linie) })
                 .background(Color.linie, in: Capsule())
-            SakuFluss(abstand: 16, zeilenabstand: 4) {
+            UebenFluss(abstand: 16, zeilenabstand: 4) {
                 ForEach(teile, id: \.status) { teil in
                     HStack(spacing: 6) {
                         Statuspunkt(status: teil.status, mitWort: true)
