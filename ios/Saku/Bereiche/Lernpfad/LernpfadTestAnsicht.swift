@@ -75,7 +75,7 @@ private struct LernpfadTestAufgabe: View {
 
     /// Tastatur weg, dann der Aufruf: sonst verdeckt sie, was er zeigt.
     private func tun(_ arbeit: @escaping @MainActor () async -> Void) {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        sakuTastaturSchliessen()
         Task { await arbeit() }
     }
 
@@ -91,6 +91,7 @@ private struct LernpfadTestAufgabe: View {
             }
             .padding(.top, 8)
         }
+        .padding(.top, 8)
     }
 
     /// Vor dem Prüfen: prüfen oder vergleichen, bei SQL die Beispieldaten, sonst die Lösung aufdecken.
@@ -127,6 +128,7 @@ private struct LernpfadTestAufgabe: View {
         SakuLeiste {
             if let meldung = lauf.meldung { SakuHinweis(meldung, art: .fehler) }
             HStack(spacing: 8) {
+                SakuTastaturFertig()
                 if lauf.nr > 0 { Button("Zurück") { lauf.zeige(lauf.nr - 1) }.buttonStyle(SakuKnopf()) }
                 if lauf.letzte {
                     Button { tun { await lauf.auswerten() } } label: { Text("Auswerten").frame(maxWidth: .infinity) }
@@ -204,7 +206,7 @@ private struct LernpfadErgebnisAnsicht: View {
         SakuSeite(titel: "Mini-Test") {
             // bestanden: das Bild der Belohnung wie bei 満開 und 合格
             SakuKopf(bild: ergebnis.bestanden ? "mankai" : "michi", kanji: "道", wort: "Mini-Test", titel: ergebnis.titel) {
-                Text(ergebnis.punkte).font(.zahl).padding(.top, 4)
+                Text(ergebnis.punkte).font(.system(.title2, weight: .light)).monospacedDigit().padding(.top, 4)
                 Text(ergebnis.noetig).font(.subheadline).monospacedDigit().opacity(0.85)
             }
             Text(ergebnis.text).padding(.top, 8)

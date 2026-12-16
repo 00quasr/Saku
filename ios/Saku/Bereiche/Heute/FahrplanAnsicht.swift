@@ -10,6 +10,8 @@ struct FahrplanAnsicht: View {
     @State private var spanne = 14
     /// Prüfungsbereiche der Abdeckung, deren Themen zu sehen sind.
     @State private var offen: Set<String> = []
+    /// Die Zahlen des Kopfs stehen untereinander rechtsbündig.
+    @ScaledMetric(relativeTo: .largeTitle) private var zahlbreite: CGFloat = 56
 
     var body: some View {
         let fahrplan = fahrplan  // hier gelesen, damit die Ansicht dem neuen Stand folgt
@@ -51,14 +53,30 @@ struct FahrplanAnsicht: View {
                 Text(hinweis).font(.subheadline).opacity(0.85)
                 Button("Termin eintragen") { wegweiser.oeffne("/einstellungen") }.buttonStyle(SakuKnopf(gefuellt: true)).padding(.top, 12)
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), alignment: .topLeading)], alignment: .leading, spacing: 12) {
-                    ForEach(fahrplan.kennzahlen, id: \.etikett) { kennzahl in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(kennzahl.zahl).font(.zahl)
-                            Text(kennzahl.etikett).etikett()
-                            Text(kennzahl.text).kleinGedaempft()
+                // nebeneinander wie im Bildband der Web-Oberfläche, solange nichts umbricht; schmal als Zeilen
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: SakuMass.abschnitt) {
+                        ForEach(fahrplan.kennzahlen, id: \.etikett) { kennzahl in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(kennzahl.zahl).font(.zahl)
+                                Text(kennzahl.etikett).etikett()
+                                Text(kennzahl.text).kleinGedaempft()
+                            }
+                            .lineLimit(1).fixedSize()
+                            .accessibilityElement(children: .combine)
                         }
-                        .accessibilityElement(children: .combine)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(fahrplan.kennzahlen, id: \.etikett) { kennzahl in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(kennzahl.zahl).font(.zahl).frame(minWidth: zahlbreite, alignment: .trailing)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(kennzahl.etikett).etikett()
+                                    Text(kennzahl.text).kleinGedaempft()
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                     }
                 }
                 .padding(.top, 12)
