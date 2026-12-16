@@ -9,21 +9,14 @@ struct NotizAnsicht: View {
     var body: some View {
         Group {
             switch notiz {
-            case .thema:
-                Laden { try await sitzung.hole(notiz.adresse) as ThemaNotiz } inhalt: { ThemaNotizInhalt(thema: $0) }
-                    .navigationTitle("Thema")
-            case .begriff:
-                Laden { try await sitzung.hole(notiz.adresse) as BegriffNotiz } inhalt: { BegriffNotizInhalt(begriff: $0) }
-                    .navigationTitle("Fachbegriff")
-            case .lernfeld:
-                Laden { try await sitzung.hole(notiz.adresse) as LernfeldNotiz } inhalt: { LernfeldNotizInhalt(feld: $0) }
-                    .navigationTitle("Lernfeld")
+            case .thema: Laden { try await sitzung.hole(notiz.adresse) as ThemaNotiz } inhalt: { ThemaNotizInhalt(thema: $0) }
+            case .begriff: Laden { try await sitzung.hole(notiz.adresse) as BegriffNotiz } inhalt: { BegriffNotizInhalt(begriff: $0) }
+            case .lernfeld: Laden { try await sitzung.hole(notiz.adresse) as LernfeldNotiz } inhalt: { LernfeldNotizInhalt(feld: $0) }
             }
         }
         // sonst zeigte Laden beim Wechsel der Auswahl noch die vorige Notiz, bei einem Fehler sogar dauerhaft
         .id(notiz)
         .navigationBarTitleDisplayMode(.inline)
-        .background(Color.washi)
     }
 }
 
@@ -32,34 +25,33 @@ private struct ThemaNotizInhalt: View {
     @Environment(Wegweiser.self) private var wegweiser
 
     var body: some View {
-        Blatt {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(thema.stufeZeichen).font(.system(.title3, design: .serif)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                    Text(thema.stufeWort).etikett()
-                }
-                Text(thema.name).font(.titel).foregroundStyle(Color.sumi)
-                Text(thema.kennzahlen).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                LernstandBalken(teile: thema.lernstand)
+        Blatt(titel: thema.name) {
+            // die Wachstumsstufe ist das Zeichen der Notiz: 蕾 Knospe
+            SakuKopf(bild: "niwa", kanji: thema.stufeZeichen, wort: thema.stufeWort, titel: thema.name, schmal: true)
+            VStack(alignment: .leading, spacing: 12) {
+                Text(thema.kennzahlen).kleinGedaempft()
+                Lernstand(teile: thema.lernstand)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                Button("Dieses Thema üben") { wegweiser.oeffne(thema.ueben) }
+            VStack(alignment: .leading, spacing: 0) {
+                Button { wegweiser.oeffne(thema.ueben) } label: { Text("Dieses Thema üben").frame(maxWidth: .infinity) }
                     .buttonStyle(SakuKnopf(gefuellt: true))
+                    .frame(maxWidth: 420)
                 if let rechnen = thema.rechnen {
-                    Button("Ähnliches rechnen: \(rechnen.titel)") { wegweiser.oeffne(rechnen.ziel) }
-                        .font(.footnote)
-                        .frame(minHeight: 44)
+                    Button("Ähnliches rechnen: \(rechnen.titel)") { wegweiser.oeffne(rechnen.ziel) }.buttonStyle(.verweis).font(.footnote)
                 }
             }
             if let html = thema.beschreibungHtml {
-                Abschnitt("Wissen") { InhaltAnsicht(html: html) }
+                SakuAbschnitt("Wissen") { InhaltAnsicht(html: html).karte() }.padding(.top, 8)
             }
             if !thema.unterthemen.isEmpty {
-                Abschnitt("Unterthemen") {
-                    Zeilen(thema.unterthemen) { unterthema in
-                        NavigationLink(value: Notiz.thema(unterthema.id)) { ThemaZeile(knoten: unterthema).alsZeile(pfeil: true) }
+                SakuAbschnitt("Unterthemen") {
+                    SakuGruppe {
+                        ForEach(thema.unterthemen) { unterthema in
+                            NavigationLink(value: Notiz.thema(unterthema.id)) { ThemaZeile(knoten: unterthema).alsZeile() }.buttonStyle(.zeile)
+                        }
                     }
                 }
+                .padding(.top, 8)
             }
             Chips(titel: "Baut auf", verweise: thema.voraussetzungen, notiz: Notiz.thema)
             Chips(titel: "Darauf baut auf", verweise: thema.folgen, notiz: Notiz.thema)
@@ -79,30 +71,22 @@ private struct BegriffNotizInhalt: View {
     @State private var meldung: String?
 
     var body: some View {
-        Blatt {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Fachbegriff").etikett()
-                Text(begriff.name).font(.titel).foregroundStyle(Color.sumi)
-                Text(begriff.kennzahlen).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-            }
+        Blatt(titel: begriff.name) {
+            SakuKopf(bild: "niwa", kanji: "庭", wort: "Fachbegriff", titel: begriff.name, schmal: true)
+            Text(begriff.kennzahlen).kleinGedaempft()
             if let html = begriff.erklaerungHtml ?? erklaert {
-                InhaltAnsicht(html: html)
+                InhaltAnsicht(html: html).karte().transition(.tusche)
             } else if sitzung.senseiBereit {
                 // Sensei schreibt die Erklärung nur auf diesen Tipp hin, nie beim Öffnen der Notiz
                 VStack(alignment: .leading, spacing: 8) {
+                    SenseiEtikett()
                     HStack(spacing: 12) {
-                        Button { erklaeren() } label: {
-                            HStack(spacing: 6) {
-                                Text("先生").accessibilityHidden(true)
-                                Text("Sensei erklärt")
-                            }
-                        }
-                        .buttonStyle(SakuKnopf())
-                        .disabled(laeuft)
-                        if laeuft { ProgressView() }
+                        Button("Sensei erklärt") { erklaeren() }.buttonStyle(SakuKnopf()).disabled(laeuft)
+                        if laeuft { ProgressView().tint(Color.ai) }
                     }
-                    if let meldung { Text(meldung).font(.footnote).foregroundStyle(Color.sumiMittel) }
+                    if let meldung { Text(meldung).kleinGedaempft() }
                 }
+                .senseiLinie()
             }
             Chips(titel: "Themen", verweise: begriff.themen, notiz: Notiz.thema)
             Chips(titel: "Kommt oft zusammen mit", verweise: begriff.verwandt, notiz: Notiz.begriff)
@@ -128,20 +112,20 @@ private struct LernfeldNotizInhalt: View {
     let feld: LernfeldNotiz
 
     var body: some View {
-        Blatt {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(feld.etikett).etikett()
-                Text(feld.name).font(.titel).foregroundStyle(Color.sumi)
-                Text(feld.kennzahlen).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-            }
+        Blatt(titel: feld.name) {
+            SakuKopf(bild: "niwa", kanji: "庭", wort: feld.etikett, titel: feld.name, schmal: true)
+            Text(feld.kennzahlen).kleinGedaempft()
             if feld.themen.isEmpty {
                 Text("Zu diesem Lernfeld gab es in deinem Prüfungsteil noch keine Themen.").foregroundStyle(Color.sumiMittel)
             } else {
-                Abschnitt("Themen") {
-                    Zeilen(feld.themen) { thema in
-                        NavigationLink(value: Notiz.thema(thema.id)) { NotizVerweisZeile(verweis: thema).alsZeile(pfeil: true) }
+                SakuAbschnitt("Themen") {
+                    SakuGruppe {
+                        ForEach(feld.themen) { thema in
+                            NavigationLink(value: Notiz.thema(thema.id)) { NotizVerweisZeile(verweis: thema).alsZeile() }.buttonStyle(.zeile)
+                        }
                     }
                 }
+                .padding(.top, 8)
             }
         }
     }
@@ -149,71 +133,26 @@ private struct LernfeldNotizInhalt: View {
 
 // MARK: Bausteine der Notizen
 
-/// Rahmen jeder Notiz: scrollt, Lesebreite, Abschnitte mit Luft dazwischen.
+/// Seite einer Notiz. Breit (iPad) schwebt die Leiste der Bereiche über der Spalte: dort trägt nur der Kopf den Namen,
+/// ein Titel in der Navigationsleiste schimmerte darunter durch.
 private struct Blatt<Inhalt: View>: View {
-    @ViewBuilder let inhalt: Inhalt
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) { inhalt }
-                .frame(maxWidth: 760, alignment: .leading)
-                .padding(16)
-                .frame(maxWidth: .infinity)
-        }
-    }
-}
-
-private struct Abschnitt<Inhalt: View>: View {
     let titel: String
     @ViewBuilder let inhalt: Inhalt
-
-    init(_ titel: String, @ViewBuilder inhalt: () -> Inhalt) {
-        self.titel = titel
-        self.inhalt = inhalt()
-    }
+    @Environment(\.horizontalSizeClass) private var breite
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(titel).etikett().accessibilityAddTraits(.isHeader)
-            inhalt
-        }
-    }
-}
-
-/// Zeilen untereinander in einer Karte, mit Linien dazwischen.
-private struct Zeilen<Eintrag: Identifiable, Zeile: View>: View {
-    let eintraege: [Eintrag]
-    @ViewBuilder let zeile: (Eintrag) -> Zeile
-
-    init(_ eintraege: [Eintrag], @ViewBuilder zeile: @escaping (Eintrag) -> Zeile) {
-        self.eintraege = eintraege
-        self.zeile = zeile
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(eintraege) { eintrag in
-                if eintrag.id != eintraege.first?.id { Divider().overlay(Color.linie) }
-                zeile(eintrag).buttonStyle(.plain)
-            }
-        }
-        .padding(.horizontal, 16)
-        .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
+        SakuSeite(titel: breite == .compact ? titel : nil) { inhalt }
     }
 }
 
 private extension View {
-    /// Inhalt einer Zeile in `Zeilen`: volle Breite, mindestens 44 pt hoch, überall antippbar.
-    func alsZeile(pfeil: Bool = false) -> some View {
+    /// Inhalt einer Zeile in `SakuGruppe`, die eine Notiz öffnet: volle Breite, Pfeil, überall antippbar.
+    func alsZeile() -> some View {
         HStack(spacing: 12) {
             self.frame(maxWidth: .infinity, alignment: .leading)
-            if pfeil {
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
-            }
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
         }
-        .padding(.vertical, 8)
-        .frame(minHeight: 44)
+        .zeile()
         .contentShape(Rectangle())
     }
 }
@@ -226,59 +165,26 @@ private struct Chips: View {
 
     var body: some View {
         if !verweise.isEmpty {
-            Abschnitt(titel) {
-                Umbruch {
+            SakuAbschnitt(titel) {
+                SakuFluss(abstand: 8, zeilenabstand: 0) {
                     ForEach(verweise) { verweis in
                         NavigationLink(value: notiz(verweis.id)) {
+                            // wie `SakuChip`: die Form bleibt schlank, die Tippfläche ist 44 pt hoch
                             Text(verweis.name)
-                                .font(.subheadline)
+                                .font(.footnote)
                                 .foregroundStyle(Color.sumi)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
                                 .background(Color.washiHell, in: Capsule())
-                                .overlay(Capsule().stroke(Color.linie, lineWidth: 1))
-                                // die Kapsel bleibt schlank, die Tippfläche ist 44 pt hoch
-                                .frame(minHeight: 44)
-                                .contentShape(Rectangle())
+                                .overlay(Capsule().strokeBorder(Color.linie, lineWidth: 1))
+                                .frame(minHeight: SakuMass.tippflaeche)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.zeile)
                     }
                 }
+                .padding(.vertical, -8)
             }
+            .padding(.top, 8)
         }
-    }
-}
-
-/// Legt Ansichten nebeneinander und bricht um, wenn die Zeile voll ist.
-private struct Umbruch: Layout {
-    var abstand: CGFloat = 8
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        anordnen(breite: proposal.width ?? .infinity, subviews).groesse
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        for (ansicht, punkt) in zip(subviews, anordnen(breite: bounds.width, subviews).punkte) {
-            ansicht.place(at: CGPoint(x: bounds.minX + punkt.x, y: bounds.minY + punkt.y), proposal: ProposedViewSize(width: bounds.width, height: nil))
-        }
-    }
-
-    private func anordnen(breite: CGFloat, _ subviews: Subviews) -> (groesse: CGSize, punkte: [CGPoint]) {
-        var punkte: [CGPoint] = []
-        var x: CGFloat = 0, y: CGFloat = 0, zeilenhoehe: CGFloat = 0, weite: CGFloat = 0
-        for ansicht in subviews {
-            let groesse = ansicht.sizeThatFits(ProposedViewSize(width: breite, height: nil))
-            if x > 0, x + groesse.width > breite {
-                x = 0
-                y += zeilenhoehe
-                zeilenhoehe = 0
-            }
-            punkte.append(CGPoint(x: x, y: y))
-            x += groesse.width + abstand
-            zeilenhoehe = max(zeilenhoehe, groesse.height)
-            weite = max(weite, x - abstand)
-        }
-        return (CGSize(width: weite, height: y + zeilenhoehe), punkte)
     }
 }
 
@@ -290,63 +196,52 @@ private struct Fundstellen: View {
 
     var body: some View {
         if !fundstellen.isEmpty {
-            Abschnitt(titel) {
-                Zeilen(fundstellen) { fundstelle in
-                    Button { wegweiser.oeffne(fundstelle.ziel) } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Statuspunkt(status: fundstelle.status)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(alignment: .firstTextBaseline) {
-                                    Text(fundstelle.titel).foregroundStyle(Color.sumi)
-                                    Spacer(minLength: 8)
-                                    Text(fundstelle.punkte).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
+            SakuAbschnitt(titel) {
+                SakuGruppe {
+                    ForEach(fundstellen) { fundstelle in
+                        Button { wegweiser.oeffne(fundstelle.ziel) } label: {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Statuspunkt(status: fundstelle.status)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Text(fundstelle.titel).foregroundStyle(Color.sumi)
+                                        Spacer(minLength: 8)
+                                        Text(fundstelle.punkte).kleinGedaempft()
+                                    }
+                                    Text(fundstelle.auszug).kleinGedaempft().lineLimit(2)
                                 }
-                                Text(fundstelle.auszug).font(.footnote).foregroundStyle(Color.sumiMittel).lineLimit(2)
+                                .multilineTextAlignment(.leading)
                             }
+                            .zeile()
                         }
-                        .alsZeile()
+                        .buttonStyle(.zeile)
+                        .accessibilityHint("Öffnet die Teilaufgabe in Üben.")
                     }
                 }
             }
+            .padding(.top, 8)
         }
     }
 }
 
 /// Punkte des Themas nach Status: der Balken wie in der Web-Oberfläche, darunter dieselben Teile mit Zeichen und Wort,
 /// damit der Stand nicht nur an der Farbe hängt.
-private struct LernstandBalken: View {
+private struct Lernstand: View {
     let teile: [ThemaLernstandTeil]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            GeometryReader { flaeche in
-                HStack(spacing: 0) {
-                    ForEach(teile, id: \.status) { teil in
-                        Self.farbe(teil.status).frame(width: flaeche.size.width * teil.anteil)
-                    }
-                }
-            }
-            .frame(height: 6)
-            .background(Color.linie)
-            .clipShape(Capsule())
-            .accessibilityHidden(true)
-            Umbruch(abstand: 16) {
+        VStack(alignment: .leading, spacing: 8) {
+            SakuBalken(teile: teile.map { ($0.anteil, ["gruen": Color.matcha, "gelb": .yamabuki, "rot": .beni][$0.status] ?? .linie) })
+                .background(Color.linie, in: Capsule())
+            SakuFluss(abstand: 16, zeilenabstand: 4) {
                 ForEach(teile, id: \.status) { teil in
-                    HStack(spacing: 4) {
+                    HStack(spacing: 6) {
                         Statuspunkt(status: teil.status, mitWort: true)
-                        Text(teil.text).monospacedDigit()
+                        Text(teil.text).kleinGedaempft()
                     }
-                    .font(.footnote)
-                    .foregroundStyle(Color.sumiMittel)
                     .accessibilityElement(children: .combine)
                 }
             }
         }
     }
-
-    private static func farbe(_ status: String) -> Color {
-        ["gruen": Color.matcha, "gelb": .yamabuki, "rot": .beni][status] ?? .linie
-    }
 }
-
-/// Der eine primäre Knopf einer Notiz, in Tusche (docs/DESIGN.md).
