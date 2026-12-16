@@ -9,6 +9,9 @@ struct UebenKarteAnsicht: View {
 
     private var t: Teilaufgabe { karte.teilaufgabe }
     private static let aufgedeckt = "aufgedeckt"
+    private static let antwort = "antwort"
+    /// Der Reiter ist zu sehen: Die Tastatur eines anderen Bereichs bewegt diese Karte nicht.
+    @State private var sichtbar = false
 
     var body: some View {
         ScrollViewReader { rolle in
@@ -39,6 +42,13 @@ struct UebenKarteAnsicht: View {
         if mitKontext, let kontext = t.kontextHtml { InhaltAnsicht(html: kontext) }
         if let aufgabe = t.aufgabeHtml { InhaltAnsicht(html: aufgabe).karte() }
         AntwortEingabe(antwort: t.antwort, wert: $uebung.wert, marken: uebung.pruefung?.marken).padding(.top, 8)
+            .id(Self.antwort)
+            // Freitext: das ganze Feld rückt über die Tastatur; von selbst zeigt iOS nur die Zeile mit der Schreibmarke
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
+                if sichtbar, t.antwort.art == .frei { bewegt { rolle.scrollTo(Self.antwort, anchor: .bottom) } }
+            }
+            .onAppear { sichtbar = true }
+            .onDisappear { sichtbar = false }
         if t.antwort.sandbox { sandbox }
         if let fehler = uebung.fehler { SakuHinweis(fehler, art: .fehler) }
         // die Lösung erscheint dort, wo eben der Knopf war: Der Blick bleibt, wo er ist
@@ -48,7 +58,7 @@ struct UebenKarteAnsicht: View {
             }
             .disabled(uebung.laeuft)
             .transition(.tusche)
-            .padding(.bottom, 8)  // Luft über der Leiste der Bereiche, wenn die Bewertung am unteren Rand landet
+            .padding(.vertical, 8)  // Luft zu den Leisten, wenn Urteil oder Bewertung am Rand landen
             .id(Self.aufgedeckt)
             // Lösung und Bewertung rücken ins Bild, auch wenn der Knopf am unteren Rand stand: so wenig wie nötig, und
             // noch einmal, sobald der Lösungshinweis seine Höhe kennt. Passt nicht alles, beginnt es oben.
