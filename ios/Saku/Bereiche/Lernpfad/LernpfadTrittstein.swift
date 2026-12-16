@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Eine Station im Pfad: Stein an der Linie, Nummer, Titel, darunter Stand und Fortschritt in den Worten des Servers.
+/// Eine Station im Pfad: Stein mit Nummer an der Linie, Titel, darunter Stand und Fortschritt in den Worten des Servers.
 /// Geschafft ist der Stein mit Tusche gefüllt, die aktuelle Station zinnoberrot, gesperrte sind gestrichelt und gedämpft;
 /// der Stand steht immer auch als Wort da.
 struct LernpfadTrittstein: View {
@@ -10,25 +10,15 @@ struct LernpfadTrittstein: View {
     let davor: LernpfadStation?
     let letzte: Bool
 
-    private static let spur: CGFloat = 32
+    private static let spur: CGFloat = 40
 
     var body: some View {
         HStack(spacing: 12) {
             stein.frame(width: Self.spur)
-            Text("\(station.position)").font(.subheadline).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                .frame(minWidth: 20, alignment: .trailing)
             VStack(alignment: .leading, spacing: 2) {
                 Text(station.titel).font(.ueberschrift).foregroundStyle(station.gesperrt ? Color.sumiMittel : Color.sumi)
                     .multilineTextAlignment(.leading)
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    // Wachstumsstufe wie im Web nur, wo die Station schon offen ist
-                    if !station.gesperrt, station.stand != "leer" {
-                        Text(station.stufeZeichen).font(.system(.footnote, design: .serif)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                        Text("\(station.stufeWort) ·")
-                    }
-                    Text(station.standText).fontWeight(station.aktuell ? .semibold : .regular)
-                        .foregroundStyle(station.aktuell ? Color.shu : Color.sumiMittel)
-                }
+                stand
                 Text(station.fortschritt).monospacedDigit()
             }
             .font(.footnote)
@@ -36,21 +26,40 @@ struct LernpfadTrittstein: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
         }
-        .padding(.vertical, 14)
-        .frame(minHeight: 44)
+        .padding(.vertical, 16)
+        .frame(minHeight: SakuMass.tippflaeche)
         // im Hintergrund, damit die Linie so hoch wird wie die Zeile; der Stein liegt darüber
         .background(alignment: .leading) { linie }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("Station \(station.position): \(station.titel)")
+        .accessibilityValue("\(station.gesperrt || station.stand == "leer" ? "" : "\(station.stufeWort), ")\(station.standText), \(station.fortschritt)")
         .accessibilityAddTraits(station.aktuell ? .isSelected : [])
     }
 
+    /// Wachstumsstufe (wie im Web nur, wo die Station schon offen ist) und Stand als ein Satz: bei großer Schrift bricht er um.
+    private var stand: Text {
+        let wort = Text(station.standText).fontWeight(station.aktuell ? .semibold : .regular)
+            .foregroundStyle(station.aktuell ? Color.shu : Color.sumiMittel)
+        if station.gesperrt { return Text("\(Image(systemName: "lock")) \(wort)") }
+        if station.stand == "leer" { return wort }
+        return Text("\(Text(station.stufeZeichen).font(.mincho(13, relativeTo: .footnote)).foregroundStyle(Color.sumi)) \(station.stufeWort) · \(wort)")
+    }
+
+    /// Der Stein trägt die Nummer der Station. Die aktuelle ist größer und zinnoberrot; jeder Stein liegt ein wenig anders.
     private var stein: some View {
         let form = LernpfadStein.formen[nr % LernpfadStein.formen.count]
         let rand: Color = station.aktuell ? .shu : station.gesperrt ? .sumiMittel : .sumi
+        let kante: CGFloat = station.aktuell ? 36 : 30
         return form.fill(station.gesperrt ? Color.washi : rand)
             .overlay(form.stroke(rand, style: StrokeStyle(lineWidth: 1.5, dash: station.gesperrt ? [3, 3] : [])))
-            .frame(width: 28, height: 28)
+            .frame(width: kante + CGFloat(nr % 3) * 2 - 2, height: kante)
+            .rotationEffect(.degrees(Double(nr % 3) * 10 - 10))
+            .overlay {
+                Text("\(station.position)").font(.footnote.weight(.semibold)).monospacedDigit()
+                    .foregroundStyle(station.gesperrt ? Color.sumiMittel : Color.washi)
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // die Nummer bleibt im Stein, Titel und Stand daneben wachsen
+            }
             .accessibilityHidden(true)
     }
 

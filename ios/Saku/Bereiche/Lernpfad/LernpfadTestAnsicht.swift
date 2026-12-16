@@ -15,7 +15,6 @@ struct LernpfadTestAnsicht: View {
                 anlauf += 1
             }
         }
-        .background(Color.washi)
         .navigationTitle("Mini-Test")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -38,11 +37,7 @@ private struct LernpfadTestInhalt: View {
         if let ergebnis = lauf.ergebnis {
             LernpfadErgebnisAnsicht(ergebnis: ergebnis, station: lauf.test.station.id, nochEinmal: nochEinmal)
         } else if lauf.test.aufgaben.isEmpty {
-            ContentUnavailableView {
-                Label("Kein Mini-Test", systemImage: "checklist")
-            } description: {
-                Text(lauf.test.leer ?? "")
-            }
+            SakuLeer("Kein Mini-Test.", text: lauf.test.leer, kanji: "道")
         } else {
             // jede Teilaufgabe beginnt oben und mit frischen Ansichten
             LernpfadTestAufgabe(lauf: lauf).id(lauf.aufgabe.id)
@@ -60,71 +55,64 @@ private struct LernpfadTestAufgabe: View {
     private var blatt: LernpfadTestlauf.Blatt { lauf.blatt }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if lauf.nr == 0 { Text(lauf.test.anleitung).font(.subheadline).karte() }
-                kopf
-                TeilaufgabeAnsicht(teilaufgabe: t)
-                // nach dem Prüfen oder Vergleichen steht die Eingabe fest, wie im Web
-                AntwortEingabe(antwort: t.antwort, wert: $lauf.blaetter[lauf.nr].wert, marken: blatt.pruefung.map { $0.marken ?? [] })
-                if let pruefung = blatt.pruefung { geprueft(pruefung) } else { werkzeuge }
-                if blatt.aufgedeckt, let html = blatt.pruefung?.loesungHtml ?? aufgabe.loesungHtml {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Lösung").etikett()
-                        InhaltAnsicht(html: html)
-                    }
-                }
-                if !aufgabe.serverPrueft || blatt.pruefung != nil {
-                    LernpfadPunkte(punkte: $lauf.blaetter[lauf.nr].punkte, moeglich: t.punkte ?? 0)
-                }
+        SakuSeite(titel: "Mini-Test") {
+            kopf
+            if lauf.nr == 0 { SakuHinweis(lauf.test.anleitung) }
+            TeilaufgabeAnsicht(teilaufgabe: t)
+            // nach dem Prüfen oder Vergleichen steht die Eingabe fest, wie im Web
+            AntwortEingabe(antwort: t.antwort, wert: $lauf.blaetter[lauf.nr].wert, marken: blatt.pruefung.map { $0.marken ?? [] })
+            if let pruefung = blatt.pruefung { geprueft(pruefung) } else { werkzeuge }
+            if blatt.aufgedeckt, let html = blatt.pruefung?.loesungHtml ?? aufgabe.loesungHtml {
+                SakuAbschnitt("Lösung") { InhaltAnsicht(html: html) }.transition(.tusche)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            if !aufgabe.serverPrueft || blatt.pruefung != nil {
+                LernpfadPunkte(punkte: $lauf.blaetter[lauf.nr].punkte, moeglich: t.punkte ?? 0)
+            }
         }
         .scrollDismissesKeyboard(.immediately)
-        .safeAreaInset(edge: .bottom) { leiste }
+        .safeAreaInset(edge: .bottom, spacing: 0) { leiste }
     }
 
     /// Tastatur weg, dann der Aufruf: sonst verdeckt sie, was er zeigt.
     private func tun(_ arbeit: @escaping @MainActor () async -> Void) {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        sakuTastaturSchliessen()
         Task { await arbeit() }
     }
 
+    /// Wo man im Mini-Test steht, als Etikett und feine Linie, darunter die Teilaufgabe.
     private var kopf: some View {
         let anzahl = lauf.test.aufgaben.count
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                ProgressView(value: Double(lauf.nr + 1), total: Double(anzahl)).tint(Color.shu)
-                Text("\(lauf.nr + 1) / \(anzahl)").font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
+        return VStack(alignment: .leading, spacing: 8) {
+            SakuEtikett(kanji: "道", text: "Mini-Test · \(lauf.nr + 1) von \(anzahl)")
+            SakuFortschritt(anteil: Double(lauf.nr + 1) / Double(max(anzahl, 1))).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(t.kennung).font(.ueberschrift).accessibilityAddTraits(.isHeader)
+                if let punkte = t.punkteText { Text(punkte).kleinGedaempft() }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Teilaufgabe")
-            .accessibilityValue("\(lauf.nr + 1) von \(anzahl)")
-            Text([t.kennung, t.punkteText].compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline.weight(.medium)).foregroundStyle(Color.sumiMittel)
+            .padding(.top, 8)
         }
+        .padding(.top, 8)
     }
 
     /// Vor dem Prüfen: prüfen oder vergleichen, bei SQL die Beispieldaten, sonst die Lösung aufdecken.
     @ViewBuilder private var werkzeuge: some View {
         VStack(alignment: .leading, spacing: 8) {
             if aufgabe.art != "selbst" {
-                HStack(spacing: 12) {
-                    Button(aufgabe.serverPrueft ? "Prüfen" : "Mit der Lösung vergleichen") { tun { await lauf.pruefen() } }
-                        .buttonStyle(SakuKnopf())
-                    if lauf.laeuft { ProgressView() }
+                Button { tun { await lauf.pruefen() } } label: {
+                    Group {
+                        if lauf.laeuft { ProgressView().tint(Color.sumiMittel) } else { Text(aufgabe.serverPrueft ? "Prüfen" : "Mit der Lösung vergleichen") }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(SakuKnopf())
             }
             if t.antwort.sandbox {
-                Button { tun { await lauf.tabellenZeigen() } } label: { Label("Tabellen ansehen", systemImage: "tablecells") }
-                    .frame(minHeight: 44)
+                Button("Tabellen ansehen") { tun { await lauf.tabellenZeigen() } }.buttonStyle(.verweis)
             }
             if !aufgabe.serverPrueft, !blatt.aufgedeckt {
-                Button("Lösung aufdecken") { lauf.aufdecken() }.buttonStyle(SakuKnopf())
+                Button { bewegt { lauf.aufdecken() } } label: { Text("Lösung aufdecken").frame(maxWidth: .infinity) }.buttonStyle(SakuKnopf())
             }
-            if let hinweis = aufgabe.hinweis { Text(hinweis).font(.footnote).foregroundStyle(Color.sumiMittel) }
+            if let hinweis = aufgabe.hinweis { Text(hinweis).kleinGedaempft() }
         }
         .disabled(lauf.laeuft)
         if let tabellen = blatt.tabellen { InhaltAnsicht(html: tabellen) }
@@ -132,34 +120,26 @@ private struct LernpfadTestAufgabe: View {
 
     /// Nach dem Prüfen: was der Server dazu sagt, bei Freitext der Stichpunkt-Abgleich.
     @ViewBuilder private func geprueft(_ pruefung: LernpfadPruefung) -> some View {
-        if let hinweis = pruefung.hinweis {
-            Label(hinweis, systemImage: pruefung.fehler ? "xmark.circle" : "checkmark.circle")
-                .font(.footnote).foregroundStyle(pruefung.fehler ? Color.beni : Color.sumiMittel)
-        }
+        if let hinweis = pruefung.hinweis { SakuHinweis(hinweis, art: pruefung.fehler ? .fehler : .hinweis) }
         if let abgleich = pruefung.abgleichHtml { InhaltAnsicht(html: abgleich) }
     }
 
     private var leiste: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if let meldung = lauf.meldung {
-                Label(meldung, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Color.beni)
-            }
-            HStack(spacing: 12) {
+        SakuLeiste {
+            if let meldung = lauf.meldung { SakuHinweis(meldung, art: .fehler) }
+            HStack(spacing: 8) {
+                SakuTastaturFertig()
                 if lauf.nr > 0 { Button("Zurück") { lauf.zeige(lauf.nr - 1) }.buttonStyle(SakuKnopf()) }
-                Spacer()
                 if lauf.letzte {
-                    Button("Auswerten") { tun { await lauf.auswerten() } }.buttonStyle(SakuKnopf(gefuellt: true))
+                    Button { tun { await lauf.auswerten() } } label: { Text("Auswerten").frame(maxWidth: .infinity) }
+                        .buttonStyle(SakuKnopf(gefuellt: true))
                 } else {
-                    Button("Weiter") { lauf.zeige(lauf.nr + 1) }.buttonStyle(SakuKnopf(gefuellt: true))
+                    Button { lauf.zeige(lauf.nr + 1) } label: { Text("Weiter").frame(maxWidth: .infinity) }
+                        .buttonStyle(SakuKnopf(gefuellt: true))
                 }
             }
             .disabled(lauf.laeuft)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-        .background(.bar)
     }
 }
 
@@ -171,27 +151,42 @@ private struct LernpfadPunkte: View {
     private var stand: String { punkte.map { "\(Self.zahl($0)) von \(Self.zahl(moeglich))" } ?? "noch offen" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Stepper {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Deine Punkte")
-                    Spacer(minLength: 8)
-                    Text(stand).fontWeight(.semibold).monospacedDigit()
+        SakuAbschnitt("Deine Punkte") {
+            // bei großer Schrift steht der Zähler unter dem Stand statt daneben
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    zahl
+                    Spacer(minLength: 0)
+                    zaehler
                 }
-            } onIncrement: {
-                punkte = min(moeglich, (punkte ?? 0) + 0.5)
-            } onDecrement: {
-                punkte = max(0, (punkte ?? 0) - 0.5)
+                VStack(alignment: .leading, spacing: 8) {
+                    zahl
+                    zaehler
+                }
             }
-            .accessibilityValue(stand)
             HStack(spacing: 8) {
-                Button("Keine") { punkte = 0 }.buttonStyle(SakuKnopf(gefuellt: punkte == 0))
+                Button { punkte = 0 } label: { Text("Keine").frame(maxWidth: .infinity) }.buttonStyle(SakuKnopf(gefuellt: punkte == 0))
                     .accessibilityAddTraits(punkte == 0 ? .isSelected : [])
-                Button("Alle") { punkte = moeglich }.buttonStyle(SakuKnopf(gefuellt: punkte == moeglich))
+                Button { punkte = moeglich } label: { Text("Alle").frame(maxWidth: .infinity) }.buttonStyle(SakuKnopf(gefuellt: punkte == moeglich))
                     .accessibilityAddTraits(punkte == moeglich ? .isSelected : [])
             }
         }
         .karte()
+    }
+
+    private var zahl: some View {
+        Text(stand).font(.system(.title2, weight: .light)).monospacedDigit().foregroundStyle(punkte == nil ? Color.sumiMittel : Color.sumi)
+            .accessibilityHidden(true)
+    }
+
+    private var zaehler: some View {
+        Stepper("Deine Punkte") {
+            punkte = min(moeglich, (punkte ?? 0) + 0.5)
+        } onDecrement: {
+            punkte = max(0, (punkte ?? 0) - 0.5)
+        }
+        .labelsHidden()
+        .accessibilityValue(stand)
     }
 
     /// „4,5“, „8“
@@ -208,24 +203,20 @@ private struct LernpfadErgebnisAnsicht: View {
     @Environment(Wegweiser.self) private var wegweiser
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(ergebnis.titel).font(.titel).foregroundStyle(Color.sumi).accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(ergebnis.punkte).font(.title3).monospacedDigit()
-                    Text("(\(ergebnis.noetig))").font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                }
-                Text(ergebnis.text)
-                VStack(spacing: 8) {
-                    ForEach(Array(ergebnis.weiter.enumerated()), id: \.offset) { nr, verweis in
-                        Button { oeffne(verweis.pfad) } label: { Text(verweis.titel).frame(maxWidth: .infinity) }
-                            .buttonStyle(SakuKnopf(gefuellt: nr == 0))
-                    }
+        SakuSeite(titel: "Mini-Test") {
+            // bestanden: das Bild der Belohnung wie bei 満開 und 合格
+            SakuKopf(bild: ergebnis.bestanden ? "mankai" : "michi", kanji: "道", wort: "Mini-Test", titel: ergebnis.titel) {
+                Text(ergebnis.punkte).font(.system(.title2, weight: .light)).monospacedDigit().padding(.top, 4)
+                Text(ergebnis.noetig).font(.subheadline).monospacedDigit().opacity(0.85)
+            }
+            Text(ergebnis.text).padding(.top, 8)
+            VStack(spacing: 8) {
+                ForEach(Array(ergebnis.weiter.enumerated()), id: \.offset) { nr, verweis in
+                    Button { oeffne(verweis.pfad) } label: { Text(verweis.titel).frame(maxWidth: .infinity) }
+                        .buttonStyle(SakuKnopf(gefuellt: nr == 0))
                 }
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
         }
     }
 

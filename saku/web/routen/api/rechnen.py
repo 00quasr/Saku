@@ -161,10 +161,11 @@ def _aus_dem_rumpf():
 
 @bp.get("/probe")
 def probe():
-    """Startseite der Probeprüfung: Aufbau, Umfang, die laufende (ihre Nummer) und der Verlauf mit Punkten und Note."""
+    """Startseite der Probeprüfung: Aufbau, Umfang, die laufende (ihre Nummer) und der Verlauf mit Punkten und Note. Der Umfang
+    steht überall in Worten: die App zeigt ihn an und kennt die Schlüssel der Lernpfade nicht."""
     s = web.probe_start(db())
     return {"ueberschrift": s["ueberschrift"], "umfang": s["umfang_text"], "knopf": s["knopf"], "laufend": s["laufend"] and s["laufend"]["id"],
-            "verlauf": [{"id": p["id"], "datum": p["datum"], "umfang": p["pfad"], "punkte_text": p.get("punkte_text"),
+            "verlauf": [{"id": p["id"], "datum": p["datum"], "umfang": web.umfang_name(p["pfad"]), "punkte_text": p.get("punkte_text"),
                          "note_text": p.get("note_text"), "bestanden": p["bestanden"], "ergebnis": p["ergebnis"]} for p in s["verlauf"]]}
 
 

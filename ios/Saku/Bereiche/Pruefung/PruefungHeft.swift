@@ -18,8 +18,12 @@ struct PruefungHeft: View {
                 deckblatt
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) { uhr }
+        // die letzten fünf Minuten sind knapp
+        .safeAreaInset(edge: .top, spacing: SakuMass.rand) {
+            SakuUhr(ende: lauf.ende, dauer: Double(heft.dauerMin * 60), knappAb: 300, stand: lauf.gespeichert, fehler: lauf.fehler)
+        }
         .toolbar {
+            // von jeder Seite aus erreichbar, nicht nur vom Deckblatt
             ToolbarItem(placement: .primaryAction) {
                 Button("Abgeben") { nachfrage = true }.disabled(lauf.laeuft)
             }
@@ -45,95 +49,42 @@ struct PruefungHeft: View {
         .onDisappear { Task { await lauf.speichern() } }
     }
 
-    // MARK: Uhr
-
-    private var uhr: some View {
-        let dauer = Double(heft.dauerMin * 60)
-        return TimelineView(.periodic(from: .now, by: 1)) { takt in
-            let rest = min(max(0, lauf.ende.timeIntervalSince(takt.date)), dauer)
-            let sekunden = Int(rest.rounded(.up))
-            let knapp = rest < 300  // die letzten fünf Minuten: andere Farbe und anderes Zeichen
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    ProgressView(value: rest, total: dauer).tint(knapp ? Color.beni : Color.sumi)
-                    Label(String(format: "%d:%02d", sekunden / 60, sekunden % 60), systemImage: knapp ? "exclamationmark.circle" : "timer")
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(knapp ? Color.beni : Color.sumi)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Restzeit")
-                .accessibilityValue("\(sekunden / 60) Minuten, \(sekunden % 60) Sekunden")
-                .accessibilityAddTraits(.updatesFrequently)
-                if let fehler = lauf.fehler {
-                    Label(fehler, systemImage: "exclamationmark.circle").font(.caption).foregroundStyle(Color.beni)
-                } else if let gespeichert = lauf.gespeichert {
-                    Text(gespeichert).font(.caption).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
-            .background(Color.washi)
-            .overlay(alignment: .bottom) { Divider().overlay(Color.linie) }
-        }
-    }
-
     // MARK: Deckblatt
 
     private var deckblatt: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Abschlussprüfung · Simulation").etikett()
-                    Text(lauf.stand.bereich).font(.titel).accessibilityAddTraits(.isHeader)
-                    Text(heft.daten).font(.subheadline).monospacedDigit().foregroundStyle(Color.sumiMittel)
+        SakuSeite(titel: lauf.stand.bereich) {
+            SakuKopf(bild: "shiken", kanji: "試", wort: "Simulation", titel: lauf.stand.bereich, schmal: true)
+            SakuAbschnitt("Abschlussprüfung · Simulation") {
+                Text(heft.daten).font(.subheadline).monospacedDigit()
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(heft.hinweise, id: \.self) { Text($0).kleinGedaempft() }
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(heft.hinweise, id: \.self) { hinweis in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text("·").accessibilityHidden(true)
-                            Text(hinweis)
-                        }
-                    }
-                }
-                .font(.subheadline)
-                VStack(spacing: 0) {
-                    ForEach(Array(heft.aufgaben.enumerated()), id: \.offset) { nummer, aufgabe in
-                        Button { seite = nummer } label: { zeile(aufgabe) }.buttonStyle(.plain)
-                        if nummer < heft.aufgaben.count - 1 { Divider().overlay(Color.linie) }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
-                Button { nachfrage = true } label: {
-                    Group { if lauf.laeuft { ProgressView() } else { Text("Abgeben") } }.frame(maxWidth: .infinity)
-                }
-                .buttonStyle(SakuKnopf())
-                .controlSize(.large)
-                .disabled(lauf.laeuft)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .karte()
+            SakuAbschnitt("Aufgaben", zusatz: "\(beantwortet(heft.teile)) von \(heft.teile.count) beantwortet") {
+                SakuGruppe {
+                    ForEach(Array(heft.aufgaben.enumerated()), id: \.offset) { nummer, aufgabe in
+                        Button { seite = nummer } label: { zeile(aufgabe) }.buttonStyle(.zeile)
+                    }
+                }
+            }
+            .padding(.top, 8)
+            Button { nachfrage = true } label: {
+                Group { if lauf.laeuft { ProgressView().tint(Color.sumiMittel) } else { Text("Abgeben") } }.frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SakuKnopf(gefuellt: true))
+            .disabled(lauf.laeuft)
         }
     }
 
     private func zeile(_ aufgabe: Pruefung.Heft.Aufgabe) -> some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(aufgabe.titel).font(.body.weight(.medium)).foregroundStyle(Color.sumi)
-                Text("\(aufgabe.zeit) · \(aufgabe.herkunft)").font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                Text("\(beantwortet(aufgabe.teilaufgaben)) von \(aufgabe.teilaufgaben.count) beantwortet")
-                    .font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
+        let fertig = beantwortet(aufgabe.teilaufgaben), alle = aufgabe.teilaufgaben.count
+        return SakuZeile(aufgabe.titel, text: "\(aufgabe.zeit) · \(aufgabe.herkunft) · \(fertig) von \(alle) beantwortet") {
+            // leer, angefangen, alles beantwortet: die Zahl steht als Text daneben
+            Circle().trim(from: 0, to: alle > 0 ? CGFloat(fertig) / CGFloat(alle) : 0).rotation(.degrees(-90)).fill(Color.sumi)
+                .overlay(Circle().strokeBorder(fertig > 0 ? Color.sumi : Color.sumiMittel, lineWidth: 1.5))
+                .frame(width: 10, height: 10).frame(width: 20).accessibilityHidden(true)
         }
-        .padding(.vertical, 12)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
     }
 
     /// Wie viele der Teilaufgaben eine Eingabe haben (bei Code und SQL mehr als die Vorlage).
@@ -144,38 +95,33 @@ struct PruefungHeft: View {
     // MARK: Aufgabe
 
     private func aufgabe(_ aufgabe: Pruefung.Heft.Aufgabe, nummer: Int) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(aufgabe.titel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
-                    Text("\(aufgabe.zeit) · \(aufgabe.herkunft)").font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                }
-                // Ausgangssituation und Einleitung stehen einmal über allen Teilaufgaben
-                if let kontext = aufgabe.kontextHtml { InhaltAnsicht(html: kontext) }
-                ForEach(aufgabe.teilaufgaben) { teil in
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(teil.kennung).font(.headline).accessibilityAddTraits(.isHeader)
-                            Spacer()
-                            if let punkte = teil.teilaufgabe.punkteText {
-                                Text(punkte).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                            }
-                        }
-                        TeilaufgabeAnsicht(teilaufgabe: teil.teilaufgabe, mitKontext: false)
-                        AntwortEingabe(antwort: teil.teilaufgabe.antwort, wert: Binding(
-                            get: { lauf.werte[teil.id] ?? AntwortWert() }, set: { lauf.werte[teil.id] = $0 }))
-                    }
-                }
+        SakuSeite(titel: lauf.stand.bereich) {
+            VStack(alignment: .leading, spacing: 4) {
+                // schon großgeschrieben: `etikett()` misst sonst den kleinen Text und kürzt, wenn die Versalien eine Zeile mehr brauchen
+                Text(lauf.stand.bereich.uppercased()).etikett().accessibilityLabel(lauf.stand.bereich)
+                Text(aufgabe.titel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
+                Text("\(aufgabe.zeit) · \(aufgabe.herkunft)").kleinGedaempft()
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            // Ausgangssituation und Einleitung stehen einmal über allen Teilaufgaben
+            if let kontext = aufgabe.kontextHtml { InhaltAnsicht(html: kontext) }
+            ForEach(aufgabe.teilaufgaben) { teil in
+                Color.linie.frame(height: 1)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(teil.kennung).font(.ueberschrift).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    if let punkte = teil.teilaufgabe.punkteText { Text(punkte).kleinGedaempft() }
+                }
+                TeilaufgabeAnsicht(teilaufgabe: teil.teilaufgabe, mitKontext: false)
+                AntwortEingabe(antwort: teil.teilaufgabe.antwort, wert: Binding(
+                    get: { lauf.werte[teil.id] ?? AntwortWert() }, set: { lauf.werte[teil.id] = $0 }))
+            }
         }
         .id(nummer)  // jede Aufgabe beginnt oben
         .scrollDismissesKeyboard(.interactively)
+        .zurueckZurUebersicht { seite = nil }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // vor der ersten und nach der letzten Aufgabe liegt das Deckblatt: dort wird abgegeben
-            PruefungBlaettern(titel: "Aufgabe \(nummer + 1) von \(heft.aufgaben.count)") {
+            SakuBlaettern(titel: "Aufgabe \(nummer + 1) von \(heft.aufgaben.count)") {
                 seite = nummer > 0 ? nummer - 1 : nil
             } weiter: {
                 seite = nummer + 1 < heft.aufgaben.count ? nummer + 1 : nil
@@ -183,30 +129,5 @@ struct PruefungHeft: View {
                 seite = nil
             }
         }
-    }
-}
-
-/// Leiste unter einer Seite von Heft oder Auswertung: zurück, zur Übersicht aller Seiten, weiter.
-struct PruefungBlaettern: View {
-    /// „Aufgabe 2 von 5“
-    let titel: String
-    let zurueck: () -> Void
-    let weiter: () -> Void
-    let uebersicht: () -> Void
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Button(action: zurueck) { Image(systemName: "chevron.left") }.accessibilityLabel("Zurück")
-            Button(action: uebersicht) { Label(titel, systemImage: "list.bullet").monospacedDigit().frame(maxWidth: .infinity) }
-                .accessibilityHint("Zeigt die Übersicht.")
-            Button(action: weiter) { Image(systemName: "chevron.right") }.accessibilityLabel("Weiter")
-        }
-        .buttonStyle(SakuKnopf())
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity)
-        .background(Color.washi)
-        .overlay(alignment: .top) { Divider().overlay(Color.linie) }
     }
 }

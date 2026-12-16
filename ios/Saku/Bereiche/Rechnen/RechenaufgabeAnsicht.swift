@@ -17,7 +17,6 @@ struct RechenaufgabeAnsicht: View {
         } inhalt: { aufgabe in
             Rechenkarte(aufgabe: aufgabe, gemischt: gemischt || art == nil)
         }
-        .background(Color.washi)
         .navigationTitle("Rechnen")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -49,53 +48,55 @@ private struct Rechenkarte: View {
 
     var body: some View {
         ScrollViewReader { leser in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(aufgabe.gruppe) › \(aufgabe.artTitel)\(gemischt ? " · gemischt" : "")").etikett()
-                        Text(aufgabe.titel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
+            SakuSeite(titel: aufgabe.artTitel) {
+                SakuKopf(bild: "keiko", kanji: "算", wort: aufgabe.gruppe, titel: aufgabe.artTitel, schmal: true) {
+                    if gemischt { Text("gemischt").kleinGedaempft() }
+                }
+                .id("kopf")
+                Text(aufgabe.titel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
+                if let html = aufgabe.frageHtml { InhaltAnsicht(html: html) }
+                if let html = aufgabe.beispieldatenHtml {
+                    RechnenAufklapper(titel: "Tabellen ansehen", html: html)
+                }
+                RechenfelderAnsicht(aufgabe: aufgabe, eingaben: $eingaben, ergebnis: ergebnis?.felder, fokus: $fokus, fertig: { pruefen() })
+                    .id("felder")
+                if let ergebnis {
+                    auswertung(ergebnis).transition(.tusche)
+                } else {
+                    if aufgabe.ausfuehren, let feld = aufgabe.felder.first {
+                        RechenAusfuehren(aufgabe: aufgabe, eingabe: eingaben[feld.name] ?? "")
+                            .id("\(aufgabe.art)-\(aufgabe.seed)")  // die nächste Aufgabe beginnt ohne das Ergebnis der vorigen
                     }
-                    .id("kopf")
-                    if let html = aufgabe.frageHtml { InhaltAnsicht(html: html) }
-                    if let html = aufgabe.beispieldatenHtml {
-                        RechnenAufklapper(titel: "Tabellen ansehen", html: html)
-                    }
-                    if ergebnis == nil, let html = aufgabe.merkblattHtml {
+                    // unter dem Editor, wie die Aufgabe es ankündigt
+                    if let html = aufgabe.merkblattHtml {
                         RechnenAufklapper(titel: "Merkblatt: Pseudocode und Struktogramm", html: html)
                     }
-                    RechenfelderAnsicht(aufgabe: aufgabe, eingaben: $eingaben, ergebnis: ergebnis?.felder, fokus: $fokus, fertig: { pruefen() })
-                        .id("felder")
-                    if let ergebnis { auswertung(ergebnis) } else { aktionen }
+                    Text(aufgabe.ausfuehren ? "„Rechenweg zeigen“ zählt als nicht gelöst."
+                         : "Komma oder Punkt, die Einheit darf dahinter stehen. „Rechenweg zeigen“ zählt als nicht gelöst.")
+                        .kleinGedaempft()
                 }
-                .padding(16)
-                .frame(maxWidth: 760)
-                .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
             // die Tastatur ist zu, die Felder mit ihrer Rückmeldung stehen oben, darunter Urteil und Rechenweg
-            .onChange(of: ergebnis) { if ergebnis != nil { withAnimation { leser.scrollTo("felder", anchor: .top) } } }
+            .onChange(of: ergebnis) { if ergebnis != nil { bewegt { leser.scrollTo("felder", anchor: .top) } } }
             .onChange(of: aufgabe) { leser.scrollTo("kopf", anchor: .top) }
         }
-        .navigationTitle(aufgabe.artTitel)
-    }
-
-    private var aktionen: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if aufgabe.ausfuehren, let feld = aufgabe.felder.first {
-                RechenAusfuehren(aufgabe: aufgabe, eingabe: eingaben[feld.name] ?? "")
-                    .id("\(aufgabe.art)-\(aufgabe.seed)")  // die nächste Aufgabe beginnt ohne das Ergebnis der vorigen
+        // unten fest: sonst läge „Prüfen“ unter der Reiterleiste oder hinter der Tastatur
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SakuLeiste {
+                if let meldung { SakuHinweis(meldung, art: .fehler) }
+                if ergebnis == nil {
+                    HStack(spacing: 8) {
+                        // der Editor für SQL und Pseudocode hat kein „Fertig“; die anderen Felder schließen mit ihrer Eingabetaste
+                        if aufgabe.ausfuehren { SakuTastaturFertig() }
+                        Button("Rechenweg zeigen") { pruefen(aufgeben: true) }.buttonStyle(SakuKnopf()).disabled(laeuft)
+                        RechenKnopf(titel: "Prüfen", laeuft: laeuft) { pruefen() }
+                    }
+                } else {
+                    RechenKnopf(titel: "Nächste Aufgabe", laeuft: laeuft, aktion: naechste)
+                }
             }
-            RechenFehlerzeile(meldung: meldung)
-            Button { pruefen() } label: { Text("Prüfen").frame(maxWidth: .infinity) }
-                .buttonStyle(SakuKnopf(gefuellt: true))
-            Button { pruefen(aufgeben: true) } label: { Text("Rechenweg zeigen").frame(maxWidth: .infinity) }
-                .buttonStyle(SakuKnopf())
-            Text(aufgabe.ausfuehren ? "„Rechenweg zeigen“ zählt als nicht gelöst."
-                 : "Komma oder Punkt, die Einheit darf dahinter stehen. „Rechenweg zeigen“ zählt als nicht gelöst.")
-                .font(.footnote).foregroundStyle(Color.sumiMittel)
         }
-        .controlSize(.large)
-        .disabled(laeuft)
     }
 
     private func auswertung(_ ergebnis: Rechnen.Ergebnis) -> some View {
@@ -106,38 +107,32 @@ private struct Rechenkarte: View {
         case 1: ("xmark.circle.fill", .beni)
         default: ("text.book.closed", .sumiMittel)
         }
-        return VStack(alignment: .leading, spacing: 16) {
+        return VStack(alignment: .leading, spacing: SakuMass.rand) {
+            Color.linie.frame(height: 1)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: zeichen).foregroundStyle(farbe).accessibilityHidden(true)
                     Text(ergebnis.urteil)
                 }
                 .font(.ueberschrift)
-                if let hinweis = ergebnis.hinweis { Text(hinweis).font(.footnote).foregroundStyle(Color.sumiMittel) }
+                if let hinweis = ergebnis.hinweis { Text(hinweis).kleinGedaempft() }
             }
             if let html = ergebnis.auswertungHtml { InhaltAnsicht(html: html) }
             if let html = ergebnis.rechenwegHtml {
-                Text("Rechenweg").etikett().accessibilityAddTraits(.isHeader)
-                InhaltAnsicht(html: html)
-            }
-            if let verweis = ergebnis.inPruefungen {
-                Button { wegweiser.oeffne(verweis.ziel) } label: {
-                    Label("\(verweis.text) · üben", systemImage: "arrow.right.circle").multilineTextAlignment(.leading)
-                }
-                .font(.subheadline)
-                .frame(minHeight: 44)
+                SakuAbschnitt("Rechenweg") { InhaltAnsicht(html: html) }
             }
             if let html = ergebnis.formelnHtml {
                 RechnenAufklapper(titel: "Formeln: \(aufgabe.artTitel)", html: html)
             }
-            RechenFehlerzeile(meldung: meldung)
-            RechenKnopf(titel: "Nächste Aufgabe", laeuft: laeuft, aktion: naechste)
+            if let verweis = ergebnis.inPruefungen {
+                Button("\(verweis.text) · üben") { wegweiser.oeffne(verweis.ziel) }.buttonStyle(.verweis).font(.subheadline)
+            }
         }
     }
 
     private func pruefen(aufgeben: Bool = false) {
         guard !laeuft, ergebnis == nil else { return }
-        rechnenTastaturSchliessen()
+        sakuTastaturSchliessen()
         laeuft = true
         Task {
             defer { laeuft = false }
@@ -168,16 +163,31 @@ private struct Rechenkarte: View {
     }
 }
 
-/// Aufklappbares Dokument (Beispieldaten, Merkblatt, Formeln, Rechenweg); die Zeile zum Antippen ist mindestens 44 pt hoch.
+/// Aufklappbares Dokument (Beispieldaten, Merkblatt, Formeln, Rechenweg) in einer Fläche; die Zeile zum Antippen ist
+/// mindestens 44 pt hoch.
 struct RechnenAufklapper: View {
     let titel: String
     let html: String
+    @State private var offen = false
 
     var body: some View {
-        DisclosureGroup {
-            InhaltAnsicht(html: html)
-        } label: {
-            Text(titel).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 0) {
+            Button { bewegt { offen.toggle() } } label: {
+                HStack(spacing: 12) {
+                    Text(titel).foregroundStyle(Color.sumi).multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel)
+                        .rotationEffect(.degrees(offen ? 180 : 0)).accessibilityHidden(true)
+                }
+                .zeile()
+            }
+            .buttonStyle(.zeile)
+            .accessibilityValue(offen ? "eingeblendet" : "ausgeblendet")
+            if offen {
+                Color.linie.frame(height: 1)
+                InhaltAnsicht(html: html).padding(SakuMass.rand).transition(.opacity)
+            }
         }
+        .flaeche()
     }
 }

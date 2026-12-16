@@ -16,8 +16,8 @@ struct RechnenAnsicht: View {
             } inhalt: { uebersicht in
                 RechnenUebersichtAnsicht(uebersicht: uebersicht)
             }
-            .background(Color.washi)
             .navigationTitle("Rechnen")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: RechnenSeite.self) { seite in
                 switch seite {
                 case .aufgabe(let art, let seed, let gemischt): RechenaufgabeAnsicht(art: art, seed: seed, gemischt: gemischt)
@@ -43,116 +43,111 @@ private struct RechnenUebersichtAnsicht: View {
     let uebersicht: Rechnen.Uebersicht
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                start
-                ForEach(uebersicht.gruppen) { gruppe in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(gruppe.name).etikett().accessibilityAddTraits(.isHeader)
-                        VStack(spacing: 0) {
-                            ForEach(gruppe.arten) { art in
-                                NavigationLink(value: RechnenSeite.aufgabe(art: art.art, seed: nil)) { zeile(art) }
-                                    .buttonStyle(.plain)
-                                if art.id != gruppe.arten.last?.id { Divider().overlay(Color.linie) }
-                            }
+        SakuSeite(titel: "Rechnen") {
+            kopf
+            SakuGruppe {
+                verweis(.sprint, "Sprint", "\(uebersicht.sprint.anzahl) Aufgaben in \(uebersicht.sprint.minuten) Minuten, mit Note.", zeichen: "timer")
+                verweis(.probe(id: nil), "Probeprüfung", "\(uebersicht.probe.anzahl) Aufgaben in \(uebersicht.probe.minuten) Minuten, wie im Prüfungsheft.", zeichen: "checklist")
+                verweis(.formeln, "Formelsammlung", "Formeln, Merksätze und ein Beispiel zu jeder Art.", zeichen: "sum")
+            }
+            ForEach(uebersicht.gruppen) { gruppe in
+                SakuAbschnitt(gruppe.name) {
+                    SakuGruppe {
+                        ForEach(gruppe.arten) { art in
+                            NavigationLink(value: RechnenSeite.aufgabe(art: art.art, seed: nil)) { zeile(art) }.buttonStyle(.zeile)
                         }
-                        .padding(.horizontal, 16)
-                        .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
                     }
                 }
+                .padding(.top, 8)
             }
-            .padding(16)
-            .frame(maxWidth: 760)
-            .frame(maxWidth: .infinity)
+            Text("Fällig ist, was zu deiner Prüfung gehört und noch nie, zuletzt unsicher oder seit über einer Woche nicht gerechnet wurde. „Gemischt üben“ nimmt das zuerst.")
+                .kleinGedaempft()
         }
     }
 
-    private var start: some View {
+    /// Wie das Bildband der Web-Oberfläche: worum es geht, der Start und das Tagesziel.
+    private var kopf: some View {
         let heute = uebersicht.heute
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("算").font(.ueberschrift).accessibilityHidden(true)
-                Text("Rechentrainer").etikett()
-            }
-            Text("Unbegrenzt neue Aufgaben wie in der Prüfung, sofort geprüft, mit Rechenweg.")
-                .font(.subheadline).foregroundStyle(Color.sumiMittel)
-
+        return SakuKopf(bild: "keiko", kanji: "算", wort: "Rechnen", titel: "Rechentrainer") {
+            Text("Unbegrenzt neue Aufgaben wie in der Prüfung, sofort geprüft, mit Rechenweg.\(heute.gerechnet > 0 ? " Heute \(heute.richtig) von \(heute.gerechnet) richtig." : "")")
+                .font(.subheadline).opacity(0.85)
             NavigationLink(value: RechnenSeite.aufgabe(art: nil, seed: nil)) {
-                Text(uebersicht.faellig > 0 ? "Gemischt üben · \(uebersicht.faellig) fällig" : "Gemischt üben")
-                    .frame(maxWidth: .infinity)
+                Text(uebersicht.faellig > 0 ? "Gemischt üben · \(uebersicht.faellig) fällig" : "Gemischt üben").monospacedDigit().frame(maxWidth: .infinity)
             }
             .buttonStyle(SakuKnopf(gefuellt: true))
-            .controlSize(.large)
-
+            .frame(maxWidth: 420)
+            .padding(.top, 12)
             if heute.ziel > 0 {
-                HStack(spacing: 10) {
-                    Text("Heute \(heute.gerechnet) / \(heute.ziel)").monospacedDigit()
-                    ProgressView(value: Double(min(heute.gerechnet, heute.ziel)), total: Double(heute.ziel)).tint(Color.matcha)
-                    if heute.gerechnet >= heute.ziel { Image(systemName: "checkmark").foregroundStyle(Color.matcha) }
+                HStack(spacing: 12) {
+                    Text("Heute \(heute.gerechnet) / \(heute.ziel)").font(.subheadline).monospacedDigit().layoutPriority(1)
+                    SakuFortschritt(anteil: Double(heute.gerechnet) / Double(heute.ziel))
+                    if heute.gerechnet >= heute.ziel { Image(systemName: "checkmark").font(.footnote.weight(.semibold)) }
                 }
-                .font(.subheadline)
+                .frame(maxWidth: 420)
+                .padding(.top, 8)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Tagesziel: heute \(heute.gerechnet) von \(heute.ziel) Rechenaufgaben\(heute.gerechnet >= heute.ziel ? ", geschafft" : "")")
             }
-            if heute.gerechnet > 0 {
-                Text("Heute \(heute.richtig) von \(heute.gerechnet) richtig.").font(.subheadline).foregroundStyle(Color.sumiMittel)
-            }
-
-            NavigationLink(value: RechnenSeite.sprint) {
-                Label("Sprint: \(uebersicht.sprint.anzahl) Aufgaben, \(uebersicht.sprint.minuten) Minuten", systemImage: "timer")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SakuKnopf())
-            .controlSize(.large)
-            NavigationLink(value: RechnenSeite.probe(id: nil)) {
-                Label("Probeprüfung: \(uebersicht.probe.anzahl) Aufgaben, \(uebersicht.probe.minuten) Minuten", systemImage: "checklist")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SakuKnopf())
-            .controlSize(.large)
-            NavigationLink(value: RechnenSeite.formeln) {
-                Label("Formelsammlung", systemImage: "sum").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(SakuKnopf())
-            .controlSize(.large)
-
-            Text("Fällig ist, was zu deiner Prüfung gehört und noch nie, zuletzt unsicher oder seit über einer Woche nicht gerechnet wurde. „Gemischt üben“ nimmt das zuerst.")
-                .font(.footnote).foregroundStyle(Color.sumiMittel)
         }
     }
 
+    private func verweis(_ seite: RechnenSeite, _ titel: String, _ text: String, zeichen: String) -> some View {
+        NavigationLink(value: seite) {
+            SakuZeile(titel, text: text) {
+                Image(systemName: zeichen).font(.subheadline).foregroundStyle(Color.sumi)
+                    .frame(width: 32, height: 32)
+                    .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
+                    .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.linie, lineWidth: 1))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // das Zeichen bleibt im Kasten, der Text daneben wächst
+                    .accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.zeile)
+    }
+
     private func zeile(_ art: Rechnen.Uebersicht.Art) -> some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(art.titel).font(.body.weight(.medium)).foregroundStyle(Color.sumi)
-                    if art.faellig {
-                        Text("fällig").font(.caption.weight(.medium)).foregroundStyle(Color.sumiMittel)
-                            .padding(.horizontal, 6).padding(.vertical, 1)
-                            .overlay(Capsule().stroke(Color.sumiMittel, lineWidth: 1))
+                // bei großer Schrift rutscht „fällig“ unter den Titel
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(art.titel).foregroundStyle(Color.sumi).lineLimit(1)
+                        if art.faellig { faellig }
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(art.titel).foregroundStyle(Color.sumi)
+                        if art.faellig { faellig }
                     }
                 }
-                Text(art.beschreibung).font(.footnote).foregroundStyle(Color.sumiMittel).multilineTextAlignment(.leading)
-                HStack(spacing: 6) {
+                Text(art.beschreibung).kleinGedaempft()
+                HStack(spacing: 8) {
                     // gefüllt = richtig, leer = falsch; der Satz daneben sagt dasselbe in Zahlen
-                    HStack(spacing: 3) {
-                        ForEach(Array(art.letzte.enumerated()), id: \.offset) { _, richtig in
-                            Circle()
-                                .fill(richtig == 1 ? Color.matcha : Color.clear)
-                                .overlay(Circle().stroke(richtig == 1 ? Color.matcha : Color.beni, lineWidth: 1.5))
-                                .frame(width: 8, height: 8)
+                    if !art.letzte.isEmpty {
+                        HStack(spacing: 4) {
+                            ForEach(Array(art.letzte.enumerated()), id: \.offset) { _, richtig in
+                                Circle()
+                                    .fill(richtig == 1 ? Color.matcha : Color.clear)
+                                    .overlay(Circle().strokeBorder(richtig == 1 ? Color.matcha : Color.beni, lineWidth: 1.5))
+                                    .frame(width: 8, height: 8)
+                            }
                         }
+                        .accessibilityHidden(true)
                     }
-                    .accessibilityHidden(true)
-                    Text(art.stand).font(.caption).monospacedDigit().foregroundStyle(Color.sumiMittel)
+                    Text(art.stand).kleinGedaempft()
                 }
             }
-            Spacer(minLength: 0)
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
         }
-        .padding(.vertical, 12)
-        .frame(minHeight: 44)
+        .zeile()
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var faellig: some View {
+        Text("fällig").font(.caption2.weight(.medium)).foregroundStyle(Color.sumiMittel)
+            .padding(.horizontal, 8).padding(.vertical, 2)
+            .overlay(Capsule().strokeBorder(Color.sumiMittel, lineWidth: 1))
     }
 }
