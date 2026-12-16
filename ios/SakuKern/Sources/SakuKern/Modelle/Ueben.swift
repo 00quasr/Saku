@@ -1,7 +1,7 @@
 import Foundation
 
-/// Stand einer Runde: Filter, was schon dran war und seit wann die Karte offen ist. Die App liest ihn nicht aus, sie
-/// schickt ihn mit jedem Aufruf unverändert zurück (in der Web-Oberfläche sind das die versteckten Formularfelder).
+/// Stand einer Runde: Filter, was schon dran war und seit wann die Karte offen ist. Die App ändert ihn nicht, sie
+/// schickt ihn mit jedem Aufruf zurück (in der Web-Oberfläche sind das die versteckten Formularfelder).
 struct UebenZustand: Codable, Equatable, Sendable {
     let modus: String?
     let themen: [Int]
