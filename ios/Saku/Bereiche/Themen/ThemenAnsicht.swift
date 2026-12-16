@@ -5,6 +5,7 @@ import SwiftUI
 struct ThemenAnsicht: View {
     @Environment(Sitzung.self) private var sitzung
     @Environment(Wegweiser.self) private var wegweiser
+    @Environment(\.horizontalSizeClass) private var breite
     @State private var auswahl: Notiz?
     /// Notizen, die über Verweise in einer Notiz geöffnet wurden.
     @State private var pfad: [Notiz] = []
@@ -24,7 +25,10 @@ struct ThemenAnsicht: View {
                 }
             }
             .background(Color.washi)
-            .navigationTitle("Themen")
+            // breit schwebt die Leiste der Bereiche über dem Kopf der Spalte: dort kein Titel und kein eigener Schalter
+            .navigationTitle(breite == .compact ? "Themen" : "")
+            .toolbar(removing: .sidebarToggle)
+            .navigationSplitViewColumnWidth(min: 300, ideal: 360)
             // immer sichtbar: Im Stapel des iPhones läge das Suchfeld sonst versteckt über der Liste
             .searchable(text: $frage, placement: .navigationBarDrawer(displayMode: .always), prompt: "Thema, Begriff oder Aufgabe")
         } detail: {

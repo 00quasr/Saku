@@ -64,6 +64,8 @@ private struct Mehr: View {
                         .frame(minHeight: 44)
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .background(Color.washi)
                 .navigationTitle("Mehr")
                 .safeAreaInset(edge: .bottom) {
                     Text("Ein zweiter Tipp auf „Mehr“ bringt dich hierher zurück.").font(.footnote).foregroundStyle(Color.sumiMittel).padding()

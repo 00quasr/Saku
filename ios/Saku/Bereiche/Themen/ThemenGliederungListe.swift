@@ -49,7 +49,8 @@ struct ThemenGliederungListe: View {
     /// Thema mit dem Knopf für seine Unterthemen. Der Knopf braucht einen eigenen Stil, sonst öffnete er wie die Zeile die Notiz.
     private func zeile(_ thema: ThemaKnoten) -> some View {
         HStack(spacing: 0) {
-            NavigationLink(value: Notiz.thema(thema.id)) { ThemaZeile(knoten: thema) }
+            // kein NavigationLink: der brächte seinen eigenen Pfeil neben den für die Unterthemen; die Auswahl der Liste öffnet die Notiz
+            ThemaZeile(knoten: thema).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             if !thema.kinder.isEmpty {
                 let auf = offen.contains(thema.id)
                 Button {
