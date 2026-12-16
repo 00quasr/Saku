@@ -1,0 +1,62 @@
+{
+  "abschluss": null,
+  "erledigt": 0,
+  "gesamt": 10,
+  "karte": {
+    "aehnlich": [
+      {
+        "pfad": "/keiko/?teilaufgabe=2",
+        "titel": "Sommer 2023 · 1 b"
+      }
+    ],
+    "hinweis": null,
+    "markiert": false,
+    "muster": null,
+    "operatoren": [
+      {
+        "erklaerung": "Ein Ergebnis aus den Angaben bestimmen, rechnerisch oder logisch, und den Weg zeigen.",
+        "name": "Ermitteln"
+      }
+    ],
+    "rechenart": {
+      "pfad": "/rechnen/netzplan",
+      "titel": "Netzplan"
+    },
+    "stand": "Neu",
+    "stand_vorlesen": "Neu",
+    "teilaufgabe": {
+      "antwort": {
+        "art": "frei",
+        "einheit": "",
+        "optionen": [],
+        "sandbox": false,
+        "vorlage": "",
+        "zeilen": [],
+        "ziele": []
+      },
+      "aufgabe_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n\n\n\n<button type=\"button\" class=\"ausschnitte\" aria-pressed=\"false\" title=\"Klick: Original anzeigen\"\n        onclick=\"const an = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', an); this.querySelectorAll('img').forEach((b) => b.classList.toggle('original', an))\">\n  <img class=\"ausschnitt\" src=\"/bild/aufgaben/demo/2023-Sommer-1a/aufgabe.png\" alt=\"Sommer 2023 · Aufgabe 1 a: Ermitteln Sie den kritischen Pfad des Netzplans.\">\n</button>\n\n\n\n\n\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "id": 1,
+      "kennung": "Sommer 2023 · Aufgabe 1 a",
+      "kontext_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n\n\n<details class=\"kontext\">\n  <summary>Ausgangssituation · Sommer 2023</summary>\n  \n<p class=\"aufgabe-text\">Erfundene Ausgangssituation Sommer 2023: Sie arbeiten bei der Demo GmbH.</p>\n\n</details>\n\n\n\n<details class=\"kontext\" >\n  <summary>Einleitung zu Aufgabe 1 · Projektplanung</summary>\n  \n<p class=\"aufgabe-text\">Die Demo GmbH plant ein Kundenportal.</p>\n\n</details>\n\n\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "pruefbar": false,
+      "punkte": 6.0,
+      "punkte_text": "6 Punkte",
+      "status": "neu"
+    },
+    "thema_pfad": [
+      "Projektmanagement",
+      "Netzplan"
+    ],
+    "warum": "neu aus dem Tagesziel"
+  },
+  "rueckmeldung": null,
+  "rundenname": "Weiterlernen",
+  "zustand": {
+    "extra": false,
+    "modus": null,
+    "muster": null,
+    "runde": [],
+    "start": 1797416601,
+    "themen": []
+  }
+}
