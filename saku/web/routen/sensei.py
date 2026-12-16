@@ -4,6 +4,8 @@ import base64
 import re
 import time
 import uuid
+from collections.abc import Iterator
+from contextlib import closing
 
 from flask import Blueprint, Response, abort, current_app, render_template, request, stream_with_context
 
@@ -23,7 +25,20 @@ MODI = {
     "chat": "Frag Sensei",
     "fachgespraech": "Fachgespräch",
 }
+# Kurze Antworten (Tipp: höchstens drei Sätze, Thema: höchstens 200 Wörter) über das schnelle Modell mit wenig Tokens;
+# Erklären, Variante mit Musterlösung, Chat und Fachgespräch brauchen das starke
+SCHNELL = {"tipp": 1000, "thema": 2000}
 BEWERTUNGEN = {1: "Nicht gewusst", 2: "Teilweise", 3: "Gewusst"}
+
+# Sätze der Sprechblasen und des Panels, hier statt im Template: die App zeigt dieselben (api/sensei.py)
+KI_UEBUNG = "KI-Übung, keine IHK-Aufgabe"
+OHNE_LOESUNG = ("Zu dieser Teilaufgabe gibt es keinen offiziellen Lösungshinweis. "
+                "Sensei erklärt trotzdem, prüf seine Antwort kritisch.")
+OHNE_LOESUNG_BEWERTUNG = "Zu dieser Teilaufgabe gibt es keinen offiziellen Lösungshinweis. Die Bewertung ist nur eine Schätzung."
+ABGELAUFEN = "Diese Antwort ist abgelaufen. Frag Sensei einfach noch einmal."
+EINLEITUNG = ("Frag nach allem, was in den Prüfungen vorkam, z. B. „Was wurde zu Normalisierung schon gefragt?“ "
+              "Sensei sucht die passenden Aufgaben und nennt sie als Quelle.")
+BEISPIELFRAGE = "Was wurde zu SQL-Joins schon gefragt?"
 
 NICHT_ERREICHBAR = "Sensei ist gerade nicht erreichbar. Der Lösungshinweis bleibt sichtbar, versuch es gleich noch einmal."
 PAUSIERT = "Sensei ist während der Simulation pausiert."
@@ -33,9 +48,27 @@ OHNE_SCHLUESSEL = "Sensei braucht einen API-Schlüssel: Trag ANTHROPIC_API_KEY (
 anfragen: dict[str, dict] = {}
 
 
+class Meldung(Exception):
+    """Ein Satz statt einer Antwort: Sensei ist aus oder pausiert, oder die Eingabe fehlt. fehler: Sensei war nicht erreichbar."""
+
+    def __init__(self, text: str, fehler: bool = False):
+        super().__init__(text)
+        self.fehler = fehler
+
+
 def sse(ereignis: str, daten: str) -> str:
     zeilen = "\n".join(f"data: {zeile}" for zeile in daten.split("\n"))
     return f"event: {ereignis}\n{zeilen}\n\n"
+
+
+def sse_antwort(ereignisse: Iterator[str]) -> Response:
+    """Ereignisse als Strom; der Kontext der Anfrage bleibt, bis der Strom endet oder der Empfänger ihn schließt."""
+    return Response(stream_with_context(ereignisse), mimetype="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+def gespraech_kennung(text: str) -> str:
+    """Die Kennung eines Gesprächs, wie Browser oder App sie mitschicken; fehlt sie oder ist sie ungültig, eine neue."""
+    return text if re.fullmatch(r"[0-9a-f]{32}", text) else uuid.uuid4().hex
 
 
 def vorschlag(punkte: float, max_punkte: float) -> int:
@@ -51,7 +84,8 @@ def pausiert(con) -> bool:
 
 @bp.app_context_processor
 def panel_kontext():
-    return {"sensei_pausiert": lambda: pausiert(db()), "neues_gespraech": lambda: uuid.uuid4().hex}
+    return {"sensei_pausiert": lambda: pausiert(db()), "neues_gespraech": lambda: uuid.uuid4().hex,
+            "sensei_einleitung": EINLEITUNG, "sensei_beispielfrage": BEISPIELFRAGE}
 
 
 def _id(name: str) -> int | None:
@@ -113,53 +147,52 @@ def index():
     return render_template("sensei/index.html", modi=MODI)
 
 
-@bp.post("/<modus>")
-def anfrage(modus):
-    """Legt eine Anfrage an und liefert die leere Sprechblase, die sich per SSE den Text holt."""
+def anlegen(modus: str, werte, teilaufgabe_id: int | None, thema_id: int | None) -> dict:
+    """Prüft eine Anfrage und legt sie an, für Web und App (api/sensei.py). werte: frage, gespraech, antwort, zeichnung und
+    automatisch als Text. Liefert, was die Sprechblase zeigt: bei „pruefen“ die Bewertung (b, wert, wort), sonst anfrage_id
+    für den Strom. Wirft Meldung, wenn es statt einer Antwort nur einen Satz gibt."""
     if modus not in MODI:
         abort(404)
     con = db()
     if not current_app.config["SENSEI_BEREIT"]:
-        return _meldung(OHNE_SCHLUESSEL)
+        raise Meldung(OHNE_SCHLUESSEL)
     if pausiert(con):
-        return _meldung(PAUSIERT)
+        raise Meldung(PAUSIERT)
 
-    teilaufgabe_id, thema_id = _id("teilaufgabe"), _id("thema")
     t = prompts.teilaufgabe(con, teilaufgabe_id) if teilaufgabe_id else None
-    frage = request.form.get("frage", "").strip()
+    frage = werte.get("frage", "").strip()
     if modus in ("tipp", "erklaeren", "pruefen", "variante") and t is None:
         abort(400)
     if modus == "thema" and not (thema_id and con.execute("SELECT 1 FROM thema WHERE id = ?", (thema_id,)).fetchone()):
         abort(400)
     if modus == "chat" and not frage:
-        return _meldung("Schreib deine Frage ins Feld, dann antwortet Sensei.")
+        raise Meldung("Schreib deine Frage ins Feld, dann antwortet Sensei.")
     if modus == "fachgespraech":
         if not projekt_text():
-            return _meldung("Lade zuerst deinen Projektantrag oder deine Dokumentation hoch.")
+            raise Meldung("Lade zuerst deinen Projektantrag oder deine Dokumentation hoch.")
         frage = frage or "Bitte beginne das Fachgespräch mit deiner ersten Frage."
 
-    gespraech = request.form.get("gespraech", "")
-    if modus not in ("chat", "fachgespraech") or not re.fullmatch(r"[0-9a-f]{32}", gespraech):
-        gespraech = uuid.uuid4().hex
+    gespraech = gespraech_kennung(werte.get("gespraech", "") if modus in ("chat", "fachgespraech") else "")
 
     if modus == "pruefen":
-        antwort = request.form.get("antwort", "").strip()
-        zeichnung = _zeichnung(request.form.get("zeichnung", ""))
+        antwort = werte.get("antwort", "").strip()
+        zeichnung = _zeichnung(werte.get("zeichnung", ""))
         if not antwort and not zeichnung:
-            return _meldung("Schreib zuerst deine Antwort ins Feld oder lade eine Zeichnung hoch, dann prüft Sensei sie.")
-        automatisch = request.form.get("automatisch") == "1"
+            raise Meldung("Schreib zuerst deine Antwort ins Feld oder lade eine Zeichnung hoch, dann prüft Sensei sie.")
+        automatisch = werte.get("automatisch") == "1"
         try:
             b = _bewerten(con, t, antwort or "(siehe Zeichnung)", "schnell" if automatisch else "stark", zeichnung)
         except client.KiFehler:
-            return _meldung(NICHT_ERREICHBAR, fehler=True)
+            raise Meldung(NICHT_ERREICHBAR, fehler=True) from None
         wert = vorschlag(b["punkte"], b["max_punkte"])
         _speichern(con, gespraech, "user", modus, antwort, teilaufgabe_id)
         _speichern(con, gespraech, "assistant", modus,
                    f"{prompts.zahl(b['punkte'])} von {prompts.zahl(b['max_punkte'])} Punkten. "
                    f"Richtig: {'; '.join(b['richtig']) or '–'}. Fehlt: {'; '.join(b['fehlt']) or '–'}. {b['hinweis']}",
                    teilaufgabe_id)
-        return render_template("sensei/_bewertung.html", b=b, wert=wert, wort=BEWERTUNGEN[wert], t_id=teilaufgabe_id,
-                               ohne_loesung=not prompts.hat_loesung(t), zahl=prompts.zahl, automatisch=automatisch)
+        return {"b": b, "wert": wert, "wort": BEWERTUNGEN[wert], "t_id": teilaufgabe_id,
+                "titel": "Vorschlag zu deiner Antwort" if automatisch else MODI[modus],
+                "ohne_loesung": None if prompts.hat_loesung(t) else OHNE_LOESUNG_BEWERTUNG}
 
     _speichern(con, gespraech, "user", modus, frage if modus in ("chat", "fachgespraech") else MODI[modus], teilaufgabe_id, thema_id)
     anfrage_id = uuid.uuid4().hex
@@ -167,10 +200,22 @@ def anfrage(modus):
                             "teilaufgabe_id": teilaufgabe_id if t else None, "thema_id": thema_id,
                             "rechnen": t is not None and t["typ"] == "berechnen",
                             "projekt": projekt_text() if modus == "fachgespraech" else ""}
-    vorlage = "sensei/_chat.html" if modus in ("chat", "fachgespraech") else "sensei/_blase.html"
-    return render_template(vorlage, anfrage_id=anfrage_id, modus=modus, titel=MODI[modus], frage=frage,
-                           ohne_loesung=t is not None and modus != "chat" and not prompts.hat_loesung(t),
-                           bezug=t and f"{t['termin']} · Aufgabe {t['nummer']} {t['kennung']}")
+    return {"anfrage_id": anfrage_id, "titel": MODI[modus], "frage": frage,
+            "kennzeichen": KI_UEBUNG if modus == "variante" else None,
+            "ohne_loesung": OHNE_LOESUNG if t is not None and modus != "chat" and not prompts.hat_loesung(t) else None,
+            "bezug": t and f"{t['termin']} · Aufgabe {t['nummer']} {t['kennung']}"}
+
+
+@bp.post("/<modus>")
+def anfrage(modus):
+    """Legt eine Anfrage an und liefert die leere Sprechblase, die sich per SSE den Text holt."""
+    try:
+        blase = anlegen(modus, request.form, _id("teilaufgabe"), _id("thema"))
+    except Meldung as meldung:
+        return _meldung(str(meldung), fehler=meldung.fehler)
+    if modus == "pruefen":
+        return render_template("sensei/_bewertung.html", zahl=prompts.zahl, **blase)
+    return render_template("sensei/_chat.html" if modus in ("chat", "fachgespraech") else "sensei/_blase.html", **blase)
 
 
 @bp.post("/punkte")
@@ -231,39 +276,61 @@ def _nachrichten(con, anfrage: dict) -> list[dict]:
                               prompts.bilder(t, current_app.config["DATEN"]))]
 
 
+def strom(anfrage: dict | None) -> Iterator[tuple[str, str]]:
+    """Die Antwort auf eine Anfrage für Web und App (api/sensei.py): ("delta", bisheriger Text als Markdown) höchstens alle
+    80 ms, am Ende ("fertig", ganzer Text) oder statt einer Antwort der Satz, warum es keine gibt ("abgelaufen", "fehler").
+    Sie bleibt im Verlauf, auch abgebrochen. Braucht den Kontext der Anfrage (sse_antwort)."""
+    if anfrage is None:
+        yield "abgelaufen", ABGELAUFEN
+        return
+    con = verbinden(current_app.config["DB_PFAD"])
+    teile, gespeichert, zuletzt = [], False, 0.0
+    try:
+        # Rechenaufgaben: Sensei darf Zahlensysteme exakt von Python umrechnen lassen
+        ki = werkzeuge.stream if anfrage["rechnen"] else client.stream
+        fach = anfrage["modus"] == "fachgespraech"
+        system = prompts.fachgespraech_system(anfrage["projekt"]) if fach else prompts.SYSTEM
+        modell = {"rolle": "schnell", "max_tokens": SCHNELL[anfrage["modus"]]} if anfrage["modus"] in SCHNELL else {}
+        # closing: bricht der Empfänger ab, protokolliert der Stream seinen Verbrauch, bevor con zugeht
+        with closing(ki(con, "fachgespraech" if fach else "tutor", system, _nachrichten(con, anfrage), **modell)) as stuecke:
+            for stueck in stuecke:
+                teile.append(stueck)
+                # schon beim Schreiben zeigen; gedrosselt, sonst rendert der Browser jedes Wort neu
+                if time.monotonic() - zuletzt >= 0.08:
+                    zuletzt = time.monotonic()
+                    yield "delta", "".join(teile)
+        text = "".join(teile)
+        _speichern(con, anfrage["gespraech"], "assistant", anfrage["modus"], text,
+                   anfrage["teilaufgabe_id"], anfrage["thema_id"])
+        gespeichert = True
+        yield "fertig", text
+    except client.KiFehler:
+        yield "fehler", NICHT_ERREICHBAR
+    finally:
+        if teile and not gespeichert:  # abgebrochen: die schon bezahlte Teilantwort nicht verlieren
+            _speichern(con, anfrage["gespraech"], "assistant", anfrage["modus"], "".join(teile),
+                       anfrage["teilaufgabe_id"], anfrage["thema_id"])
+        con.close()
+
+
 @bp.get("/stream/<anfrage_id>")
 def stream(anfrage_id):
     """Antwort als Server-Sent Events: `delta` (bisheriger Text als Markdown-HTML, höchstens alle 80 ms) und am Ende
     `fertig` (Markdown-HTML mit Quellen-Links)."""
     anfrage = anfragen.pop(anfrage_id, None)
-    pfad = current_app.config["DB_PFAD"]
 
     def ereignisse():
-        if anfrage is None:
-            # Immer mit fertig enden, sonst verbindet sich die SSE-Erweiterung neu
-            yield sse("fertig", '<p class="gedaempft">Diese Antwort ist abgelaufen. Frag Sensei einfach noch einmal.</p>')
-            return
-        con = verbinden(pfad)
-        try:
-            teile, zuletzt = [], 0.0
-            # Rechenaufgaben: Sensei darf Zahlensysteme exakt von Python umrechnen lassen
-            ki = werkzeuge.stream if anfrage["rechnen"] else client.stream
-            fach = anfrage["modus"] == "fachgespraech"
-            system = prompts.fachgespraech_system(anfrage["projekt"]) if fach else prompts.SYSTEM
-            for stueck in ki(con, "fachgespraech" if fach else "tutor", system, _nachrichten(con, anfrage)):
-                teile.append(stueck)
-                # schon beim Schreiben als Markdown zeigen; gedrosselt, sonst rendert der Browser jedes Wort neu
-                if time.monotonic() - zuletzt >= 0.08:
-                    zuletzt = time.monotonic()
-                    yield sse("delta", markdown_zu_html("".join(teile)))
-            text = "".join(teile)
-            _speichern(con, anfrage["gespraech"], "assistant", anfrage["modus"], text,
-                       anfrage["teilaufgabe_id"], anfrage["thema_id"])
-            yield sse("fertig", suche.quellen_links(con, markdown_zu_html(text)))
-        except client.KiFehler:
-            yield sse("fertig", f'<p class="hinweis hinweis--fehler">{NICHT_ERREICHBAR}</p>')
-        finally:
-            con.close()
+        # closing: schließt der Browser die Verbindung, endet auch die Antwort sofort und speichert, was schon da ist
+        with closing(strom(anfrage)) as stuecke:
+            for art, text in stuecke:
+                if art == "delta":
+                    yield sse("delta", markdown_zu_html(text))
+                elif art == "fertig":
+                    yield sse("fertig", suche.quellen_links(db(), markdown_zu_html(text)))
+                # Immer mit fertig enden, sonst verbindet sich die SSE-Erweiterung neu
+                elif art == "abgelaufen":
+                    yield sse("fertig", f'<p class="gedaempft">{text}</p>')
+                else:
+                    yield sse("fertig", f'<p class="hinweis hinweis--fehler">{text}</p>')
 
-    return Response(stream_with_context(ereignisse()), mimetype="text/event-stream",
-                    headers={"Cache-Control": "no-cache"})
+    return sse_antwort(ereignisse())

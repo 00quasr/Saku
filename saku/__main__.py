@@ -21,8 +21,8 @@ def main() -> None:
     analyse = befehle.add_parser("analyse", help="Prüfungs-PDFs analysieren")
     analyse.add_argument("--schritt", help="nur diesen Schritt ausführen")
     analyse.add_argument("--ohne-ki", action="store_true", help="nur lokale Schritte, kostenlos")
-    analyse.add_argument("--ki", choices=["api", "claude-code"], default="api",
-                         help="KI über die Claude-API oder das lokale Claude Code")
+    analyse.add_argument("--ki", choices=["api", "claude-code"], default="claude-code",
+                         help="KI über das lokale Claude Code (Abo) oder die bezahlte Claude-API")
 
     start = befehle.add_parser("start", help="App öffnen")
     start.add_argument("--browser", action="store_true", help="im Standardbrowser statt im eigenen Fenster")

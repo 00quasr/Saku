@@ -4,13 +4,13 @@
   <header class="zeile zwischen">
     <div>
       <h2 class="ueberschrift" id="hochrechnung-titel">Hochrechnung deiner Abschlussprüfung</h2>
-      <p class="klein gedaempft">Gewichtung nach der Ausbildungsverordnung 2020. Die schriftlichen Bereiche schätzt Saku aus deiner letzten Simulation, sonst aus dem Lernstand, die AP1 aus deinen Probeprüfungen. Eigene Werte überschreiben die Schätzung.</p>
+      <p class="klein gedaempft">{{ h.erklaerung }}</p>
     </div>
     {% if h.gesamt is not none %}
     <div class="hochrechnung-gesamt">
-      <span class="zahl">{{ h.gesamt|round|int }}</span><span class="klein">Punkte · Note {{ h.note }}</span>
+      <span class="zahl">{{ h.punkte }}</span><span class="klein">{{ h.note_text }}</span>
       <span class="hochrechnung-urteil hochrechnung-urteil--{{ 'ja' if h.bestanden else 'nein' if h.bestanden is false else 'offen' }}">
-        {{ 'bestanden' if h.bestanden else 'nicht bestanden' if h.bestanden is false else 'noch offen' }}</span>
+        {{ h.urteil }}</span>
     </div>
     {% endif %}
   </header>
@@ -20,13 +20,12 @@
       {% for z in h.zeilen %}
       <tr>
         <td>{{ z.name }}</td>
-        <td class="rechts zahl" data-titel="Gewicht">{{ (100 * z.gewicht)|int }} %</td>
+        <td class="rechts zahl" data-titel="Gewicht">{{ z.gewicht_text }}</td>
         <td><input class="input hochrechnung-eingabe" type="number" min="0" max="100" step="1" name="note_{{ z.schluessel }}"
-                   value="{{ z.eigen|round|int if z.eigen is not none else '' }}" placeholder="{{ z.wert|round|int if z.wert is not none else '–' }}"
+                   value="{{ z.eigene_punkte if z.eigene_punkte is not none else '' }}" placeholder="{{ z.punkte if z.punkte is not none else '–' }}"
                    aria-label="Eigene Punkte für {{ z.name }}"
                    hx-post="{{ url_for('kern.speichern', schluessel='note_' ~ z.schluessel) }}" hx-trigger="change" hx-swap="none"></td>
-        <td class="klein gedaempft">{{ {'eingabe': 'deine Angabe', 'simulation': 'letzte Simulation', 'lernstand': 'Lernstand',
-                                        'probepruefung': 'Schätzung: Schnitt der letzten 3 Probeprüfungen'}.get(z.quelle, 'fehlt noch') }}</td>
+        <td class="klein gedaempft">{{ z.quelle_text }}</td>
         <td class="rechts zahl" data-titel="Note">{{ z.note or '–' }}</td>
       </tr>
       {% endfor %}
@@ -37,7 +36,7 @@
     <li class="{{ 'ok' if ok else 'fehlt' if ok is false else 'offen' }}"><span aria-hidden="true">{{ '✓' if ok else '✕' if ok is false else '·' }}</span> {{ text }}</li>
     {% endfor %}
   </ul>
-  {% for k, muendlich in h.ergaenzung.items() %}
-  <p class="hinweis klein">Mündliche Ergänzungsprüfung in {{ (h.zeilen|selectattr('schluessel', 'equalto', k)|first).name }} möglich: mit {{ muendlich|round(0, 'ceil')|int }} Punkten im Mündlichen wäre der Bereich ausreichend (schriftlich zählt doppelt).</p>
+  {% for satz in h.ergaenzungen %}
+  <p class="hinweis klein">{{ satz }}</p>
   {% endfor %}
 </section>

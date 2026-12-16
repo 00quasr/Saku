@@ -15,29 +15,34 @@ def pruefbar(antwort: dict | None) -> bool:
 
 def zahl(text: str | None) -> float | None:
     """Eingetippte Zahl, deutsch geschrieben: „1,5“, „1.024“ (= 1024), „1 024“, „1.234,5“, „2^16“, „2,18 · 10^14“, „2,18e14“;
-    Einheit dahinter egal."""
+    Einheit dahinter egal. Bleibt eine Rechnung übrig („2^4-2“) oder fehlt die Ziffer vor dem Komma („.5“): None."""
     text = (text or "").replace("\u2212", "-").replace("\xa0", " ").replace("\u202f", " ")
+    if re.match(r"\s*-?[.,]\d", text):  # „.5“ hieße sonst 5
+        return None
     if mal_zehn := re.match(r"\s*(-?\d+(?:[.,]\d+)?)(?:\s*[·*×xX]\s*10\s*\^\s*|[eE])([+-]?\d{1,2})\b", text):
-        return float(f"{mal_zehn[1].replace(',', '.')}e{mal_zehn[2]}")
-    if potenz := re.match(r"\s*(\d{1,6})\s*\^\s*(\d{1,2})\b", text):
+        wert, ende = float(f"{mal_zehn[1].replace(',', '.')}e{mal_zehn[2]}"), mal_zehn.end()
+    elif potenz := re.match(r"\s*(\d{1,6})\s*\^\s*(\d{1,2})\b", text):
         try:
-            return float(int(potenz[1]) ** int(potenz[2]))
+            wert, ende = float(int(potenz[1]) ** int(potenz[2])), potenz.end()
         except OverflowError:  # z. B. 999999^99 passt in kein float
             return None
-    treffer = re.search(r"-?\d[\d.,\s]*", text)
-    if not treffer:
-        return None
-    t = re.sub(r"\s", "", treffer.group()).rstrip(".,")
-    if "," in t and "." in t and t.rfind(".") > t.rfind(","):  # englisch: 1,234.5
-        t = t.replace(",", "")
-    elif "," in t:
-        t = t.replace(".", "").replace(",", ".")
-    elif re.fullmatch(r"-?[1-9]\d{0,2}(\.\d{3})+", t):  # nur Tausenderpunkte
-        t = t.replace(".", "")
-    try:
-        return float(t)
-    except ValueError:
-        return None
+    else:
+        treffer = re.search(r"-?\d[\d.,\s]*", text)
+        if not treffer:
+            return None
+        t = re.sub(r"\s", "", treffer.group()).rstrip(".,")
+        if "," in t and "." in t and t.rfind(".") > t.rfind(","):  # englisch: 1,234.5
+            t = t.replace(",", "")
+        elif "," in t:
+            t = t.replace(".", "").replace(",", ".")
+        elif re.fullmatch(r"-?[1-9]\d{0,2}(\.\d{3})+", t):  # nur Tausenderpunkte
+            t = t.replace(".", "")
+        try:
+            wert, ende = float(t), treffer.end()
+        except ValueError:
+            return None
+    # Rest einer Rechnung („2^4-2“, „2**10-2“): lieber keine Zahl als nur ihr Anfang
+    return None if re.match(r"\s*[-+*/^·×:]+\s*\d", text[ende:]) else wert
 
 
 def _stufe(anteil: float) -> int:

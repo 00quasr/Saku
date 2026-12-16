@@ -39,3 +39,8 @@ Thumbs.db
 
 # --- Werkzeuge ------------------------------------------------------
 /.playwright-mcp/
+
+# --- iOS-App (ios/) --------------------------------------------------
+/ios/.xcode/
+/ios/SakuKern/.build/
+xcuserdata/

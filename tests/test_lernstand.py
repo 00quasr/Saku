@@ -41,6 +41,7 @@ def test_lernstand_uebersteht_neuaufbau(tmp_path, monkeypatch):
     con.execute("INSERT INTO luecke (teilaufgabe_id, text, operator) VALUES (?, 'Begründung fehlt', 'erlaeutern')", (t2,))
     sim_id = simulation.zusammenstellen(con, "Planen eines Softwareproduktes")
     simulation.auswerten(con, sim_id, {t1: 4})
+    pfad.test_starten(con, 1)
     pfad.test_auswerten(con, 1, {i: 99 for i in pfad.teilaufgaben(con, 1)})
     con.execute("DELETE FROM teilaufgabe_thema WHERE teilaufgabe_id = ?", (t3,))
     con.execute("INSERT INTO teilaufgabe_thema (teilaufgabe_id, thema_id, gewicht, quelle) "

@@ -4,7 +4,8 @@ import math
 import time
 from datetime import date, datetime, timezone
 
-from flask import Blueprint, abort, make_response, render_template, request, url_for
+from flask import Blueprint, abort, get_template_attribute, make_response, render_template, request, url_for
+from markupsafe import Markup
 
 from saku.lernen import antwort, karten, rechnen, rueckblick, sql, stichpunkte, tagesziel
 from saku.web import db, ganzzahl, seite_oder_fragment
@@ -54,13 +55,19 @@ def _zahlen(werte) -> list[int]:
 
 def _zustand() -> dict:
     """Filter und Runde aus Adresse oder Formular; die Runde merkt sich, was schon dran war."""
-    modus = request.values.get("modus")
+    werte = request.values
+    return zustand_aus(werte.get("modus"), werte.getlist("thema"), werte.getlist("muster"), werte.getlist("runde"),
+                       werte.get("extra") == "1")
+
+
+def zustand_aus(modus: str | None, themen: list, muster: list, runde: list, extra: bool) -> dict:
+    """Der Stand einer Runde aus rohen Werten (Formular, JSON der App): nur bekannte Modi, nur Zahlen."""
     return {
         "modus": modus if modus in MODI else None,
-        "themen": _zahlen(request.values.getlist("thema")),
-        "muster": (_zahlen(request.values.getlist("muster")) or [None])[0],
-        "runde": _zahlen(request.values.getlist("runde")),
-        "extra": request.values.get("extra") == "1",  # weiterüben nach geschafftem Tagesziel
+        "themen": _zahlen(themen),
+        "muster": (_zahlen(muster) or [None])[0],
+        "runde": _zahlen(runde),
+        "extra": extra,  # weiterüben nach geschafftem Tagesziel
     }
 
 
@@ -155,7 +162,7 @@ def _eben(con, t_id: int | None) -> dict | None:
     return dict(z) | {"wann": wann(z["faellig_am"])} if z else None
 
 
-def _kontext(con, zustand: dict, erste: int | None = None, sicher_geworden: bool = False, eben: int | None = None) -> dict:
+def runde_kontext(con, zustand: dict, erste: int | None = None, sicher_geworden: bool = False, eben: int | None = None) -> dict:
     """Alles für die nächste Karte, oder für den Abschluss, wenn die Runde fertig ist."""
     ziel = tagesziel.tagesziel(con)
     ids = schlange(con, zustand, ziel)
@@ -221,7 +228,7 @@ def _abschluss(con, zustand: dict, ziel: dict, tagesrunde: bool) -> dict:
 
 
 def _naechste_karte(con, zustand: dict, sicher_geworden: bool = False, eben: int | None = None):
-    kontext = _kontext(con, zustand, sicher_geworden=sicher_geworden, eben=eben)
+    kontext = runde_kontext(con, zustand, sicher_geworden=sicher_geworden, eben=eben)
     if kontext["karte"] is None and kontext["art"] == "tagesziel":
         # Die Tagesrunde ist fertig: die ganze Abschlussseite laden (お疲れ様), mit der Rückmeldung zur letzten Karte
         antwort = make_response("")
@@ -230,7 +237,7 @@ def _naechste_karte(con, zustand: dict, sicher_geworden: bool = False, eben: int
     return render_template("keiko/_karte.html", **kontext)
 
 
-def _teilaufgabe_oder_404(con, t_id: int) -> dict:
+def teilaufgabe_oder_404(con, t_id: int) -> dict:
     karte = karten.lade(con, [t_id])
     if not karte:
         abort(404)
@@ -243,49 +250,53 @@ def index():
     erste = request.args.get("teilaufgabe", type=int)
     if erste and not karten.lade(con, [erste]):
         abort(404)
-    return render_template("keiko/index.html", **_kontext(con, _zustand(), erste, eben=request.args.get("eben", type=int)))
+    return render_template("keiko/index.html", **runde_kontext(con, _zustand(), erste, eben=request.args.get("eben", type=int)))
 
 
 @bp.get("/<int:t_id>/loesung")
 def loesung(t_id):
     # mit eigener Antwort holt sich die Lösung gleich den Bewertungsvorschlag von Sensei
-    karte, eigene = _teilaufgabe_oder_404(db(), t_id), request.args.get("antwort", "").strip()
+    karte, eigene = teilaufgabe_oder_404(db(), t_id), request.args.get("antwort", "").strip()
     # Freitext: kostenloser Stichpunkt-Abgleich mit der Musterlösung, nur als Hilfe zur Selbstbewertung
     abgleich = stichpunkte.fuer_teilaufgabe(karte, eigene)
     return render_template("keiko/_loesung.html", karte=karte, antwort=eigene, abgleich=abgleich,
                            zeichnung=request.args.get("zeichnung_da") == "1")
 
 
+def pruefung(con, karte: dict, eigene: str, eingabe: dict) -> dict:
+    """Automatisch prüfen: mit Sandbox die eigene SQL-Anweisung gegen die Musterlösung (SqlFehler, wenn sie nicht läuft),
+    sonst die anklickbare Eingabe (antwort.eingabe). Ergebnis 1–3 und alles für keiko/_pruefung.html."""
+    if karte["loesung_sql"] and (sandbox := sql.laden(con, karte["aufgabe_id"])):
+        vergleich = sql.pruefen(*sandbox, karte["loesung_sql"], eigene)
+        return {"karte": karte, "ergebnis": vergleich["ergebnis"], "vergleich": vergleich, "zusammenfassung": eigene.strip()}
+    if not antwort.pruefbar(karte["antwort"]):
+        abort(400)
+    ergebnis, werte = antwort.auswerten(karte["antwort"], eingabe)
+    return {"karte": karte, "ergebnis": ergebnis, "werte": werte, "eingabe": eingabe,
+            "zusammenfassung": antwort.zusammenfassung(eingabe)}
+
+
 @bp.post("/<int:t_id>/pruefen")
 def pruefen(t_id):
     """Anklickbare Aufgaben und SQL mit Sandbox sofort prüfen; die Bewertung schlägt Saku vor, ↵ übernimmt sie."""
     con = db()
-    karte = _teilaufgabe_oder_404(con, t_id)
-    if karte["loesung_sql"] and (sandbox := sql.laden(con, karte["aufgabe_id"])):
-        eigene = request.form.get("antwort", "")
-        try:
-            vergleich = sql.pruefen(*sandbox, karte["loesung_sql"], eigene)
-        except sql.SqlFehler as fehler:  # läuft nicht: keine Bewertung, Prüfen bleibt, das Feld auch
-            return render_template("keiko/_sql.html", fehler=str(fehler), beim_pruefen=True)
-        return render_template("keiko/_pruefung.html", karte=karte, ergebnis=vergleich["ergebnis"], vergleich=vergleich,
-                               zusammenfassung=eigene.strip())
-    if not antwort.pruefbar(karte["antwort"]):
-        abort(400)
-    eingabe = antwort.eingabe(request.form)
-    ergebnis, werte = antwort.auswerten(karte["antwort"], eingabe)
-    return render_template("keiko/_pruefung.html", karte=karte, ergebnis=ergebnis, werte=werte, eingabe=eingabe,
-                           zusammenfassung=antwort.zusammenfassung(eingabe))
+    karte = teilaufgabe_oder_404(con, t_id)
+    try:
+        return render_template("keiko/_pruefung.html",
+                               **pruefung(con, karte, request.form.get("antwort", ""), antwort.eingabe(request.form)))
+    except sql.SqlFehler as fehler:  # läuft nicht: keine Bewertung, Prüfen bleibt, das Feld auch
+        return render_template("keiko/_sql.html", fehler=str(fehler), beim_pruefen=True)
 
 
-def _sandbox_oder_404(t_id: int) -> tuple[str, str]:
+def sandbox_oder_404(t_id: int) -> tuple[str, str]:
     con = db()
-    return sql.laden(con, _teilaufgabe_oder_404(con, t_id)["aufgabe_id"]) or abort(404)
+    return sql.laden(con, teilaufgabe_oder_404(con, t_id)["aufgabe_id"]) or abort(404)
 
 
 @bp.post("/<int:t_id>/sql")
 def sql_ausfuehren(t_id):
     """SQL in der Sandbox ausführen: Ergebnis als Tabelle oder die Meldung von SQLite."""
-    sandbox = _sandbox_oder_404(t_id)
+    sandbox = sandbox_oder_404(t_id)
     try:
         return render_template("keiko/_sql.html", **sql.ausfuehren(*sandbox, request.form.get("antwort", "")))
     except sql.SqlFehler as fehler:
@@ -295,27 +306,40 @@ def sql_ausfuehren(t_id):
 @bp.get("/<int:t_id>/tabellen")
 def sql_tabellen(t_id):
     """Die erfundenen Beispieldaten der Sandbox."""
-    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*_sandbox_oder_404(t_id)))
+    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*sandbox_oder_404(t_id)))
 
 
-@bp.post("/<int:t_id>/bewerten")
-def bewerten(t_id):
-    con = db()
-    karte = _teilaufgabe_oder_404(con, t_id)
-    ergebnis = request.form.get("ergebnis", type=int)
-    punkte = request.form.get("punkte", type=float)
+def bewertung(con, karte: dict, zustand: dict, ergebnis: int | None, punkte: float | None, start: int | None,
+              eigene: str, quelle: str | None) -> bool:
+    """Bewertung speichern und die Teilaufgabe an die Runde hängen; True, wenn sie damit sicher geworden ist."""
     if punkte is not None:  # Punkte gehen vor: daraus folgt Rot, Gelb oder Grün
         punkte = max(0.0, min(punkte, karte["punkte"] or punkte))
         ergebnis = karten.ergebnis_aus_punkten(punkte, karte["punkte"] or punkte) if karte["punkte"] else ergebnis
     if ergebnis not in (1, 2, 3):
         abort(400)
-    start = request.form.get("start", type=int)
     dauer = min(max(int(time.time()) - start, 0), 3600) if start else None
-    alt, neu = karten.bewerten(con, t_id, ergebnis, dauer_s=dauer, antwort=request.form.get("antwort", "").strip(),
-                               punkte=punkte, quelle="sensei" if request.form.get("quelle") == "sensei" else "selbst")
-    zustand = _zustand()
-    zustand["runde"].append(t_id)
-    return _naechste_karte(con, zustand, sicher_geworden=neu == "gruen" and alt != "gruen", eben=t_id)
+    alt, neu = karten.bewerten(con, karte["id"], ergebnis, dauer_s=dauer, antwort=eigene.strip(), punkte=punkte,
+                               quelle="sensei" if quelle == "sensei" else "selbst")
+    zustand["runde"].append(karte["id"])
+    return neu == "gruen" and alt != "gruen"
+
+
+@bp.post("/<int:t_id>/bewerten")
+def bewerten(t_id):
+    con = db()
+    zustand, form = _zustand(), request.form
+    sicher = bewertung(con, teilaufgabe_oder_404(con, t_id), zustand, form.get("ergebnis", type=int), form.get("punkte", type=float),
+                       form.get("start", type=int), form.get("antwort", ""), form.get("quelle"))
+    return _naechste_karte(con, zustand, sicher_geworden=sicher, eben=t_id)
+
+
+def einen_zurueck(con, zustand: dict) -> int:
+    """Die letzte Teilaufgabe aus der Runde nehmen und ihre Bewertung von eben zurücknehmen; gibt sie zurück."""
+    if not zustand["runde"]:
+        abort(400)
+    vorige = zustand["runde"].pop()
+    karten.zuruecknehmen(con, vorige)
+    return vorige
 
 
 @bp.post("/zurueck")
@@ -323,11 +347,7 @@ def zurueck():
     """Die vorige Karte noch einmal; ihre Bewertung von eben wird zurückgenommen."""
     con = db()
     zustand = _zustand()
-    if not zustand["runde"]:
-        abort(400)
-    vorige = zustand["runde"].pop()
-    karten.zuruecknehmen(con, vorige)
-    return render_template("keiko/_karte.html", **_kontext(con, zustand, erste=vorige))
+    return render_template("keiko/_karte.html", **runde_kontext(con, zustand, erste=einen_zurueck(con, zustand)))
 
 
 @bp.post("/<int:t_id>/ueberspringen")
@@ -341,13 +361,11 @@ QUELLEN = {"selbst": "selbst", "sensei": "Sensei", "simulation": "Simulation", "
 VERLAUF_SEITE = 100
 
 
-@bp.get("/verlauf")
-def verlauf():
-    """Alle Bewertungen nach Tagen, neueste zuerst; Filter nach Ergebnis, ältere seitenweise."""
-    con = db()
-    ergebnis = request.args.get("ergebnis", type=int)
+def verlauf_kontext(con, ergebnis: int | None, seite: int) -> dict:
+    """Alle Bewertungen nach Tagen, neueste zuerst; Filter nach Ergebnis, ältere seitenweise. Die Sätze dazu stehen hier,
+    einmal für die Seite und die App (api/grundwissen.py)."""
     ergebnis = ergebnis if ergebnis in (1, 2, 3) else None
-    seite = max(0, request.args.get("seite", 0, type=int))
+    seite = max(0, seite)
     # v_teilaufgabe_alle: auch was gerade nicht im Umfang ist, gehört zum Verlauf; verlinkt wird nur, was Üben öffnen kann
     zeilen = con.execute(
         "SELECT b.teilaufgabe_id, b.ergebnis, b.punkte, b.quelle, date(b.zeitpunkt, 'localtime') AS tag, "
@@ -364,12 +382,35 @@ def verlauf():
         f"SELECT date(zeitpunkt, 'localtime') AS tag, COUNT(*) AS n, SUM(ergebnis = 3) AS gewusst, SUM(ergebnis = 2) AS teilweise, "
         f"SUM(ergebnis = 1) AS falsch, COUNT(DISTINCT teilaufgabe_id) AS teilaufgaben, SUM(dauer_s) AS dauer_s "
         f"FROM bewertung WHERE date(zeitpunkt, 'localtime') IN ({','.join('?' * len(tage))}) GROUP BY 1", tage)}
-    heute = date.today()
-    return render_template(
-        "keiko/verlauf.html", ergebnis=ergebnis, seite=seite, weiter=weiter, quellen=QUELLEN, rueckblick=rueckblick.woche(con),
-        zahlen=con.execute("SELECT COUNT(*), SUM(ergebnis = 1), SUM(ergebnis = 2), SUM(ergebnis = 3) FROM bewertung").fetchone(),
-        tage=[{"name": _tagesname(date.fromisoformat(t), heute), "summe": summen[t], "zeilen": [z for z in zeilen if z["tag"] == t]}
-              for t in tage])
+    zahlen = con.execute("SELECT COUNT(*), SUM(ergebnis = 1), SUM(ergebnis = 2), SUM(ergebnis = 3) FROM bewertung").fetchone()
+    heute, punkte = date.today(), get_template_attribute("keiko/_bausteine.html", "punkte")
+
+    def summe(s) -> dict:
+        return {"umfang": f"{s['n']} {'Bewertung' if s['n'] == 1 else 'Bewertungen'} · "
+                          f"{s['teilaufgaben']} {'Teilaufgabe' if s['teilaufgaben'] == 1 else 'Teilaufgaben'}",
+                "ergebnisse": [(3, s["gewusst"]), (2, s["teilweise"]), (1, s["falsch"])],
+                "dauer": f"etwa {round(s['dauer_s'] / 60)} min" if s["dauer_s"] else None}
+
+    def zeile(z) -> dict:
+        return dict(z) | {
+            "pfad": url_for("keiko.index", teilaufgabe=z["teilaufgabe_id"]) if z["im_umfang"] else None,
+            "punkte_text": None if z["punkte"] is None
+            else f"{punkte(z['punkte'])} / {punkte(z['maximal'])}" if z["maximal"] else str(punkte(z["punkte"]))}
+
+    return {
+        "ergebnis": ergebnis, "seite": seite, "weiter": weiter, "quellen": QUELLEN,
+        "rueckblick": None if seite else rueckblick.woche(con),  # nur oben auf der ersten Seite
+        "nach_ergebnis": [(None, "Alle", zahlen[0]), (1, "Nicht gewusst", zahlen[1] or 0), (2, "Teilweise", zahlen[2] or 0),
+                          (3, "Gewusst", zahlen[3] or 0)] if zahlen[0] else [],
+        "leer": "Keine Bewertung mit diesem Ergebnis." if zahlen[0] else "Noch keine Bewertung. Was du übst, steht hier Tag für Tag.",
+        "tage": [{"datum": t, "name": _tagesname(date.fromisoformat(t), heute), "summe": summe(summen[t]),
+                  "zeilen": [zeile(z) for z in zeilen if z["tag"] == t]} for t in tage]}
+
+
+@bp.get("/verlauf")
+def verlauf():
+    return render_template("keiko/verlauf.html",
+                           **verlauf_kontext(db(), request.args.get("ergebnis", type=int), request.args.get("seite", 0, type=int)))
 
 
 def _tagesname(tag_: date, heute: date) -> str:
@@ -378,12 +419,43 @@ def _tagesname(tag_: date, heute: date) -> str:
     return name if tag_.year == heute.year else f"{name} {tag_.year}"
 
 
-def _begriff_karte(con, runde: list[int], umgekehrt: bool, **kontext) -> dict:
-    """Nächste Begriffs-Karte; umgekehrt mit Definition ohne Namen und Begriffen zur Wahl."""
+def begriff_karte(con, runde: list[int], umgekehrt: bool, **kontext) -> dict:
+    """Nächste Begriffs-Karte; umgekehrt mit Definition ohne Namen und Begriffen zur Wahl. Die Sätze dazu stehen hier,
+    einmal für die Seite und die App (api/grundwissen.py)."""
     b = karten.begriffe(con, runde)
-    # nicht „faellig“: so heißt im Seitenkontext schon die Zahl fälliger Teilaufgaben an „Üben“ in der Seitenleiste
-    kontext |= {"karte": b["karte"], "begriffe_faellig": b["faellig"], "neu": b["neu"], "runde": runde, "umgekehrt": umgekehrt}
-    return kontext | (karten.auswahl(con, kontext["karte"]) if umgekehrt and kontext["karte"] else {})
+    karte = b["karte"]
+    kontext |= {
+        "karte": karte, "runde": runde, "umgekehrt": umgekehrt,
+        "etikett": f"Grundwissen{' umgekehrt' if umgekehrt else ''} · {b['faellig']} fällig · {b['neu']} neu",
+        "haeufigkeit": karte and f"{karte['n']}× in deinen Prüfungen",
+        "abschluss": None if karte else {"titel": "Grundwissen für heute geschafft.", "text": None} if runde else {
+            "titel": "Noch keine Begriffs-Karten.",
+            "text": Markup("Die Definitionen entstehen mit <code>python -m saku analyse --schritt wissen</code>.")}}
+    if not (umgekehrt and karte):
+        return kontext
+    wahl = karten.auswahl(con, karte)
+    return kontext | wahl | {"frage": "Welcher Begriff ist gemeint?", "zu_wenig": None if len(wahl["optionen"]) > 1
+                             else "Für die Auswahl braucht es mindestens zwei Begriffe."}
+
+
+def begriff_bewertung(con, begriff_id: int, runde: list[int], ergebnis: int | None, wahl: int | None) -> dict:
+    """Begriffs-Karte bewerten und die nächste holen: ergebnis 1–3 nach dem Aufdecken, oder umgekehrt wahl, der gewählte
+    Begriff (richtig → 3, falsch → 1), dann mit Rückmeldung."""
+    begriff = con.execute("SELECT id, name FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
+    ergebnis = (3 if wahl == begriff_id else 1) if wahl is not None else ergebnis
+    if ergebnis not in (1, 2, 3) or begriff is None:
+        abort(400)
+    # vor dem Speichern: eine Wahl, die SQLite nicht fasst, ist eine ungültige Eingabe und bewertet nichts
+    gewaehlt = con.execute("SELECT name FROM begriff WHERE id = ?", (wahl,)).fetchone()
+    karten.begriff_bewerten(con, begriff_id, ergebnis)
+    runde = runde + [begriff_id]
+    if wahl is None:
+        return begriff_karte(con, runde, False)
+    if wahl == begriff_id:
+        text = f"Richtig: {begriff['name']}."
+    else:
+        text = f"Gesucht war {begriff['name']}" + (f", nicht {gewaehlt[0]}" if gewaehlt else "") + "."
+    return begriff_karte(con, runde, True, rueckmeldung={"richtig": wahl == begriff_id, "text": text})
 
 
 @bp.get("/grundwissen")
@@ -392,29 +464,18 @@ def grundwissen():
     lesen und unter vier Begriffen wählen."""
     runde = _zahlen(request.args.get("runde", "").split(","))
     return seite_oder_fragment("keiko/grundwissen.html", "keiko/_begriff.html",
-                               **_begriff_karte(db(), runde, request.args.get("modus") == "umgekehrt"))
+                               **begriff_karte(db(), runde, request.args.get("modus") == "umgekehrt"))
 
 
 @bp.post("/grundwissen/<int:begriff_id>/bewerten")
 def grundwissen_bewerten(begriff_id):
-    """ergebnis 1–3 nach dem Aufdecken, oder umgekehrt wahl: der gewählte Begriff (richtig → 3, falsch → 1)."""
-    con = db()
-    begriff = con.execute("SELECT id, name FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
-    wahl = request.form.get("wahl", type=int)
-    ergebnis = (3 if wahl == begriff_id else 1) if wahl is not None else request.form.get("ergebnis", type=int)
-    if ergebnis not in (1, 2, 3) or begriff is None:
-        abort(400)
-    karten.begriff_bewerten(con, begriff_id, ergebnis)
-    runde = _zahlen(request.form.get("runde", "").split(",")) + [begriff_id]
-    if wahl is None:
-        return render_template("keiko/_begriff.html", **_begriff_karte(con, runde, False))
-    gewaehlt = con.execute("SELECT name FROM begriff WHERE id = ?", (wahl,)).fetchone()
-    rueckmeldung = {"richtig": wahl == begriff_id, "name": begriff["name"], "gewaehlt": gewaehlt[0] if gewaehlt else None}
-    return render_template("keiko/_begriff.html", **_begriff_karte(con, runde, True, rueckmeldung=rueckmeldung))
+    form = request.form
+    return render_template("keiko/_begriff.html", **begriff_bewertung(
+        db(), begriff_id, _zahlen(form.get("runde", "").split(",")), form.get("ergebnis", type=int), form.get("wahl", type=int)))
 
 
 @bp.post("/<int:t_id>/markieren")
 def markieren(t_id):
     con = db()
-    _teilaufgabe_oder_404(con, t_id)
+    teilaufgabe_oder_404(con, t_id)
     return render_template("keiko/_markieren.html", t_id=t_id, markiert=karten.markieren(con, t_id))

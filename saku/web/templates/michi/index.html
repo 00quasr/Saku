@@ -4,16 +4,14 @@
 {% if not stationen %}
 {{ m.kopf('willkommen', '道', 'Lernpfad', 'Lernpfad') }}
 <div class="seite eng">
-  {% if katalog_leer %}
-  <p class="leer">Noch ist der Garten leer. Lege deine Prüfungen in <code>data/pdfs</code> und starte die Analyse.</p>
-  {% else %}
-  <p class="leer">Noch gibt es keinen Lernpfad. Die Analyse legt ihn im Schritt <code>lernpfad</code> an. <a href="{{ url_for('keiko.index') }}">Üben</a> kannst du trotzdem schon.</p>
+  {% if leer %}
+  <p class="leer">{{ leer }}</p>
   {% endif %}
 </div>
 {% else %}
 {% call m.kopf('michi', '道', 'Lernpfad', 'Lernpfad') %}
 <p class="klein michi-stand zahl">
-  {% if aktuell %}Station {{ aktuell.position }} von {{ stationen|length }}{% else %}Alle {{ stationen|length }} Stationen geschafft{% endif %}
+  {{ stand }}
 </p>
 {% endcall %}
 
@@ -27,12 +25,11 @@
       <span class="pfad-nummer zahl">{{ s.position }}</span>
       <a class="pfad-titel" href="{{ url_for('michi.station', station_id=s.id) }}">{{ s.titel }}</a>
       <span class="pfad-stand klein">
-        {% if s.aktuell %}<span class="pfad-hier">← du bist hier</span>
-        {% elif s.gesperrt %}<span class="gedaempft">gesperrt</span>
-        {% elif not s.gesamt %}<span class="gedaempft">ohne Teilaufgaben</span>
-        {% else %}<span lang="ja" aria-hidden="true">{{ kanji }}</span> {{ wort }} · geschafft{% endif %}
+        {% if s.stand == 'aktuell' %}<span class="pfad-hier">← {{ s.stand_text }}</span>
+        {% elif s.stand != 'geschafft' %}<span class="gedaempft">{{ s.stand_text }}</span>
+        {% else %}<span lang="ja" aria-hidden="true">{{ kanji }}</span> {{ wort }} · {{ s.stand_text }}{% endif %}
       </span>
-      <span class="pfad-zahlen klein gedaempft zahl">{{ s.sicher }} von {{ s.gesamt }} sicher{% if s.aktuell %} · <span lang="ja" aria-hidden="true">{{ kanji }}</span> {{ wort }}{% endif %}</span>
+      <span class="pfad-zahlen klein gedaempft zahl">{{ s.fortschritt }}{% if s.aktuell %} · <span lang="ja" aria-hidden="true">{{ kanji }}</span> {{ wort }}{% endif %}</span>
     </li>
     {% endfor %}
   </ol>

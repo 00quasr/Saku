@@ -52,6 +52,16 @@ def test_fsrs_ohne_termin_ohne_obergrenze(con):
     assert _faellig_nach_drei_mal_gewusst(con)[:10] > "2027-01-10"
 
 
+def test_vergangener_termin_wie_keiner(con):
+    """Sonst wären alle neuen das Tagesziel, und jedes Intervall bliebe für immer bei einem Tag."""
+    db.setze_einstellung(con, "pruefungstermin", "2026-12-31")  # vor den Bewertungen im Januar 2027
+    assert _faellig_nach_drei_mal_gewusst(con)[:10] > "2027-01-10"
+    heute = date(2027, 1, 1)
+    assert karten.scheduler(con, heute).maximum_interval == 36500 and tagesziel.lerntage(con, heute) is None
+    assert tagesziel.tagesziel(con, heute)["neu"] == tagesziel.NEU_MINDESTENS
+    assert tagesziel.tage_bis_pruefung(con, heute) == -1  # die Anzeige „liegt hinter dir“ bleibt
+
+
 def test_tagesziel(con):
     heute = date.today()
     db.setze_einstellung(con, "pruefungstermin", (heute + timedelta(days=17)).isoformat())  # 10 Lerntage
@@ -150,6 +160,17 @@ def test_auswerten_note_und_lernstand(con):
     assert _status(con, ids[-1]) == ("rot", 0)
 
 
+
+def test_simulation_zweimal_ausgewertet_zaehlt_einmal(con):
+    """Zwei Anfragen, die beide noch keine Note sahen (Doppelklick): die zweite ändert nichts mehr."""
+    sim_id = simulation.zusammenstellen(con, ALGORITHMEN, random.Random(2))
+    ids = [z[0] for z in con.execute("SELECT teilaufgabe_id FROM simulation_teilaufgabe WHERE simulation_id = ?", (sim_id,))]
+    simulation.auswerten(con, sim_id, {i: 0 for i in ids})
+    simulation.auswerten(con, sim_id, {i: 99 for i in ids})
+    assert con.execute("SELECT COUNT(*) FROM bewertung WHERE quelle = 'simulation'").fetchone()[0] == len(ids)
+    assert con.execute("SELECT punkte_erreicht FROM simulation WHERE id = ?", (sim_id,)).fetchone()[0] == 0
+    assert all(_status(con, i) == ("rot", 0) for i in ids)
+
 def test_abgelaufene_simulation_endet(con):
     sim_id = simulation.zusammenstellen(con, ALGORITHMEN)
     assert simulation.laufende(con)["id"] == sim_id
@@ -165,10 +186,12 @@ def test_freischaltung_der_stationen(con):
     ids = pfad.teilaufgaben(con, 1)
     maximal = dict(con.execute("SELECT id, punkte FROM teilaufgabe").fetchall())
     knapp = {i: maximal[i] * 0.79 for i in ids}
+    pfad.test_starten(con, 1)
     assert not pfad.test_auswerten(con, 1, knapp)["bestanden"]
     assert pfad.stationen(con)[1]["gesperrt"]
 
     genau = {i: maximal[i] * 0.8 for i in ids} | {999: 50, 9: 50}  # fremde Teilaufgaben zählen nicht
+    pfad.test_starten(con, 1)
     ergebnis = pfad.test_auswerten(con, 1, genau)
     assert ergebnis["bestanden"] and ergebnis["moeglich"] == sum(maximal[i] for i in ids)
     stationen = pfad.stationen(con)
@@ -178,6 +201,7 @@ def test_freischaltung_der_stationen(con):
     assert con.execute("SELECT COUNT(*) FROM bewertung WHERE quelle = 'stationstest'").fetchone()[0] == 2 * len(ids)
 
     # Station 3 hat in der Demo keine Teilaufgaben und hält den Pfad nicht auf
+    pfad.test_starten(con, 2)
     pfad.test_auswerten(con, 2, {i: maximal[i] for i in pfad.teilaufgaben(con, 2)})
     assert [s["aktuell"] for s in pfad.stationen(con)[:4]] == [False, False, False, True]
 

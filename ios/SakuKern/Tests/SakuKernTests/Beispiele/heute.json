@@ -1,0 +1,184 @@
+{
+  "datum": "Mittwoch, 16. Dezember",
+  "gruss": "Hallo",
+  "gruss_japanisch": "こんにちは",
+  "knoepfe": [
+    {
+      "pfad": "/keiko/?modus=fehler",
+      "titel": "Fehlerkorb · 2"
+    }
+  ],
+  "leer": false,
+  "lernserie": {
+    "tage": 2,
+    "text": "2 Tage in Folge",
+    "woche": [
+      {
+        "buchstabe": "D",
+        "text": "10.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "F",
+        "text": "11.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "S",
+        "text": "12.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "S",
+        "text": "13.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "M",
+        "text": "14.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "D",
+        "text": "15.12.: 3 Übungen",
+        "uebungen": 3
+      },
+      {
+        "buchstabe": "M",
+        "text": "16.12.: 4 Übungen",
+        "uebungen": 4
+      }
+    ]
+  },
+  "luecken": [
+    {
+      "anzahl": 1,
+      "beispiel": "Die Multiplizitäten fehlen.",
+      "operator": "Nennen",
+      "pfad": "/keiko/?thema=5",
+      "thema": "Modellierung mit UML"
+    }
+  ],
+  "rechnen": {
+    "gerechnet": 1,
+    "pfad": "/rechnen/gemischt",
+    "text": "Rechnen 1 / 5",
+    "ziel": 5
+  },
+  "reife": {
+    "gelb": 3,
+    "gruen": 0,
+    "mankai": false,
+    "neu": 9,
+    "prozent": 9.4,
+    "rot": 2,
+    "satz": "Anteil der Prüfungspunkte, die bei dir sitzen."
+  },
+  "rueckblick": {
+    "schwaechstes": {
+      "name": "Modellierung mit UML",
+      "pfad": "/keiko/?thema=5",
+      "text": "0 % ✓"
+    },
+    "staerkstes": {
+      "name": "Projektmanagement",
+      "pfad": "/keiko/?thema=2",
+      "text": "100 % ✓"
+    },
+    "zahlen": [
+      {
+        "text": "Bewertungen",
+        "zahl": "6",
+        "zusatz": "↑ Vorwoche 0"
+      },
+      {
+        "text": "sicher geworden",
+        "zahl": "0",
+        "zusatz": null
+      },
+      {
+        "text": "gewusst ✓",
+        "zahl": "50 %",
+        "zusatz": null
+      },
+      {
+        "text": "gerechnet",
+        "zahl": "1",
+        "zusatz": "100 % richtig"
+      }
+    ]
+  },
+  "satz": "8 neue Teilaufgaben und 3 Wiederholungen, etwa 38 Minuten.",
+  "simulation": null,
+  "station": {
+    "anzahl": 7,
+    "pfad": "/michi/1",
+    "position": 1,
+    "steine": [
+      "aktuell",
+      "offen",
+      "fertig",
+      "offen",
+      "offen",
+      "offen",
+      "fertig"
+    ],
+    "text": "0 von 3 Teilaufgaben sicher",
+    "titel": "Projektmanagement"
+  },
+  "termin": {
+    "datum": "14. Februar 2027",
+    "tage": 60,
+    "text": "Tage bis zur AP2",
+    "vorschlaege": []
+  },
+  "themen": [
+    {
+      "gelb": 0.0,
+      "gruen": 0.0,
+      "name": "Modellierung mit UML",
+      "pfad": "/keiko/?thema=5",
+      "punkte": 16.0,
+      "rot": 16.0
+    },
+    {
+      "gelb": 0.0,
+      "gruen": 0.0,
+      "name": "Datenbanken",
+      "pfad": "/keiko/?thema=16",
+      "punkte": 32.0,
+      "rot": 0.0
+    },
+    {
+      "gelb": 0.0,
+      "gruen": 0.0,
+      "name": "Algorithmen",
+      "pfad": "/keiko/?thema=12",
+      "punkte": 24.0,
+      "rot": 0.0
+    },
+    {
+      "gelb": 18.0,
+      "gruen": 0.0,
+      "name": "Projektmanagement",
+      "pfad": "/keiko/?thema=2",
+      "punkte": 18.0,
+      "rot": 0.0
+    }
+  ],
+  "weiter": {
+    "pfad": "/keiko/",
+    "titel": "Los geht’s"
+  },
+  "ziel": {
+    "erledigt": 2,
+    "erreicht": false,
+    "fehlerkorb": 2,
+    "minuten": 38,
+    "neu": 10,
+    "neu_offen": 8,
+    "wdh_offen": 3,
+    "wiederholungen": 3,
+    "ziel": 13
+  }
+}

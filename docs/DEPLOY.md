@@ -29,10 +29,12 @@ Der Saku-Prozess selbst braucht so etwa 250–300 MB (gemessen mit den Demo-Date
 ## Was Saku dafür mitbringt
 
 - **`Dockerfile`** im Repo-Wurzelordner: Python 3.12, Abhängigkeiten ohne pywebview und fastembed, lädt beim Bauen die
-  Oberflächen-Dateien (`python -m saku assets`) und startet `python -m saku server`. `SAKU_DATENORDNER=/data` ist dort
-  schon gesetzt. Eine `railway.toml` gibt es bewusst nicht: `railway.json`/`railway.toml` sind laut Skill veraltet,
+  Oberflächen-Dateien (`python -m saku assets`) und startet `python -m saku server`. `SAKU_DATENORDNER=/data` und
+  `TZ=Europe/Berlin` sind dort schon gesetzt (Tagesplan, Lernserie und Sicherung zählen nach deutscher Zeit, nicht nach
+  UTC). Eine `railway.toml` gibt es bewusst nicht: `railway.json`/`railway.toml` sind laut Skill veraltet,
   neue Services können sie nicht mehr nutzen, und ab 1.12.2026 liest Railway sie gar nicht mehr.
-- **`.dockerignore`**: `.env`, `data/`, PDFs und Datenbanken kommen nie ins Image.
+- **`.dockerignore`**: `.env`, `data/`, PDFs und Datenbanken kommen nie ins Image, auch keine Agenten-Ordner
+  (`.claude/`, `.playwright-mcp/`).
 - **`python -m saku server`**: gunicorn mit einem Prozess (SQLite ist eine Datei) und 16 Threads (Sensei streamt per
   SSE, jeder offene Stream belegt einen Thread), auf `0.0.0.0` und dem Port aus `PORT` (setzt Railway), sonst
   `SAKU_PORT`, sonst 5050. Hinter dem Proxy liest Saku Schema, Host und Absender-IP aus den `X-Forwarded-*`-Kopfzeilen

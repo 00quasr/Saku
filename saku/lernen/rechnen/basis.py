@@ -61,7 +61,7 @@ class Aufgabe:
     frage: str  # Markdown
     felder: list[Feld]
     rechenweg: str  # Markdown, Schritt für Schritt wie in der Prüfung
-    toleranz: float = 0.0  # relativ, 0.005 = 0,5 %
+    toleranz: float = 0.0  # relativ, 0.005 = 0,5 %; bei Euro höchstens 5 Cent
     titel: str = ""  # die Variante, z. B. „Netz teilen“
     art: str = ""
     themen: tuple[str, ...] = ()

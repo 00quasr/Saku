@@ -1,0 +1,17 @@
+{
+  "bestanden": true,
+  "noetig": "nötig: 80 %",
+  "punkte": "16 von 18 Punkten · 89 %",
+  "text": "Station 2 ist jetzt frei.",
+  "titel": "Station geschafft.",
+  "weiter": [
+    {
+      "pfad": "/michi/2",
+      "titel": "Weiter zu Modellierung mit UML"
+    },
+    {
+      "pfad": "/michi/",
+      "titel": "Zum Lernpfad"
+    }
+  ]
+}

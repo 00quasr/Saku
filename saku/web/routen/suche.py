@@ -100,16 +100,31 @@ def seiten_zu(teil: str, q: str, gezeigt: list = ()) -> list[tuple]:
     return [s for s in alle if all(w in " ".join(s[:3]).casefold() for w in woerter) and s[3] not in ziele]
 
 
+def begriffe_zu(con, q: str, anzahl: int = 6) -> list:
+    """Fachbegriffe im Umfang, deren Name die Anfrage enthält, die häufigsten zuerst (Suche der App; im Web findet sie der Graph)."""
+    if not q:
+        return []
+    return con.execute(
+        "SELECT b.id, b.name, COUNT(*) AS n FROM begriff b JOIN teilaufgabe_begriff tb ON tb.begriff_id = b.id "
+        "WHERE b.name LIKE ?1 ESCAPE '\\' AND tb.teilaufgabe_id IN (SELECT teilaufgabe_id FROM v_teilaufgabe) "
+        "GROUP BY b.id ORDER BY n DESC, b.name LIMIT ?2", (_like(q), anzahl)).fetchall()
+
+
+def ergebnis(con, q: str) -> dict:
+    """Alles zur Anfrage wie in der Befehlspalette: Befehle, Seiten, Themen und Teilaufgaben (auch für die App, api/suche.py)."""
+    teil = con.execute("SELECT teil FROM v_umfang").fetchone()[0]
+    if not q:
+        return {"befehle": befehle(q), "seiten": seiten_zu(teil, q), "themen": [], "treffer": []}
+    gezeigt = befehle(q, teil)
+    return {
+        "befehle": gezeigt, "seiten": seiten_zu(teil, q, gezeigt),
+        "themen": con.execute("SELECT id, name, ebene FROM thema WHERE name LIKE ?1 ESCAPE '\\' OR stichworte LIKE ?1 ESCAPE '\\' "
+                              "ORDER BY ebene, position LIMIT 6", (_like(q),)).fetchall(),
+        "treffer": suchen(con, q),
+    }
+
+
 @bp.get("/")
 def index():
     q = request.args.get("q", "").strip()[:100]
-    con = db()
-    teil = con.execute("SELECT teil FROM v_umfang").fetchone()[0]
-    if not q:
-        return render_template("suche/_treffer.html", q=q, befehle=befehle(q), seiten=seiten_zu(teil, q), themen=[], treffer=[])
-    return render_template(
-        "suche/_treffer.html", q=q, befehle=befehle(q, teil), seiten=seiten_zu(teil, q, befehle(q, teil)),
-        themen=con.execute("SELECT id, name, ebene FROM thema WHERE name LIKE ?1 ESCAPE '\\' OR stichworte LIKE ?1 ESCAPE '\\' "
-                           "ORDER BY ebene, position LIMIT 6", (_like(q),)).fetchall(),
-        treffer=suchen(con, q),
-    )
+    return render_template("suche/_treffer.html", q=q, **ergebnis(db(), q))

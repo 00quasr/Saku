@@ -31,11 +31,11 @@
           <span class="klein gedaempft">{{ a.beschreibung }}</span>
           <span class="rechnen-art-stand klein">
             {% if s.anzahl %}{{ m.verlauf(s.letzte) }}
-            <span class="gedaempft zahl">{{ s.letzte|sum }} von {{ s.letzte|length }} zuletzt · {{ s.anzahl }} gerechnet</span>
-            {% else %}<span class="gedaempft">Noch nicht gerechnet</span>{% endif %}
+            <span class="gedaempft zahl">{{ s.satz }}</span>
+            {% else %}<span class="gedaempft">{{ s.satz }}</span>{% endif %}
           </span>
         </a>
-        {% if a.slug in in_pruefungen %}{% with p = in_pruefungen[a.slug], art = a %}{% include "rechnen/_in_pruefungen.html" %}{% endwith %}{% endif %}
+        {% if a.slug in in_pruefungen %}{% with p = in_pruefungen[a.slug] %}{% include "rechnen/_in_pruefungen.html" %}{% endwith %}{% endif %}
       </li>
       {% endfor %}
     </ul>

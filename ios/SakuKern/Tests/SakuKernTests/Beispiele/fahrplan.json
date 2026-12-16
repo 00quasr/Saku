@@ -1,0 +1,308 @@
+{
+  "abdeckung": {
+    "aufbau": 35.416666666666664,
+    "bereiche": [
+      {
+        "aufbau": 100.0,
+        "name": "Planen eines Softwareproduktes",
+        "nie": 0.0,
+        "sicher": 0.0,
+        "text": "0 % sicher · 34 P.",
+        "themen": [
+          {
+            "aufbau": 100.0,
+            "name": "Projektmanagement",
+            "nie": 0.0,
+            "pfad": "/keiko/?thema=2",
+            "sicher": 0.0,
+            "text": "0 % sicher · 18 P."
+          },
+          {
+            "aufbau": 100.0,
+            "name": "Modellierung mit UML",
+            "nie": 0.0,
+            "pfad": "/keiko/?thema=5",
+            "sicher": 0.0,
+            "text": "0 % sicher · 16 P."
+          }
+        ]
+      },
+      {
+        "aufbau": 0.0,
+        "name": "Entwicklung und Umsetzung von Algorithmen",
+        "nie": 100.0,
+        "sicher": 0.0,
+        "text": "0 % sicher · 62 P.",
+        "themen": [
+          {
+            "aufbau": 0.0,
+            "name": "Datenbanken",
+            "nie": 100.0,
+            "pfad": "/keiko/?thema=16",
+            "sicher": 0.0,
+            "text": "0 % sicher · 32 P."
+          },
+          {
+            "aufbau": 0.0,
+            "name": "Algorithmen",
+            "nie": 100.0,
+            "pfad": "/keiko/?thema=12",
+            "sicher": 0.0,
+            "text": "0 % sicher · 24 P."
+          },
+          {
+            "aufbau": 0.0,
+            "name": "Qualitätssicherung",
+            "nie": 100.0,
+            "pfad": "/keiko/?thema=20",
+            "sicher": 0.0,
+            "text": "0 % sicher · 6 P."
+          }
+        ]
+      }
+    ],
+    "nie": 64.58333333333333,
+    "satz": "0 % der Prüfungspunkte sitzen sicher, 35 % sind im Aufbau.",
+    "sicher": 0.0,
+    "text": "0 % sicher · 96 P."
+  },
+  "gewinn": [
+    {
+      "name": "Datenbanken",
+      "pfad": "/keiko/?thema=16",
+      "punkte": "+32 P.",
+      "text": "4 Teilaufgaben · zuletzt Sommer 2024 · 0 % Lernstand"
+    },
+    {
+      "name": "Algorithmen",
+      "pfad": "/keiko/?thema=12",
+      "punkte": "+24 P.",
+      "text": "4 Teilaufgaben · zuletzt Sommer 2024 · 0 % Lernstand"
+    },
+    {
+      "name": "Modellierung mit UML",
+      "pfad": "/keiko/?thema=5",
+      "punkte": "+16 P.",
+      "text": "2 Teilaufgaben · zuletzt Sommer 2023 · 0 % Lernstand"
+    },
+    {
+      "name": "Projektmanagement",
+      "pfad": "/keiko/?thema=2",
+      "punkte": "+9 P.",
+      "text": "3 Teilaufgaben · zuletzt Sommer 2023 · 50 % Lernstand"
+    },
+    {
+      "name": "Qualitätssicherung",
+      "pfad": "/keiko/?thema=20",
+      "punkte": "+6 P.",
+      "text": "1 Teilaufgabe · zuletzt Winter 2023/24 · 0 % Lernstand"
+    }
+  ],
+  "hinweis": null,
+  "kennzahlen": [
+    {
+      "etikett": "Bis zur Prüfung",
+      "text": "Tage",
+      "zahl": "60"
+    },
+    {
+      "etikett": "Lerntage",
+      "text": "nach 7 Tagen Puffer",
+      "zahl": "53"
+    },
+    {
+      "etikett": "Tempo heute",
+      "text": "neue laut Tagesziel",
+      "zahl": "10"
+    }
+  ],
+  "leer": false,
+  "meilensteine": [
+    {
+      "datum": "16.12.2026",
+      "text": "Laut Tagesziel hast du heute jede Teilaufgabe der Station 4 (Algorithmen) einmal gesehen. Als Nächstes: der Mini-Test der Station.",
+      "titel": "Station Algorithmen durch",
+      "uid": "station-4"
+    },
+    {
+      "datum": "16.12.2026",
+      "text": "Laut Tagesziel hast du heute jede Teilaufgabe der Station 5 (Datenbanken) einmal gesehen. Als Nächstes: der Mini-Test der Station.",
+      "titel": "Station Datenbanken durch",
+      "uid": "station-5"
+    },
+    {
+      "datum": "17.12.2026",
+      "text": "Laut Tagesziel hast du heute jede Teilaufgabe der Station 6 (Qualitätssicherung) einmal gesehen. Als Nächstes: der Mini-Test der Station.",
+      "titel": "Station Qualitätssicherung durch",
+      "uid": "station-6"
+    },
+    {
+      "datum": "17.12.2026",
+      "text": "Ab jetzt nur noch Wiederholungen, Fehlerkorb und Simulationen.",
+      "titel": "alle Teilaufgaben einmal gesehen",
+      "uid": "alle-gesehen"
+    },
+    {
+      "datum": "07.02.2027",
+      "text": "Die letzten 7 Tage vor der Prüfung: keine neuen Teilaufgaben mehr, nur Wiederholungen und Simulationen.",
+      "titel": "Puffer beginnt",
+      "uid": "puffer"
+    },
+    {
+      "datum": "14.02.2027",
+      "text": "Abschlussprüfung Teil 2. Viel Erfolg! 頑張って",
+      "titel": "Prüfung AP2",
+      "uid": "pruefung-ap2"
+    }
+  ],
+  "prognose": [
+    {
+      "buchstabe": "M",
+      "heute": true,
+      "neu": 8,
+      "nummer": 16,
+      "pruefung": false,
+      "tag": "2026-12-16",
+      "text": "Heute, 16.12.: 3 Wiederholungen, 8 neue",
+      "wdh": 3
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 1,
+      "nummer": 17,
+      "pruefung": false,
+      "tag": "2026-12-17",
+      "text": "17.12.: 0 Wiederholungen, 1 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "F",
+      "heute": false,
+      "neu": 0,
+      "nummer": 18,
+      "pruefung": false,
+      "tag": "2026-12-18",
+      "text": "18.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 19,
+      "pruefung": false,
+      "tag": "2026-12-19",
+      "text": "19.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 20,
+      "pruefung": false,
+      "tag": "2026-12-20",
+      "text": "20.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 21,
+      "pruefung": false,
+      "tag": "2026-12-21",
+      "text": "21.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 22,
+      "pruefung": false,
+      "tag": "2026-12-22",
+      "text": "22.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 23,
+      "pruefung": false,
+      "tag": "2026-12-23",
+      "text": "23.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 24,
+      "pruefung": false,
+      "tag": "2026-12-24",
+      "text": "24.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "F",
+      "heute": false,
+      "neu": 0,
+      "nummer": 25,
+      "pruefung": false,
+      "tag": "2026-12-25",
+      "text": "25.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 26,
+      "pruefung": false,
+      "tag": "2026-12-26",
+      "text": "26.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 27,
+      "pruefung": false,
+      "tag": "2026-12-27",
+      "text": "27.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 28,
+      "pruefung": false,
+      "tag": "2026-12-28",
+      "text": "28.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 29,
+      "pruefung": false,
+      "tag": "2026-12-29",
+      "text": "29.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    }
+  ],
+  "spanne": 14,
+  "tempo": {
+    "hinweis": null,
+    "klein": "Schnitt der letzten 1 Lerntag · noch 11 neue · letzter Lerntag vor dem Puffer 06.02.",
+    "satz": "Bei 3 neuen am Tag bist du am 19.12.2026 durch – 57 Tage vor der Prüfung. Danach bleibt Zeit für Wiederholungen und Simulationen.",
+    "titel": "3 neue am Tag"
+  },
+  "titel": "Bis zur AP2"
+}

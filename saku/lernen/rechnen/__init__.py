@@ -94,13 +94,17 @@ def _ganzzahl(text: str, basis: int, praefix: str) -> int | None:
 
 
 def stimmt(feld: Feld, eingabe: str, toleranz: float = 0.0) -> bool:
-    """Ist die Eingabe für dieses Feld richtig? Zahlen dürfen auf die angezeigten Stellen gerundet sein."""
+    """Ist die Eingabe für dieses Feld richtig? Zahlen dürfen auf die angezeigten Stellen gerundet sein, Euro höchstens 5 Cent
+    daneben (relativ wären es bei 50.000 € schon 50 €, ein vergessener Versand fiele nicht auf)."""
     eingabe = (eingabe or "").strip()
     if not eingabe:
         return feld.typ != "zahl" and feld.loesung == ""
     if feld.typ == "zahl":
         ist, soll = zahl(eingabe), float(feld.loesung)
-        return ist is not None and abs(ist - soll) <= max(toleranz * abs(soll), 0.5 * 10 ** -feld.stellen) + 1e-9
+        spielraum = toleranz * abs(soll)
+        if feld.einheit.startswith("€"):
+            spielraum = min(spielraum, 0.05)
+        return ist is not None and abs(ist - soll) <= max(spielraum, 0.5 * 10 ** -feld.stellen) + 1e-9
     soll = str(feld.loesung)
     if feld.typ == "ip":
         return _ipv4(eingabe) is not None and _ipv4(eingabe) == _ipv4(soll)

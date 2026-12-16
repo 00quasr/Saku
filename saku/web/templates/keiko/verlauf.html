@@ -4,12 +4,12 @@
 {% block inhalt %}
 {{ m.kopf('keiko', '稽', 'Üben', 'Verlauf', schmal=True) }}
 <div class="seite eng verlauf-seite">
-  {% if rueckblick and not seite %}{% include "heute/_woche.html" %}{% endif %}
-  {% if zahlen[0] %}
+  {% if rueckblick %}{% include "heute/_woche.html" %}{% endif %}
+  {% if nach_ergebnis %}
   <nav class="segment verlauf-filter" aria-label="Nach Ergebnis filtern">
-    {% for wert, text, n in [(None, 'Alle', zahlen[0]), (1, 'Nicht gewusst', zahlen[1]), (2, 'Teilweise', zahlen[2]), (3, 'Gewusst', zahlen[3])] %}
+    {% for wert, text, n in nach_ergebnis %}
     <a href="{{ url_for('keiko.verlauf', ergebnis=wert) }}" data-taste="{{ wert or 0 }}" {{ 'aria-current="true"'|safe if wert == ergebnis }}>
-      {% if wert %}{{ k.ergebnis(wert) }} {% endif %}{{ text }} <span class="zahl gedaempft">{{ n or 0 }}</span></a>
+      {% if wert %}{{ k.ergebnis(wert) }} {% endif %}{{ text }} <span class="zahl gedaempft">{{ n }}</span></a>
     {% endfor %}
   </nav>
   {% endif %}
@@ -19,8 +19,8 @@
   <section class="abschnitt verlauf-tag" aria-labelledby="tag-{{ loop.index }}">
     <header class="verlauf-kopf">
       <h2 class="ueberschrift" id="tag-{{ loop.index }}">{{ t.name }}</h2>
-      <p class="klein gedaempft zahl">{{ s.n }} {{ 'Bewertung' if s.n == 1 else 'Bewertungen' }} · {{ s.teilaufgaben }} {{ 'Teilaufgabe' if s.teilaufgaben == 1 else 'Teilaufgaben' }}
-        · {{ k.ergebnis(3) }} {{ s.gewusst }} · {{ k.ergebnis(2) }} {{ s.teilweise }} · {{ k.ergebnis(1) }} {{ s.falsch }}{% if s.dauer_s %} · etwa {{ (s.dauer_s / 60)|round|int }} min{% endif %}</p>
+      <p class="klein gedaempft zahl">{{ s.umfang }}
+        {% for e, n in s.ergebnisse %}· {{ k.ergebnis(e) }} {{ n }}{{ ' ' if not loop.last }}{% endfor %}{% if s.dauer %} · {{ s.dauer }}{% endif %}</p>
     </header>
     <table class="table verlauf-tabelle">
       <thead class="kopf-vorgelesen"><tr><th>Uhrzeit</th><th>Teilaufgabe</th><th>Ergebnis</th><th class="verlauf-rechts">Punkte</th><th>Quelle</th></tr></thead>
@@ -29,11 +29,11 @@
         <tr>
           <td class="zahl gedaempft">{{ z.uhrzeit }}</td>
           <td>
-            {% if z.im_umfang %}<a href="{{ url_for('keiko.index', teilaufgabe=z.teilaufgabe_id) }}">{{ k.kennung(z) }}</a>{% else %}{{ k.kennung(z) }}{% endif %}
+            {% if z.pfad %}<a href="{{ z.pfad }}">{{ k.kennung(z) }}</a>{% else %}{{ k.kennung(z) }}{% endif %}
             <span class="klein gedaempft verlauf-bereich">{{ z.bereich }}</span>
           </td>
           <td>{{ k.ergebnis(z.ergebnis) }}</td>
-          {% if z.punkte is not none %}<td class="zahl verlauf-rechts" data-titel="Punkte">{{ k.punkte(z.punkte) }}{% if z.maximal %} / {{ k.punkte(z.maximal) }}{% endif %}</td>
+          {% if z.punkte_text %}<td class="zahl verlauf-rechts" data-titel="Punkte">{{ z.punkte_text }}</td>
           {% else %}<td class="zahl verlauf-rechts verlauf-leer"><span class="gedaempft">–</span></td>{% endif %}
           <td class="klein">{{ quellen[z.quelle] }}</td>
         </tr>
@@ -42,7 +42,7 @@
     </table>
   </section>
   {% else %}
-  <p class="leer">{{ 'Noch keine Bewertung. Was du übst, steht hier Tag für Tag.' if not zahlen[0] else 'Keine Bewertung mit diesem Ergebnis.' }}</p>
+  <p class="leer">{{ leer }}</p>
   {% endfor %}
 
   {% if seite or weiter %}

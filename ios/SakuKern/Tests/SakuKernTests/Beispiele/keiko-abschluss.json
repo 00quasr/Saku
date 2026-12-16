@@ -1,0 +1,52 @@
+{
+  "abschluss": {
+    "art": "tagesziel",
+    "lernserie": 1,
+    "lernserie_text": "Tag in Folge gelernt",
+    "sicher_heute": [],
+    "text": "Gute Arbeit.",
+    "titel": "Tagesziel geschafft.",
+    "weiter": [
+      {
+        "pfad": "/keiko/?extra=1",
+        "titel": "Weiter üben"
+      },
+      {
+        "pfad": "/",
+        "titel": "Zu Heute"
+      },
+      {
+        "pfad": "/keiko/?modus=neu",
+        "titel": "Neue Teilaufgaben · 4"
+      },
+      {
+        "pfad": "/keiko/grundwissen",
+        "titel": "Grundwissen"
+      }
+    ]
+  },
+  "erledigt": 10,
+  "gesamt": 10,
+  "karte": null,
+  "rueckmeldung": "Sommer 2024 · Aufgabe 1 a: wieder dran in 10 min",
+  "rundenname": "Weiterlernen",
+  "zustand": {
+    "extra": false,
+    "modus": null,
+    "muster": null,
+    "runde": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      14,
+      6,
+      7,
+      8,
+      12
+    ],
+    "start": null,
+    "themen": []
+  }
+}

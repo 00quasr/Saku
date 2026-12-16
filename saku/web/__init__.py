@@ -17,6 +17,13 @@ from saku.sensei import client as ki
 
 BERUFE = {"1201": "Anwendungsentwicklung", "1202": "Systemintegration"}
 
+# Bilder nur von Saku selbst: ein Bild von außen im Markdown (Sensei, Notizen) verriete beim Laden, wer was liest; data:
+# für Favicon und Zeichnungen. Ohne script-src: Vorlagen haben Inline-Skripte (Einstellungen, Themen-Graph)
+CSP = "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+
+# ohne Anmeldung erreichbar: die Anmeldung selbst (Seite und App), die Server-Auskunft für die App, die Oberflächen-Dateien
+FREI = ("anmeldung.anmelden", "static", "api.kern.anmelden", "api.kern.server")
+
 # (Endpunkt, Kanji, Wort) für die Seitenleiste; Endpunkte heißen intern weiter nach den alten Bereichsnamen
 BEREICHE = [
     ("heute.index", "今", "Heute"),
@@ -156,6 +163,9 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     app.config["SENSEI_BEREIT"] = ki.verfuegbar()
     app.config["FENSTER"] = False  # True im eigenen App-Fenster (python -m saku start)
     app.config["SERVER"] = server
+    # Zeichnungen kommen als data-URL im Formular (bis 5 MB, base64 ein Drittel mehr); Flask nimmt sonst nur 500 kB.
+    # Kein MAX_CONTENT_LENGTH: das Paket (bis 2 GB) liest kern.paket_hochladen selbst in Blöcken aus dem Rumpf
+    app.config["MAX_FORM_MEMORY_SIZE"] = 8 * 1024 * 1024
     # DNS-Rebinding: eine fremde Seite, deren Name auf 127.0.0.1 zeigt, gälte im Browser als gleiche Herkunft und könnte
     # Lernstand lesen und Sensei (API-Kosten) aufrufen – Flask beantwortet jeden anderen Host-Namen mit 400
     app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost", *config.domains()]  # Saku lauscht lokal nur auf IPv4
@@ -168,8 +178,8 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
         # Railway beendet HTTPS am Proxy: Schema, Host und Absender-IP aus dessen X-Forwarded-Kopfzeilen (je ein Proxy)
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from saku.web.routen import anmeldung, bunseki, heute, keiko, kern, michi, niwa, rechnen, sensei, shiken, suche
-    for modul in (anmeldung, kern, heute, michi, keiko, rechnen, shiken, niwa, sensei, bunseki, suche):
+    from saku.web.routen import anmeldung, api, bunseki, heute, keiko, kern, michi, niwa, rechnen, sensei, shiken, suche
+    for modul in (anmeldung, kern, heute, michi, keiko, rechnen, shiken, niwa, sensei, bunseki, suche, api):
         app.register_blueprint(modul.bp)
 
     app.add_template_filter(markdown_zu_html, "markdown")
@@ -214,8 +224,10 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     def angemeldet():
         """Mit Passwort zuerst die Anmeldung, für alles außer ihr und den Oberflächen-Dateien (auch Bilder, Streams,
         Downloads); htmx lädt dann die ganze Seite neu, statt die Anmeldung in ein Stück der Seite zu setzen."""
-        if not app.config["PASSWORT"] or session.get("angemeldet") or request.endpoint in ("anmeldung.anmelden", "static"):
+        if not app.config["PASSWORT"] or session.get("angemeldet") or request.endpoint in FREI:
             return None
+        if request.path.startswith("/api/"):  # die iOS-App (docs/API.md) zeigt dann ihre eigene Anmeldung
+            return {"fehler": "Nicht angemeldet."}, 401
         if request.headers.get("HX-Request"):
             return "", 401, {"HX-Redirect": url_for("anmeldung.anmelden")}
         # nach dem Anmelden zurück zur gewünschten Seite (nur GET; anmeldung.ziel lässt nur eigene Pfade zu)
@@ -225,13 +237,22 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
         # sonst sicherte Saku nur bei jedem Deploy; ist die von heute schon da, kostet das einen Blick ins Verzeichnis
         app.before_request(lambda: taeglich_sichern(app.config["DB_PFAD"]))
 
+    @app.after_request
+    def kopfzeilen(antwort):
+        antwort.headers.update({"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+                                "Referrer-Policy": "same-origin"})
+        # im Netz: Seiten und Bilder mit Prüfungstext bleiben nach dem Abmelden nicht im Cache des Browsers
+        if app.config["PASSWORT"] and request.endpoint != "static":
+            antwort.headers["Cache-Control"] = "no-store"
+        return antwort
+
     @app.errorhandler(OverflowError)
     def zahl_zu_gross(fehler):
         """Ganzzahlen aus Adresse oder Formular (type=int) sind unbegrenzt, SQLite speichert höchstens 2^63: eine Seed,
         Teilaufgabe oder Startzeit darüber ist eine ungültige Eingabe, kein Absturz. Andere Überläufe bleiben Fehler."""
         if "SQLite INTEGER" not in str(fehler):
             raise fehler
-        return "Zahl zu groß", 400
+        return ({"fehler": "Die Zahl ist zu groß."} if request.path.startswith("/api/") else "Zahl zu groß"), 400
 
     @app.teardown_appcontext
     def schliessen(_fehler):

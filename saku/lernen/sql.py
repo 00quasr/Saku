@@ -114,10 +114,12 @@ def _datenbank(ddl: str, daten: str) -> sqlite3.Connection:
 
 
 def _eigene(con: sqlite3.Connection, sql: str) -> tuple[list[str], list[tuple]] | None:
+    if len(sql) > ZEICHEN:  # vor dem Zerlegen, das ist quadratisch
+        raise SqlFehler(f"Zu lang: höchstens {ZEICHEN:_} Zeichen.".replace("_", "."))
     teile = anweisungen(sql)
     if not teile:
         raise SqlFehler("Schreib erst eine SQL-Anweisung.")
-    if len(sql) > ZEICHEN or len(teile) > ANWEISUNGEN:
+    if len(teile) > ANWEISUNGEN:
         raise SqlFehler(f"Zu lang: höchstens {ANWEISUNGEN} Anweisungen.")
     return _ausfuehren(con, sql)
 

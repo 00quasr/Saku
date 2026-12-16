@@ -1,0 +1,90 @@
+{
+  "leer": null,
+  "stand": "Station 4 von 7",
+  "stationen": [
+    {
+      "fortschritt": "3 von 3 sicher",
+      "id": 1,
+      "ort": "Station 1 von 7",
+      "position": 1,
+      "stand": "geschafft",
+      "stand_text": "geschafft",
+      "stufe": "bluete",
+      "stufe_wort": "Blüte",
+      "stufe_zeichen": "花",
+      "titel": "Projektmanagement"
+    },
+    {
+      "fortschritt": "0 von 2 sicher",
+      "id": 2,
+      "ort": "Station 2 von 7",
+      "position": 2,
+      "stand": "geschafft",
+      "stand_text": "geschafft",
+      "stufe": "keim",
+      "stufe_wort": "Keim",
+      "stufe_zeichen": "芽",
+      "titel": "Modellierung mit UML"
+    },
+    {
+      "fortschritt": "0 von 0 sicher",
+      "id": 3,
+      "ort": "Station 3 von 7",
+      "position": 3,
+      "stand": "leer",
+      "stand_text": "ohne Teilaufgaben",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種",
+      "titel": "Anforderungen"
+    },
+    {
+      "fortschritt": "0 von 4 sicher",
+      "id": 4,
+      "ort": "Station 4 von 7",
+      "position": 4,
+      "stand": "aktuell",
+      "stand_text": "du bist hier",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種",
+      "titel": "Algorithmen"
+    },
+    {
+      "fortschritt": "0 von 4 sicher",
+      "id": 5,
+      "ort": "Station 5 von 7",
+      "position": 5,
+      "stand": "gesperrt",
+      "stand_text": "gesperrt",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種",
+      "titel": "Datenbanken"
+    },
+    {
+      "fortschritt": "0 von 1 sicher",
+      "id": 6,
+      "ort": "Station 6 von 7",
+      "position": 6,
+      "stand": "gesperrt",
+      "stand_text": "gesperrt",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種",
+      "titel": "Qualitätssicherung"
+    },
+    {
+      "fortschritt": "0 von 0 sicher",
+      "id": 7,
+      "ort": "Station 7 von 7",
+      "position": 7,
+      "stand": "gesperrt",
+      "stand_text": "gesperrt",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種",
+      "titel": "Arbeitsrecht"
+    }
+  ]
+}

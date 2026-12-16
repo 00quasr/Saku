@@ -107,8 +107,13 @@ saku/
 │   └── web/
 │       ├── __init__.py         Flask-App-Factory, CSRF-Schutz, Anmeldung, Fehler für zu große Zahlen
 │       ├── routen/             ein Blueprint je Bereich, kern.py für Bilder und Einstellungen, anmeldung.py
+│       │   └── api/            JSON-Schnittstelle für die iOS-App, ein Modul je Bereich (docs/API.md)
 │       ├── templates/
 │       └── static/             css/saku.css und css/bereiche/, js/saku.js, vendor/, fonts/
+├── ios/                        native App für iPhone und iPad (SwiftUI), siehe docs/API.md
+│   ├── Saku.xcodeproj
+│   ├── Saku/                   Oberfläche: Sitzung, Wegweiser, Gemeinsam/, Bereiche/
+│   └── SakuKern/               Schnittstelle und Modelle als Swift-Paket, testet ohne Simulator
 └── tests/
 ```
 
@@ -117,11 +122,11 @@ saku/
 Die Pipeline läuft in zwölf Schritten. Jeder Schritt ist wiederholbar: Unveränderte Dateien (gleicher SHA-256-Hash) werden übersprungen, KI-Antworten kommen beim zweiten Lauf aus dem Cache, und Daten werden per Upsert aktualisiert, damit der Lernstand erhalten bleibt.
 
 ```bash
-python -m saku analyse                  # alle Schritte
+python -m saku analyse                  # alle Schritte, KI über das lokale Claude Code (Abo)
 python -m saku analyse --schritt segmente
 python -m saku analyse --ohne-ki        # nur lokale Schritte, kostenlos
-python -m saku analyse --ki claude-code # Erstlauf: KI über das lokale Claude Code statt der API
-python -m saku analyse --schritt sandbox --ki claude-code  # nur die SQL-Sandboxen
+python -m saku analyse --ki api         # KI über die bezahlte Claude-API statt Claude Code
+python -m saku analyse --schritt sandbox # nur die SQL-Sandboxen
 ```
 
 | Schritt | Was passiert | Ergebnis |
@@ -214,6 +219,7 @@ Zuordnungen lassen sich in der App korrigieren. Manuelle Zuordnungen (`quelle = 
 3. Die Reihenfolge ergibt sich topologisch, bei Gleichstand gewinnt das Thema mit dem höheren Punkteanteil: `nx.lexicographical_topological_sort(G, key=…)`.
 4. Kleine Themen werden zu Stationen gebündelt, Ziel sind 8 bis 15 Teilaufgaben je Station.
 5. Für jede Station schreibt Sensei eine kurze Einführung.
+6. Ändert sich die Bündelung, behält eine Station mit gleichen Themen ihre Einführung. Jeder Mini-Test zieht zur neuen Station mit den meisten gemeinsamen Themen (bei Gleichstand zur früheren), kein Ergebnis geht verloren.
 
 ## Datenmodell
 
@@ -414,7 +420,7 @@ Prüfungstermine, Beruf und Prüfungsteil, Puffer, Schwelle des Mini-Tests, Rech
 
 ## Tests
 
-- `pytest` (290 Tests) mit erfundenen Textbeispielen und der Demo-Datenbank aus `tests/demo_daten.py`. Echte Prüfungstexte kommen nie ins Repo.
+- `pytest` mit erfundenen Textbeispielen und der Demo-Datenbank aus `tests/demo_daten.py`. Echte Prüfungstexte kommen nie ins Repo.
 - Getestet werden die Erkennungsmuster der Segmentierung, die Fahrschul-Regeln, Notenschlüssel und Tagesziel, jede Rechenart, SQL-Sandbox und automatische Auswertung, Lernstand-Export und Migrationen.
 - `tests/test_crawler.py` besucht ab `/` jeden internen Link (als Seite, geboostet und als Fragment) in mehreren Zuständen und nach einem POST-Rundgang je Bereich; kein Link darf auf 404 oder 500 führen. `tests/test_eingaben.py` schickt kaputte und riesige Werte an die Formulare.
 

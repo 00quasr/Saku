@@ -152,17 +152,22 @@ def paket_hochladen():
     return f"Paket übernommen. Vom Lernstand hier kamen {behalten} Einträge dazu, die alte Datenbank liegt in backups/."
 
 
-@bp.post("/einstellungen/<schluessel>")
-def speichern(schluessel):
-    con = db()
-    wert = request.form.get(schluessel, "").strip()
+def setze_feld(con, schluessel: str, wert: str) -> bool:
+    """Einstellung prüfen (FELDER) und speichern; False, wenn es den Schlüssel nicht gibt oder der Wert nicht gilt."""
     try:
         gueltig = schluessel in FELDER and FELDER[schluessel](wert)
     except ValueError:
         gueltig = False
-    if not gueltig:
+    if gueltig:
+        setze_einstellung(con, schluessel, wert.replace(",", ".") if schluessel.startswith("note_") else wert)
+    return bool(gueltig)
+
+
+@bp.post("/einstellungen/<schluessel>")
+def speichern(schluessel):
+    con = db()
+    if not setze_feld(con, schluessel, request.form.get(schluessel, "").strip()):
         abort(400)
-    setze_einstellung(con, schluessel, wert.replace(",", ".") if schluessel.startswith("note_") else wert)
     if schluessel in ("beruf", "teil") or schluessel.startswith("note_"):  # ändert, was die Seite zeigt
         return "", 200, {"HX-Refresh": "true"}
     # der Termin zeigt gleich, was er bedeutet; alles andere meldet nur „Gespeichert“

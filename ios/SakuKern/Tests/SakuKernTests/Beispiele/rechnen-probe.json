@@ -1,0 +1,235 @@
+{
+  "aufgaben": [
+    {
+      "aufgabe": {
+        "art": "select",
+        "art_titel": "SQL: Abfragen",
+        "ausfuehren": true,
+        "beispieldaten_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n\n\n\n<p class=\"klein gedaempft\">Beispieldaten</p>\n\n<figure class=\"sql-tabelle\" aria-live=\"off\">\n  <figcaption class=\"etikett\">besucher</figcaption>\n  <div class=\"tabelle-rahmen\">\n    <table class=\"table\">\n      <thead><tr><th scope=\"col\">besucher_nr</th><th scope=\"col\">name</th><th scope=\"col\">ort</th><th scope=\"col\">telefon</th></tr></thead>\n      <tbody>\n        <tr><td>1</td><td>Meier</td><td>Talheim</td><td>0170 0000201</td></tr>\n        <tr><td>2</td><td>Schulz</td><td>Seeburg</td><td>0170 0000202</td></tr>\n        <tr><td>3</td><td>Fischer</td><td>Talheim</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>4</td><td>Schäfer</td><td>Bergdorf</td><td>0170 0000204</td></tr>\n        <tr><td>5</td><td>Klein</td><td>Seeburg</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>6</td><td>Schröder</td><td>Talheim</td><td>0170 0000206</td></tr>\n        <tr><td>7</td><td>Roth</td><td>Lindenau</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>8</td><td>Simon</td><td>Seeburg</td><td>0170 0000208</td></tr>\n        \n      </tbody>\n    </table>\n  </div>\n  \n</figure>\n\n<figure class=\"sql-tabelle\" aria-live=\"off\">\n  <figcaption class=\"etikett\">reservierung</figcaption>\n  <div class=\"tabelle-rahmen\">\n    <table class=\"table\">\n      <thead><tr><th scope=\"col\">reservierung_nr</th><th scope=\"col\">besucher_nr</th><th scope=\"col\">vorstellung_nr</th><th scope=\"col\">datum</th><th scope=\"col\">plaetze</th><th scope=\"col\">abgeholt_am</th></tr></thead>\n      <tbody>\n        <tr><td>1</td><td>1</td><td>3</td><td>2027-09-01</td><td>2</td><td>2027-09-10</td></tr>\n        <tr><td>2</td><td>2</td><td>1</td><td>2027-09-01</td><td>4</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>3</td><td>3</td><td>2</td><td>2027-09-03</td><td>2</td><td>2027-09-12</td></tr>\n        <tr><td>4</td><td>1</td><td>4</td><td>2027-09-06</td><td>3</td><td>2027-09-20</td></tr>\n        <tr><td>5</td><td>4</td><td>7</td><td>2027-09-06</td><td>2</td><td>2027-09-25</td></tr>\n        <tr><td>6</td><td>2</td><td>6</td><td>2027-09-09</td><td>1</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>7</td><td>5</td><td>3</td><td>2027-09-13</td><td>2</td><td>2027-09-27</td></tr>\n        <tr><td>8</td><td>1</td><td>5</td><td>2027-09-15</td><td>2</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>9</td><td>6</td><td>2</td><td>2027-09-15</td><td>6</td><td class=\"sql-null\">NULL</td></tr>\n        <tr><td>10</td><td>3</td><td>1</td><td>2027-09-20</td><td>1</td><td>2027-09-28</td></tr>\n        <tr><td>11</td><td>2</td><td>7</td><td>2027-09-24</td><td>2</td><td class=\"sql-null\">NULL</td></tr>\n        \n      </tbody>\n    </table>\n  </div>\n  \n</figure>\n\n<figure class=\"sql-tabelle\" aria-live=\"off\">\n  <figcaption class=\"etikett\">vorstellung</figcaption>\n  <div class=\"tabelle-rahmen\">\n    <table class=\"table\">\n      <thead><tr><th scope=\"col\">vorstellung_nr</th><th scope=\"col\">titel</th><th scope=\"col\">genre</th><th scope=\"col\">preis</th></tr></thead>\n      <tbody>\n        <tr><td>1</td><td>Kalter Kaffee</td><td>Komödie</td><td>24.0</td></tr>\n        <tr><td>2</td><td>Die Nacht am Fluss</td><td>Drama</td><td>32.0</td></tr>\n        <tr><td>3</td><td>Funkenflug</td><td>Musical</td><td>45.0</td></tr>\n        <tr><td>4</td><td>Kleiner Drache Fips</td><td>Kinderstück</td><td>12.0</td></tr>\n        <tr><td>5</td><td>Pfeffer und Salz</td><td>Komödie</td><td>24.0</td></tr>\n        <tr><td>6</td><td>Die Nacht der Diebe</td><td>Drama</td><td>28.0</td></tr>\n        <tr><td>7</td><td>Sternenstaub</td><td>Musical</td><td>39.0</td></tr>\n        <tr><td>8</td><td>Die Hafenbande</td><td>Kinderstück</td><td>12.0</td></tr>\n        <tr><td>9</td><td>Das Erbe der Tante Ilse</td><td>Komödie</td><td>18.0</td></tr>\n        \n      </tbody>\n    </table>\n  </div>\n  \n</figure>\n\n\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "felder": [
+          {
+            "einheit": "",
+            "label": "SQL-Anweisung",
+            "name": "sql",
+            "optionen": [],
+            "platzhalter": "SELECT …",
+            "typ": "sql"
+          }
+        ],
+        "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG entwickelt für den Kartenvorverkauf eines Theaters eine Datenbank mit diesen Tabellen (Primärschlüssel <strong>fett</strong>, Fremdschlüssel mit →):</p>\n<ul>\n<li><code>besucher</code> (<strong>besucher_nr</strong>, name, ort, telefon)</li>\n<li><code>vorstellung</code> (<strong>vorstellung_nr</strong>, titel, genre, preis)</li>\n<li><code>reservierung</code> (<strong>reservierung_nr</strong>, besucher_nr → besucher, vorstellung_nr → vorstellung, datum, plaetze, abgeholt_am)</li>\n</ul>\n<p>Datumswerte stehen als Text im Format JJJJ-MM-TT, z. B. '2027-05-03'. „Tabellen ansehen“ zeigt die Beispieldaten.</p>\n<p>Erstellen Sie eine SQL-Anweisung, die Nummer und Reservierungsdatum aller Reservierungen ausgibt, deren Karten noch nicht abgeholt sind.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "gruppe": "Datenbanken",
+        "merkblatt_html": null,
+        "seed": 5,
+        "start": 1797420730,
+        "tabelle": null,
+        "titel": "Fehlende Werte"
+      },
+      "eingaben": [
+        {
+          "name": "sql",
+          "wert": ""
+        }
+      ],
+      "herkunft": "Datenbanken › Fehlende Werte",
+      "punkte_text": "30 Punkte",
+      "titel": "1. Aufgabe (30 Punkte)",
+      "zeit": "≈ 27 min"
+    },
+    {
+      "aufgabe": {
+        "art": "algorithmus",
+        "art_titel": "Algorithmus schreiben",
+        "ausfuehren": true,
+        "beispieldaten_html": null,
+        "felder": [
+          {
+            "einheit": "",
+            "label": "Dein Pseudocode",
+            "name": "code",
+            "optionen": [],
+            "platzhalter": "// dein Pseudocode",
+            "typ": "code"
+          }
+        ],
+        "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Beispiel KG bildet aus Kundennummern eine Prüfziffer und braucht dafür die Quersumme. Schreiben Sie einen Algorithmus in Pseudocode, der die Quersumme von n (die Summe seiner Ziffern) berechnet und ausgibt.</p>\n<ul>\n<li><code>n</code>: ganze Zahl ab 0</li>\n<li>Ergebnis: die Quersumme mit <code>AUSGABE</code></li>\n</ul>\n<p><strong>Beispiel:</strong> Für <code>n ← 268853</code> gibt das Programm <code>32</code> aus.</p>\n<p>Die Eingaben sind schon belegt: weisen Sie ihnen keine festen Werte zu, Saku prüft mit weiteren Testfällen. Schreibweise wie im Schreibtischtest: <code>←</code> Zuweisung, <code>=</code> Vergleich, <code>DIV</code>, <code>MOD</code>, <code>UND</code>, <code>ODER</code>, <code>NICHT</code>, <code>WENN … DANN … SONST … ENDE WENN</code>, <code>SOLANGE … ENDE SOLANGE</code>, <code>WIEDERHOLE … BIS …</code>, <code>FÜR i ← a BIS b … ENDE FÜR</code>, <code>AUSGABE</code>, Arrays ab Index 0 mit <code>länge(…)</code>. Alles Weitere steht im Merkblatt unter dem Editor.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "gruppe": "Programmieren",
+        "merkblatt_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa formel-text\"><p><strong>Pseudocode, wie Saku ihn liest</strong></p>\n<ul>\n<li>Zuweisung <code>summe ← 0</code>, auch <code>&lt;-</code> oder <code>:=</code>; <code>=</code> vergleicht nur</li>\n<li>Vergleiche <code>=</code>, <code>≠</code> (<code>&lt;&gt;</code>, <code>!=</code>), <code>&lt;</code>, <code>≤</code> (<code>&lt;=</code>), <code>&gt;</code>, <code>≥</code> (<code>&gt;=</code>); verknüpft mit <code>UND</code>, <code>ODER</code>, <code>NICHT</code>; Wahrheitswerte <code>WAHR</code>, <code>FALSCH</code></li>\n<li>Rechnen mit <code>+</code>, <code>-</code>, <code>*</code>; <code>a DIV b</code> ganzzahlige Division (17 DIV 5 = 3), <code>a MOD b</code> Rest (17 MOD 5 = 2), kein <code>/</code>; negative Zahlen runden ab (−7 DIV 2 = −4, −7 MOD 2 = 1)</li>\n<li>Arrays: <code>zahlen ← [3, 1, 2]</code>, Zugriff <code>zahlen[i]</code> ab Index 0, <code>länge(zahlen)</code>, der letzte Index ist <code>länge(zahlen) - 1</code></li>\n<li><code>WENN Bedingung DANN</code> … <code>SONST</code> … <code>ENDE WENN</code>; auch <code>SONST WENN … DANN</code> mit einem gemeinsamen <code>ENDE WENN</code></li>\n<li><code>SOLANGE Bedingung</code> … <code>ENDE SOLANGE</code>: prüft vor jedem Durchlauf (kopfgesteuert)</li>\n<li><code>WIEDERHOLE</code> … <code>BIS Bedingung</code>: prüft nach jedem Durchlauf und hört auf, sobald die Bedingung gilt (fußgesteuert, läuft mindestens einmal)</li>\n<li><code>FÜR i ← 1 BIS n</code> … <code>ENDE FÜR</code>: zählt einschließlich n; liegt <code>BIS</code> unter dem Start, läuft sie gar nicht</li>\n<li><code>AUSGABE a, b</code> gibt Werte aus; Kommentare mit <code>//</code></li>\n<li>Auch verstanden: Schlüsselwörter klein, <code>FUER</code>, <code>ENDEWENN</code>, <code>ENDE_WENN</code>, nur <code>ENDE</code>, <code>==</code>, <code>FÜR i VON 1 BIS n</code>, <code>TUE</code> am Ende von SOLANGE und FÜR, <code>DANN</code> in eigener Zeile, <code>AUSGABE(a, b)</code>, <code>;</code> am Zeilenende</li>\n<li>Grenzen: 20.000 Schritte (sonst Endlosschleife?), Zahlen bis <span class=\"formel\">10^{12}</span>, 200 Wörter je Zeile (ein Array also bis etwa 100 Werte), 5.000 Zeichen</li>\n</ul>\n<p><strong>Struktogramm (Nassi-Shneiderman)</strong></p>\n<ul>\n<li>Anweisung: ein Rechteck; von oben nach unten gelesen</li>\n<li>Verzweigung: Bedingung im Kopf über einem Dreieck, links der Ja-Zweig, rechts der Nein-Zweig; ein leerer Zweig bleibt leer</li>\n<li>Kopfgesteuerte Schleife (SOLANGE) und Zählschleife (FÜR): oben der Kopf, darunter der Rumpf, eingerückt; links läuft der Rand der Schleife mit</li>\n<li>Fußgesteuerte Schleife (WIEDERHOLE … BIS): oben der eingerückte Rumpf, darunter die Abbruchbedingung, der Rand links verbindet beide</li>\n<li>Schleifen und Verzweigungen dürfen ineinander stehen, jeder Block ist wieder ein Struktogramm</li>\n</ul>\n<p><em>Beispiel:</em> größter Wert: <code>max ← zahlen[0]</code>, dann <code>FÜR i ← 1 BIS länge(zahlen) - 1</code> mit <code>WENN zahlen[i] &gt; max DANN max ← zahlen[i]</code>; im Struktogramm eine Zählschleife mit einer Verzweigung, deren Nein-Zweig leer bleibt</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "seed": 5,
+        "start": 1797420730,
+        "tabelle": null,
+        "titel": "Quersumme"
+      },
+      "eingaben": [
+        {
+          "name": "code",
+          "wert": ""
+        }
+      ],
+      "herkunft": "Programmieren › Quersumme",
+      "punkte_text": "40 Punkte",
+      "titel": "2. Aufgabe (40 Punkte)",
+      "zeit": "≈ 36 min"
+    },
+    {
+      "aufgabe": {
+        "art": "subnetz",
+        "art_titel": "Subnetting",
+        "ausfuehren": false,
+        "beispieldaten_html": null,
+        "felder": [
+          {
+            "einheit": "Bit",
+            "label": "Neues Präfix",
+            "name": "praefix",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "",
+            "label": "Hosts je Subnetz",
+            "name": "hosts",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "",
+            "label": "Netz-ID des 2. Subnetzes",
+            "name": "netz",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "ip"
+          },
+          {
+            "einheit": "",
+            "label": "Broadcast des 2. Subnetzes",
+            "name": "broadcast",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "ip"
+          }
+        ],
+        "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG verwendet das Netz <code>192.168.0.0/18</code>. Es soll in <strong>16 gleich große Subnetze</strong> aufgeteilt werden, eines je Abteilung.</p>\n<p>Ermitteln Sie das neue Präfix, die Anzahl der nutzbaren Hosts je Subnetz sowie Netz-ID und Broadcast-Adresse des <strong>2. Subnetzes</strong>.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "gruppe": "Netzwerk",
+        "merkblatt_html": null,
+        "seed": 7,
+        "start": 1797420730,
+        "tabelle": null,
+        "titel": "Netz teilen"
+      },
+      "eingaben": [
+        {
+          "name": "praefix",
+          "wert": ""
+        },
+        {
+          "name": "hosts",
+          "wert": ""
+        },
+        {
+          "name": "netz",
+          "wert": ""
+        },
+        {
+          "name": "broadcast",
+          "wert": ""
+        }
+      ],
+      "herkunft": "Netzwerk › Netz teilen",
+      "punkte_text": "20 Punkte",
+      "titel": "3. Aufgabe (20 Punkte)",
+      "zeit": "≈ 18 min"
+    },
+    {
+      "aufgabe": {
+        "art": "risiko",
+        "art_titel": "Risikobewertung",
+        "ausfuehren": false,
+        "beispieldaten_html": null,
+        "felder": [
+          {
+            "einheit": "€/Jahr",
+            "label": "Risiko A",
+            "name": "A",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "€/Jahr",
+            "label": "Risiko B",
+            "name": "B",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "€/Jahr",
+            "label": "Risiko C",
+            "name": "C",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "€/Jahr",
+            "label": "Risiko D",
+            "name": "D",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "zahl"
+          },
+          {
+            "einheit": "",
+            "label": "Rangfolge",
+            "name": "rang",
+            "optionen": [],
+            "platzhalter": null,
+            "typ": "pfad"
+          }
+        ],
+        "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Demo GmbH bewertet Risiken für ihre IT:</p>\n<table>\n<thead>\n<tr>\n<th>Risiko</th>\n<th>Bedrohung</th>\n<th>Eintritt</th>\n<th>Schaden je Fall</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>A</td>\n<td>Ausfall des Mailservers</td>\n<td>viermal im Jahr</td>\n<td>8.000,00 €</td>\n</tr>\n<tr>\n<td>B</td>\n<td>Fehler beim Software-Update</td>\n<td>einmal in 4 Jahren</td>\n<td>60.000,00 €</td>\n</tr>\n<tr>\n<td>C</td>\n<td>DDoS-Angriff auf den Webshop</td>\n<td>einmal in 10 Jahren</td>\n<td>12.000,00 €</td>\n</tr>\n<tr>\n<td>D</td>\n<td>Stromausfall im Serverraum</td>\n<td>einmal in 20 Jahren</td>\n<td>1.500,00 €</td>\n</tr>\n</tbody>\n</table>\n<p>Berechnen Sie für jedes Risiko den erwarteten Schaden pro Jahr und geben Sie die Rangfolge an, das höchste Risiko zuerst (Buchstaben, z. B. „A, B, C, D“).</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+        "gruppe": "IT-Sicherheit",
+        "merkblatt_html": null,
+        "seed": 1,
+        "start": 1797420730,
+        "tabelle": null,
+        "titel": "Risiko pro Jahr"
+      },
+      "eingaben": [
+        {
+          "name": "A",
+          "wert": ""
+        },
+        {
+          "name": "B",
+          "wert": ""
+        },
+        {
+          "name": "C",
+          "wert": ""
+        },
+        {
+          "name": "D",
+          "wert": ""
+        },
+        {
+          "name": "rang",
+          "wert": ""
+        }
+      ],
+      "herkunft": "IT-Sicherheit › Risiko pro Jahr",
+      "punkte_text": "10 Punkte",
+      "titel": "4. Aufgabe (10 Punkte)",
+      "zeit": "≈ 9 min"
+    }
+  ],
+  "daten": "4 Aufgaben · 90 Minuten Prüfungszeit · 100 Punkte",
+  "ergebnis": null,
+  "id": 1,
+  "minuten": 90,
+  "rest": 5399,
+  "umfang": "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes",
+  "zeitplan": "Lies jede Aufgabe ganz, bevor du anfängst. Plane etwa 0,9 Minuten je Punkt."
+}

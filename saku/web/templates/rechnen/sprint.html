@@ -25,18 +25,17 @@
     <div class="zeile zwischen">
       <div class="stapel">
         <p class="etikett">Ergebnis</p>
-        <p class="sprint-punkte"><span class="zahl">{{ ('%g' % erreicht)|replace('.', ',') }}</span> von {{ moeglich }} Punkten</p>
-        <p class="ueberschrift">Note {{ note }} · {{ note_text }}</p>
-        <p class="klein gedaempft">{% if moeglich != 100 %}{{ hundert }} von 100 umgerechnet, {% endif %}IHK-Notenschlüssel, bestanden ab 50 Punkten
-          · {{ dauer // 60 }}:{{ '%02d' % (dauer % 60) }} min
-          gebraucht{% if dauer > minuten * 60 %} (Zeit überschritten){% endif %}</p>
+        {# die Sätze des Ergebnisses: routen/rechnen.sprint_auswerten, dieselben wie in der App #}
+        <p class="sprint-punkte">{{ punkte_satz }}</p>
+        <p class="ueberschrift">{{ note_satz }}</p>
+        <p class="klein gedaempft">{{ hinweis }}</p>
       </div>
       {{ m.hanko(bestanden) }}
     </div>
     <ol class="sprint-liste klein">
       {% for art, seed, a in aufgaben %}
       <li><a href="#aufgabe-{{ loop.index }}">{{ loop.index }}. {{ art.titel }}</a>
-        <span class="zahl">{{ ('%g' % punkte_je[loop.index0])|replace('.', ',') }} / {{ punkte }}</span></li>
+        <span class="zahl">{{ punkte_je[loop.index0]|komma }} / {{ punkte }}</span></li>
       {% endfor %}
     </ol>
     <nav class="zeile" aria-label="Weiter">
@@ -61,13 +60,13 @@
     <section class="sprint-aufgabe" id="aufgabe-{{ i }}" aria-labelledby="aufgabe-{{ i }}-titel">
       <header class="zeile zwischen">
         <p class="etikett" id="aufgabe-{{ i }}-titel">Aufgabe {{ i }} von {{ aufgaben|length }} · {{ art.gruppe }} › {{ art.titel }}</p>
-        <span class="klein zahl">{% if fertig %}{{ ('%g' % punkte_je[i - 1])|replace('.', ',') }} von {{ punkte }} Punkten{% else %}{{ punkte }} Punkte{% endif %}</span>
+        <span class="klein zahl">{% if fertig %}{{ punkte_je_satz[i - 1] }}{% else %}{{ punkte }} Punkte{% endif %}</span>
       </header>
       <div class="prosa aufgabe-inhalt rechnen-frage">{{ a.frage|markdown }}</div>
       {{ a.struktogramm }}
       {{ r.felder(a, eingaben[i - 1], werte[i - 1] if fertig else none, praefix='a' ~ i ~ '-', fokus=loop.first) }}
       {% if fertig %}
-      <details class="kontext" {{ 'open' if punkte_je[i - 1] < punkte }}>
+      <details class="kontext" {{ 'open' if weg_offen[i - 1] }}>
         <summary>Rechenweg</summary>
         <div class="prosa aufgabe-inhalt rechnen-weg">{{ a.rechenweg|markdown(formeln=True) }}</div>
       </details>

@@ -54,9 +54,12 @@ def test_mit_passwort_leitet_jede_seite_zur_anmeldung(daten, con, monkeypatch):
     routen = [r.rule for r in app.url_map.iter_rules() if "GET" in r.methods and not r.arguments]
     routen += ["/bild/aufgaben/x.png", "/sensei/stream/abc", "/keiko/1", "/einstellungen/saku.db", "/einstellungen/lernstand.json"]
     for url in routen:
-        if url in ("/anmelden",) or url.startswith("/static"):
+        if url in ("/anmelden", "/api/server") or url.startswith("/static"):  # die App fragt erst, ob sie ein Passwort braucht
             continue
         antwort = client.get(url)
+        if url.startswith("/api/"):  # die App bekommt JSON statt der Weiterleitung
+            assert antwort.status_code == 401 and antwort.get_json() == {"fehler": "Nicht angemeldet."}, url
+            continue
         assert antwort.status_code == 302 and antwort.headers["Location"].startswith("/anmelden?weiter=/"), url
     htmx = client.get("/keiko/", headers={"HX-Request": "true"})
     assert htmx.status_code == 401 and htmx.headers["HX-Redirect"] == "/anmelden"

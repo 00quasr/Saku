@@ -90,15 +90,15 @@ def stream(con: sqlite3.Connection, zweck: str, system: str, nachrichten: list[d
     endpunkt, parameter = client._anfrage(modell, system, max_tokens, aufwand)
     nachrichten = list(nachrichten)
     for _ in range(RUNDEN):
+        antwort = None
         try:
             with endpunkt.stream(messages=nachrichten, tools=[ZAHLENSYSTEM], **parameter) as antwort:
                 yield from antwort.text_stream
                 final = antwort.get_final_message()
         except anthropic.APIError as fehler:
             raise client.KiFehler(f"Claude-API: {fehler}") from fehler
-        u = final.usage
-        ein = u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0)
-        client._protokoll(con, zweck, modell, ein, u.output_tokens, False)
+        finally:
+            client.verbrauch(con, zweck, modell, antwort)
         if final.stop_reason != "tool_use":
             return
         # Die ganze Antwort zurückgeben (samt Denk-Blöcken), dann alle Ergebnisse in einer Nachricht
