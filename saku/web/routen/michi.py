@@ -112,8 +112,8 @@ def station(station_id):
 
 
 def _rechentraining(con, themen: list[int]) -> list[dict]:
-    """Rechenarten zu den Themen der Station und ihren Unterthemen (höchstens drei), mit den letzten fünf Versuchen.
-    Nur zum Anzeigen: Freischalten und Mini-Test hängen nicht davon ab."""
+    """Rechenarten zu den Themen der Station und ihren Unterthemen (höchstens drei), mit dem Stand der letzten fünf Versuche
+    in Worten. Nur zum Anzeigen: Freischalten und Mini-Test hängen nicht davon ab."""
     if not themen:
         return []
     namen = [z[0] for z in con.execute(

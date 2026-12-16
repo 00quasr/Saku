@@ -263,3 +263,18 @@ def test_letzte_station_schliesst_den_pfad(client, con):
     assert ergebnis["text"] == "Das war die letzte Station. Der ganze Pfad ist geschafft."
     assert ergebnis["weiter"] == [{"titel": "Zum Lernpfad", "pfad": "/michi/"}]
     assert client.get("/api/michi").get_json()["stand"] == "Alle 6 Stationen geschafft"
+
+
+def test_kaputte_eingaben_ohne_absturz(client):
+    """Was auch immer die App schickt: geprüft oder abgelehnt, nie Fehler 500."""
+    for rumpf in ([], {"eingabe": 5}, {"eingabe": {"wahl": "B", "position": [1], "text": ["x"]}}):
+        assert client.post("/api/michi/1/test/1/pruefen", json=rumpf).status_code == 200
+    client.get("/api/michi/1/test")
+    for rumpf in ({"antworten": [{"id": 10 ** 30}]}, {"antworten": [{"id": 1, "punkte": [1]}]}, {"antworten": [{"id": 1, "punkte": True}]},
+                  {"antworten": [{"id": 1, "punkte": 1e400}]}, {"antworten": [{"id": 1, "eingabe": "x", "punkte": "nan"}]}):
+        antwort = client.post("/api/michi/1/test", json=rumpf)
+        assert antwort.status_code == 400 and "fehler" in antwort.get_json(), rumpf
+    assert client.get("/api/michi/1").get_json()["mini_test"]["laeuft"] is True  # nichts davon hat den Test verbraucht
+    # ohne Antworten ausgewertet wie ein leeres Formular im Web: nichts erreicht
+    assert client.post("/api/michi/1/test", json={"antworten": 5}).get_json()["punkte"] == "0 von 0 Punkten · 0 %"
+    assert client.post("/api/michi/1/test", json=[]).get_json()["titel"] == "Noch nicht."
