@@ -5,6 +5,8 @@ struct RechenaufgabeAnsicht: View {
     /// Ohne Art: „Gemischt üben“, der Server wählt.
     let art: String?
     var seed: Int?
+    /// Die erste Aufgabe steht fest, die nächsten wählt der Server wie bei „Gemischt üben“ (`/rechnen/subnetz?seed=5&gemischt=1`).
+    var gemischt = false
     @Environment(Sitzung.self) private var sitzung
     /// Bleibt, auch wenn man zum Neuladen zieht: sonst wäre die angefangene Aufgabe weg.
     @State private var erste: Rechnen.Aufgabe?
@@ -13,7 +15,7 @@ struct RechenaufgabeAnsicht: View {
         Laden {
             try await holen()
         } inhalt: { aufgabe in
-            Rechenkarte(aufgabe: aufgabe, gemischt: art == nil)
+            Rechenkarte(aufgabe: aufgabe, gemischt: gemischt || art == nil)
         }
         .background(Color.washi)
         .navigationTitle("Rechnen")
@@ -43,8 +45,6 @@ private struct Rechenkarte: View {
     /// Satz des Servers, wenn er nicht bewertet (nichts eingetragen, SQL läuft nicht), oder ein Fehler der Verbindung.
     @State private var meldung: String?
     @State private var laeuft = false
-    /// Was „Ausführen“ ergeben hat, als Dokument.
-    @State private var lauf: String?
     @FocusState private var fokus: String?
 
     var body: some View {
@@ -81,12 +81,11 @@ private struct Rechenkarte: View {
 
     private var aktionen: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if aufgabe.ausfuehren {
-                Button { ausfuehren() } label: { Label("Ausführen", systemImage: "play").frame(maxWidth: .infinity) }
-                    .buttonStyle(SakuKnopf())
-                if let lauf { InhaltAnsicht(html: lauf) }
+            if aufgabe.ausfuehren, let feld = aufgabe.felder.first {
+                RechenAusfuehren(aufgabe: aufgabe, eingabe: eingaben[feld.name] ?? "")
+                    .id("\(aufgabe.art)-\(aufgabe.seed)")  // die nächste Aufgabe beginnt ohne das Ergebnis der vorigen
             }
-            fehlerzeile
+            RechenFehlerzeile(meldung: meldung)
             Button { pruefen() } label: { Text("Prüfen").frame(maxWidth: .infinity) }
                 .buttonStyle(SakuKnopf(gefuellt: true))
             Button { pruefen(aufgeben: true) } label: { Text("Rechenweg zeigen").frame(maxWidth: .infinity) }
@@ -97,12 +96,6 @@ private struct Rechenkarte: View {
         }
         .controlSize(.large)
         .disabled(laeuft)
-    }
-
-    @ViewBuilder private var fehlerzeile: some View {
-        if let meldung {
-            Label(meldung, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(Color.beni)
-        }
     }
 
     private func auswertung(_ ergebnis: Rechnen.Ergebnis) -> some View {
@@ -137,11 +130,8 @@ private struct Rechenkarte: View {
             if let html = ergebnis.formelnHtml {
                 RechnenAufklapper(titel: "Formeln: \(aufgabe.artTitel)", html: html)
             }
-            fehlerzeile
-            Button { naechste() } label: { Text("Nächste Aufgabe").frame(maxWidth: .infinity) }
-                .buttonStyle(SakuKnopf(gefuellt: true))
-                .controlSize(.large)
-                .disabled(laeuft)
+            RechenFehlerzeile(meldung: meldung)
+            RechenKnopf(titel: "Nächste Aufgabe", laeuft: laeuft, aktion: naechste)
         }
     }
 
@@ -163,30 +153,13 @@ private struct Rechenkarte: View {
         }
     }
 
-    /// SQL oder Pseudocode ausprobieren; zählt nicht als Versuch.
-    private func ausfuehren() {
-        guard let feld = aufgabe.felder.first else { return }
-        rechnenTastaturSchliessen()
-        laeuft = true
-        Task {
-            defer { laeuft = false }
-            do {
-                let antwort: Rechnen.Laufergebnis = try await sitzung.sende("rechnen/\(aufgabe.art)/ausfuehren", Rechnen.Lauf(seed: aufgabe.seed, eingabe: eingaben[feld.name] ?? ""))
-                meldung = nil
-                lauf = antwort.ergebnisHtml
-            } catch {
-                if !abgebrochen(error) { meldung = fehlertext(error) }
-            }
-        }
-    }
-
     private func naechste() {
         laeuft = true
         Task {
             defer { laeuft = false }
             do {
                 let neu: Rechnen.Aufgabe = try await sitzung.hole(gemischt ? "rechnen/gemischt" : "rechnen/\(aufgabe.art)")
-                (eingaben, ergebnis, meldung, lauf) = ([:], nil, nil, nil)
+                (eingaben, ergebnis, meldung) = ([:], nil, nil)
                 aufgabe = neu
             } catch {
                 if !abgebrochen(error) { meldung = fehlertext(error) }

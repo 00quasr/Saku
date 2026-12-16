@@ -1,5 +1,6 @@
-"""Rechnen 算 für die App (docs/API.md): dieselben Funktionen wie saku/web/routen/rechnen.py. Aufgaben entstehen aus dem
-Seed, geprüft und gespeichert wird hier; die App zeigt die Felder nativ, Frage, Rechenweg und Formeln als Dokument."""
+"""Rechnen 算 für die App (docs/API.md): dieselben Funktionen wie saku/web/routen/rechnen.py, dort stehen auch die Sätze.
+Aufgaben entstehen aus dem Seed, geprüft und gespeichert wird hier; die App zeigt die Felder nativ, Frage, Rechenweg und
+Formeln als Dokument."""
 
 import random
 import time
@@ -7,7 +8,7 @@ import time
 from flask import Blueprint, abort, request, url_for
 from markupsafe import Markup
 
-from saku.lernen import rechnen
+from saku.lernen import probepruefung, rechnen
 from saku.web import db, ganzzahl, markdown_zu_html
 from saku.web.routen import api
 from saku.web.routen import rechnen as web
@@ -45,10 +46,10 @@ def _sprint_eckdaten() -> dict:
     return {"anzahl": web.SPRINT_AUFGABEN, "minuten": web.SPRINT_MINUTEN, "punkte": web.SPRINT_PUNKTE}
 
 
-def _aufgabe(art: str, seed: int, werkzeuge: bool = True) -> dict:
+def _aufgabe(art: str, seed: int, werkzeuge: bool = True, a: rechnen.Aufgabe | None = None) -> dict:
     """Eine Aufgabe ohne ihre Lösung. tabelle: Eingabetabelle, jede Zelle Text oder der Name eines Felds aus felder.
-    werkzeuge: „Ausführen“ und die Beispieldaten für SQL und Pseudocode (im Sprint nicht, wie im Web)."""
-    a, kopf = rechnen.erzeugen(art, seed), rechnen.ARTEN[art]
+    werkzeuge: „Ausführen“ und die Beispieldaten für SQL und Pseudocode (im Sprint nicht, wie im Web). a: schon erzeugt."""
+    a, kopf = a or rechnen.erzeugen(art, seed), rechnen.ARTEN[art]
     return {
         "art": art, "seed": seed, "gruppe": kopf.gruppe, "art_titel": kopf.titel, "titel": a.titel,
         "frage_html": _stueck("aufgabe-inhalt rechnen-frage", a.frage, danach=a.struktogramm),
@@ -72,7 +73,7 @@ def _felder(aufgabe: rechnen.Aufgabe, eingaben: dict[str, str], werte: dict[str,
 
 @bp.get("")
 def uebersicht():
-    """Arten nach Gruppen mit Stand, dazu Tagesziel, Zahl der fälligen Arten und die Eckdaten des Sprints."""
+    """Arten nach Gruppen mit Stand, dazu Tagesziel, Zahl der fälligen Arten und die Eckdaten von Sprint und Probeprüfung."""
     con = db()
     stand, faellig = web.stand(con), web.faellige(con)
     gerechnet, richtig = web.heute_gerechnet(con)
@@ -81,7 +82,7 @@ def uebersicht():
         return {"art": a.slug, "titel": a.titel, "beschreibung": a.beschreibung, "faellig": a.slug in faellig,
                 "letzte": stand[a.slug]["letzte"], "stand": stand[a.slug]["satz"]}
     return {"heute": {"gerechnet": gerechnet, "richtig": richtig, "ziel": web.tagesziel(con)},  # ziel 0: kein Tagesziel
-            "faellig": len(faellig), "sprint": _sprint_eckdaten(),
+            "faellig": len(faellig), "sprint": _sprint_eckdaten(), "probe": {"anzahl": probepruefung.ANZAHL, "minuten": probepruefung.MINUTEN},
             "gruppen": [{"name": gruppe, "arten": [eintrag(a) for a in arten]} for gruppe, arten in web.arten_je_gruppe()]}
 
 
@@ -127,6 +128,73 @@ def sprint_abgeben():
                       "rechenweg_html": _stueck("aufgabe-inhalt rechnen-weg", a.rechenweg, True)}
                      for (_, _, a), ein, werte, punkte, offen in zip(aufgaben, eingaben, e["werte"], e["punkte_je_satz"], e["weg_offen"])],
     }
+
+
+# --- Probeprüfung: liegt wie im Web als Zeile in probepruefung, ihre Nummer steht in der Adresse ------------------------
+
+def _heft(con, zeile) -> dict:
+    """Das Heft einer Probeprüfung: solange sie läuft die Aufgaben mit den gespeicherten Eingaben und der Restzeit, nach der
+    Abgabe dazu das Ergebnis in der Gestalt des Sprints. Ausführen gibt es nur, solange sie läuft (wie im Web)."""
+    w = web.probe_heft_werte(con, zeile)
+    aufgaben, fertig = w["aufgaben"], w["fertig"]
+    return {
+        "id": zeile["id"], "umfang": w["umfang_text"], "daten": w["daten"], "zeitplan": w["zeitplan"],
+        "minuten": zeile["dauer_min"], "rest": w["rest"],  # Sekunden; bei 0 gibt die App ab
+        "aufgaben": [{"titel": x["titel"], "zeit": x["zeit"], "herkunft": x["herkunft"], "punkte_text": x["punkte_satz"],
+                      "aufgabe": _aufgabe(x["art"].slug, x["seed"], not fertig, x["aufgabe"]),
+                      "eingaben": [{"name": name, "wert": wert} for name, wert in x["eingaben"].items()]} for x in aufgaben],
+        "ergebnis": {
+            "punkte_text": w["punkte_satz"].striptags(), "note_text": w["note_satz"], "bestanden": w["bestanden"], "hinweis": w["hinweis"],
+            "aufgaben": [{"punkte_text": web.punkte_von(x["erreicht"], x["punkte"]), "felder": _felder(x["aufgabe"], x["eingaben"], x["werte"]),
+                          "rechenweg_offen": x["weg_offen"],
+                          "rechenweg_html": _stueck("aufgabe-inhalt rechnen-weg", x["aufgabe"].rechenweg, True, x["aufgabe"].weg_struktogramm)}
+                         for x in aufgaben]} if fertig else None,
+    }
+
+
+def _aus_dem_rumpf():
+    """wert(nummer, feld) für web.probe_eingaben aus {eingaben: [[{name, wert}]]}, je Aufgabe eine Liste wie beim Sprint."""
+    roh = _rumpf().get("eingaben")
+    je = [{str(x.get("name")): x.get("wert") for x in _liste(e)} for e in (roh if isinstance(roh, list) else [])]
+    return lambda nummer, feld: je[nummer - 1].get(feld) if nummer <= len(je) else None
+
+
+@bp.get("/probe")
+def probe():
+    """Startseite der Probeprüfung: Aufbau, Umfang, die laufende (ihre Nummer) und der Verlauf mit Punkten und Note."""
+    s = web.probe_start(db())
+    return {"ueberschrift": s["ueberschrift"], "umfang": s["umfang_text"], "knopf": s["knopf"], "laufend": s["laufend"] and s["laufend"]["id"],
+            "verlauf": [{"id": p["id"], "datum": p["datum"], "umfang": p["pfad"], "punkte_text": p.get("punkte_text"),
+                         "note_text": p.get("note_text"), "bestanden": p["bestanden"], "ergebnis": p["ergebnis"]} for p in s["verlauf"]]}
+
+
+@bp.post("/probe/neu")
+def probe_neu():
+    """Eine neue Probeprüfung, oder die laufende statt einer zweiten; zurück kommt ihr Heft."""
+    con = db()
+    return _heft(con, web.probe_oder_404(con, web.probe_beginnen(con)))
+
+
+@bp.get("/probe/<int:pp_id>")
+def probe_heft(pp_id):
+    con = db()
+    return _heft(con, web.probe_oder_404(con, pp_id))
+
+
+@bp.post("/probe/<int:pp_id>/speichern")
+def probe_speichern(pp_id):
+    """{eingaben: [[{name, wert}]]} zwischenspeichern; text sagt, wann, oder dass schon abgegeben ist."""
+    con = db()
+    return {"text": web.probe_sichern(con, web.probe_oder_404(con, pp_id), _aus_dem_rumpf())}
+
+
+@bp.post("/probe/<int:pp_id>/abgeben")
+def probe_abgeben(pp_id):
+    """Abgabe oder Zeit um, {eingaben: [[{name, wert}]]}: speichern und einmal auswerten wie im Web; zurück kommt das Heft
+    mit dem Ergebnis. Doppelt abgegeben zählt einmal, die zweite Abgabe ändert nichts."""
+    con = db()
+    web.probe_einreichen(con, web.probe_oder_404(con, pp_id), _aus_dem_rumpf())
+    return _heft(con, web.probe_oder_404(con, pp_id))
 
 
 @bp.get("/<art>")

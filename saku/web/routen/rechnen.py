@@ -11,7 +11,7 @@ from markupsafe import Markup
 from saku.db import einstellung
 from saku.lernen import probepruefung, rechnen, simulation, sql
 from saku.lernen.rechnen import pseudocode
-from saku.web import db, ganzzahl, ist_fragment, seite_oder_fragment
+from saku.web import BERUFE, db, ganzzahl, ist_fragment, seite_oder_fragment
 
 bp = Blueprint("rechnen", __name__, url_prefix="/rechnen")
 
@@ -37,6 +37,10 @@ def zahl(wert) -> Markup:
 def komma(x: float) -> str:
     """Punkte wie im Heft: 12,5 und 20 statt 20.0."""
     return f"{x:g}".replace(".", ",")
+
+
+def punkte_von(erreicht: float, moeglich: int) -> str:
+    return f"{komma(erreicht)} von {moeglich} Punkten"
 
 
 NOTENSCHLUESSEL = f"IHK-Notenschlüssel, bestanden ab {simulation.BESTANDEN_AB} Punkten"  # unter Sprint und Probeprüfung
@@ -210,7 +214,7 @@ def sprint_auswerten(con, aufgaben: list[tuple], eingaben: list[dict], start: in
     return {"werte": werte, "punkte_je": punkte, "bestanden": hundert >= simulation.BESTANDEN_AB,
             "punkte_satz": Markup("%s von %s Punkten") % (zahl(komma(erreicht)), moeglich), "note_satz": note_satz(simulation.note(hundert)),
             "hinweis": f"{umgerechnet}{NOTENSCHLUESSEL} · {dauer // 60}:{dauer % 60:02d} min gebraucht{ueberzogen}",
-            "punkte_je_satz": [f"{komma(p)} von {SPRINT_PUNKTE} Punkten" for p in punkte],
+            "punkte_je_satz": [punkte_von(p, SPRINT_PUNKTE) for p in punkte],
             "weg_offen": [p < SPRINT_PUNKTE for p in punkte]}  # volle Punkte: der Rechenweg bleibt zugeklappt
 
 
@@ -232,69 +236,121 @@ def sprint_lauf():
 
 # --- Probeprüfung aus den Generatoren: wie die Simulation, aber unbegrenzt neu und sofort ausgewertet -------------------
 
-def _probe_oder_404(con, pp_id: int):
+def probe_oder_404(con, pp_id: int):
     zeile = con.execute("SELECT * FROM probepruefung WHERE id = ?", (pp_id,)).fetchone()
     if zeile is None or not (aufgaben := json.loads(zeile["aufgaben"])) or any(art not in rechnen.ARTEN for art, *_ in aufgaben):
         abort(404)  # eine Art, die es nicht mehr gibt, ergäbe eine andere Prüfung
     return zeile
 
 
-def _probe_eingaben(zeile) -> dict[str, str]:
-    """Formularfelder a1-feld, a2-feld … aus der Abgabe oder dem Zwischenspeichern."""
-    return {f"a{i}-{f.name}": request.form.get(f"a{i}-{f.name}", "")[:sql.ZEICHEN if f.typ in ("sql", "code") else 200]
-            for i, x in enumerate(probepruefung.aufgaben(zeile), start=1) for f in x["aufgabe"].felder}
+def probe_eingaben(zeile, wert) -> dict[str, str]:
+    """Die Eingaben aller Aufgaben, wie probepruefung sie speichert (a1-feld, a2-feld …); wert(nummer, feld) holt den Text
+    aus dem Formular oder aus dem Rumpf der App."""
+    return {f"a{i}-{feld}": text for i, x in enumerate(probepruefung.aufgaben(zeile), start=1)
+            for feld, text in eingaben_lesen(x["aufgabe"], lambda feld: wert(i, feld)).items()}
+
+
+def _formular(nummer: int, feld: str) -> str | None:
+    return request.form.get(f"a{nummer}-{feld}")
+
+
+def umfang_name(pfad: str) -> str:
+    """Der Lernpfad einer Probeprüfung in Worten."""
+    return "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes" if pfad == "AP1" else f"AP2 · {BERUFE.get(pfad[4:], pfad)}"
+
+
+def probe_start(con) -> dict:
+    """Die Startseite, für die Seite und die App: wie die Prüfung aufgebaut ist, die laufende und der Verlauf mit Punkten,
+    Note und Ergebnis in Worten."""
+    laufend, verlauf = probepruefung.laufende(con), []
+    for zeile in con.execute("SELECT *, strftime('%d.%m.%Y', gestartet_am, 'localtime') AS datum FROM probepruefung "
+                             "ORDER BY gestartet_am DESC, id DESC"):
+        p = dict(zeile) | {"laeuft": bool(laufend and laufend["id"] == zeile["id"]), "bestanden": None}
+        if p["note"]:
+            p["bestanden"] = p["punkte"] >= simulation.BESTANDEN_AB
+            p |= {"punkte_text": komma(p["punkte"]), "note_text": f"{p['note']} · {simulation.NOTEN[p['note']]}",
+                  "ergebnis": "Bestanden" if p["bestanden"] else "Noch nicht"}
+        else:
+            p["ergebnis"] = "Läuft" if p["laeuft"] else "Nicht abgegeben, öffnen wertet die gespeicherten Antworten aus"
+        verlauf.append(p)
+    return {"ueberschrift": f"{probepruefung.ANZAHL} Aufgaben, {probepruefung.MINUTEN} Minuten, 100 Punkte.",
+            "umfang_text": umfang_name(_pfad(con)), "laufend": laufend, "verlauf": verlauf,
+            "knopf": "Weiter zur Probeprüfung" if laufend else "Probeprüfung starten"}
+
+
+def probe_beginnen(con) -> int:
+    """Die laufende Probeprüfung oder eine neue."""
+    laufend = probepruefung.laufende(con)
+    return laufend["id"] if laufend else probepruefung.anlegen(con, _pfad(con), _quoten(con))
+
+
+def probe_heft_werte(con, zeile) -> dict:
+    """Das Heft für die Seite und die App: Aufgaben mit Punkten und Zeitplan, die Restzeit; nach der Abgabe Punkte je
+    Aufgabe, Note und die Sätze des Ergebnisses."""
+    rest, gebraucht = con.execute(
+        "SELECT CAST((julianday(gestartet_am, '+' || dauer_min || ' minutes') - julianday('now')) * 86400 AS INTEGER), "
+        "CAST((julianday(beendet_am) - julianday(gestartet_am)) * 86400 AS INTEGER) FROM probepruefung WHERE id = ?", (zeile["id"],)).fetchone()
+    fertig, dauer, aufgaben = zeile["note"] is not None, zeile["dauer_min"], probepruefung.aufgaben(zeile)
+    for i, x in enumerate(aufgaben, start=1):
+        x |= {"titel": f"{i}. Aufgabe ({x['punkte']} Punkte)", "zeit": f"≈ {round(x['punkte'] * dauer / 100)} min",
+              "herkunft": f"{x['art'].gruppe} › {x['aufgabe'].titel}",
+              "punkte_satz": f"{komma(x['erreicht'])} / {x['punkte']}" if fertig else f"{x['punkte']} Punkte",
+              "weg_offen": fertig and x["erreicht"] < x["punkte"]}  # volle Punkte: der Lösungsweg bleibt zugeklappt
+    werte = {"zeile": zeile, "aufgaben": aufgaben, "fertig": fertig, "rest": max(0, rest), "umfang_text": umfang_name(zeile["pfad"]),
+             "daten": f"{len(aufgaben)} Aufgaben · {dauer} Minuten Prüfungszeit · {sum(x['punkte'] for x in aufgaben)} Punkte",
+             "zeitplan": "Lies jede Aufgabe ganz, bevor du anfängst. Plane etwa " + f"{dauer / 100:.1f}".replace(".", ",") + " Minuten je Punkt."}
+    if fertig:
+        gebraucht = min(gebraucht or 0, dauer * 60)
+        werte |= {"bestanden": zeile["punkte"] >= simulation.BESTANDEN_AB,
+                  "punkte_satz": Markup("%s von 100 Punkten") % zahl(komma(zeile["punkte"])), "note_satz": note_satz(zeile["note"]),
+                  "hinweis": f"{NOTENSCHLUESSEL} · {gebraucht // 60}:{gebraucht % 60:02d} min von {dauer} gebraucht"}
+    return werte
+
+
+def probe_sichern(con, zeile, wert) -> str:
+    """Zwischenspeichern, solange nicht abgegeben ist; zurück kommt der Satz für die Leiste über dem Heft."""
+    if zeile["beendet_am"]:
+        return "Schon abgegeben"
+    probepruefung.speichern(con, zeile["id"], probe_eingaben(zeile, wert))
+    return f"Gespeichert um {datetime.now():%H:%M}"
+
+
+def probe_einreichen(con, zeile, wert) -> None:
+    """Abgabe oder Zeit um: die letzten Antworten speichern, dann einmal auswerten. Schon abgegeben: nichts ändert sich."""
+    if not zeile["beendet_am"]:  # neu laden nach der Abgabe zeigt nur die Auswertung
+        probepruefung.speichern(con, zeile["id"], probe_eingaben(zeile, wert))
+        probepruefung.auswerten(con, zeile["id"])
 
 
 @bp.get("/probe")
 def probe():
     """Startseite: wie die Prüfung aufgebaut ist, die laufende und der Verlauf mit Punkten und Note."""
-    con = db()
-    verlauf = con.execute("SELECT *, strftime('%d.%m.%Y', gestartet_am, 'localtime') AS datum FROM probepruefung "
-                          "ORDER BY gestartet_am DESC, id DESC").fetchall()
-    return render_template("rechnen/probe.html", aufgaben=None, verlauf=verlauf, laufend=probepruefung.laufende(con),
-                           pfad=_pfad(con), anzahl=probepruefung.ANZAHL, minuten=probepruefung.MINUTEN, noten=simulation.NOTEN)
+    return render_template("rechnen/probe.html", aufgaben=None, **probe_start(db()))
 
 
 @bp.post("/probe/neu")
 def probe_neu():
-    con = db()
-    laufend = probepruefung.laufende(con)
-    pp_id = laufend["id"] if laufend else probepruefung.anlegen(con, _pfad(con), _quoten(con))
-    return redirect(url_for("rechnen.probe_heft", pp_id=pp_id))
+    return redirect(url_for("rechnen.probe_heft", pp_id=probe_beginnen(db())))
 
 
 @bp.get("/probe/<int:pp_id>")
 def probe_heft(pp_id):
     """Das Heft mit Restzeit; nach der Abgabe dasselbe Heft mit Punkten je Aufgabe, Note und Lösungswegen."""
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    rest, gebraucht = con.execute(
-        "SELECT CAST((julianday(gestartet_am, '+' || dauer_min || ' minutes') - julianday('now')) * 86400 AS INTEGER), "
-        "CAST((julianday(beendet_am) - julianday(gestartet_am)) * 86400 AS INTEGER) FROM probepruefung WHERE id = ?", (pp_id,)).fetchone()
-    fertig = zeile["note"] is not None
-    return render_template("rechnen/probe.html", zeile=zeile, aufgaben=probepruefung.aufgaben(zeile), fertig=fertig, rest=max(0, rest),
-                           gebraucht=min(gebraucht or 0, zeile["dauer_min"] * 60), note_text=simulation.NOTEN.get(zeile["note"]),
-                           bestanden=fertig and zeile["punkte"] >= simulation.BESTANDEN_AB)
+    return render_template("rechnen/probe.html", **probe_heft_werte(con, probe_oder_404(con, pp_id)))
 
 
 @bp.post("/probe/<int:pp_id>/speichern")
 def probe_speichern(pp_id):
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    if zeile["beendet_am"]:
-        return "Schon abgegeben"
-    probepruefung.speichern(con, pp_id, _probe_eingaben(zeile))
-    return f"Gespeichert um {datetime.now():%H:%M}"
+    return probe_sichern(con, probe_oder_404(con, pp_id), _formular)
 
 
 @bp.post("/probe/<int:pp_id>/abgeben")
 def probe_abgeben(pp_id):
     """Abgabe oder Zeit um: die letzten Antworten speichern, dann einmal auswerten."""
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    if not zeile["beendet_am"]:  # neu laden nach der Abgabe zeigt nur die Auswertung
-        probepruefung.speichern(con, pp_id, _probe_eingaben(zeile))
-        probepruefung.auswerten(con, pp_id)
+    probe_einreichen(con, probe_oder_404(con, pp_id), _formular)
     return redirect(url_for("rechnen.probe_heft", pp_id=pp_id))
 
 

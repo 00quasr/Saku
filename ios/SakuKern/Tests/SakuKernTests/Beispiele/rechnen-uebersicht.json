@@ -475,6 +475,10 @@
     "richtig": 0,
     "ziel": 5
   },
+  "probe": {
+    "anzahl": 12,
+    "minuten": 90
+  },
   "sprint": {
     "anzahl": 5,
     "minuten": 15,

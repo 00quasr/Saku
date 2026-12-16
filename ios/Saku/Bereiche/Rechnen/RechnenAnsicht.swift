@@ -1,16 +1,7 @@
 import SwiftUI
 
-/// Was im Bereich Rechnen auf der Übersicht liegen kann.
-enum RechnenSeite: Hashable {
-    /// Ohne Art: „Gemischt üben“, der Server wählt. Ohne Seed: eine neue Aufgabe.
-    case aufgabe(art: String?, seed: Int?)
-    case sprint
-    case formeln
-    case formel(Rechnen.Formelsammlung.Karte)
-}
-
-/// Einstieg in den Bereich Rechnen 算 (Reiter in Bereiche.swift): Übersicht der Arten, von dort zur Aufgabe, zum Sprint
-/// und zur Formelsammlung.
+/// Einstieg in den Bereich Rechnen 算 (Reiter in Bereiche.swift): Übersicht der Arten, von dort zur Aufgabe, zum Sprint,
+/// zur Probeprüfung und zur Formelsammlung.
 struct RechnenAnsicht: View {
     @Environment(Sitzung.self) private var sitzung
     @Environment(Wegweiser.self) private var wegweiser
@@ -29,8 +20,9 @@ struct RechnenAnsicht: View {
             .navigationTitle("Rechnen")
             .navigationDestination(for: RechnenSeite.self) { seite in
                 switch seite {
-                case .aufgabe(let art, let seed): RechenaufgabeAnsicht(art: art, seed: seed)
+                case .aufgabe(let art, let seed, let gemischt): RechenaufgabeAnsicht(art: art, seed: seed, gemischt: gemischt)
                 case .sprint: RechensprintAnsicht()
+                case .probe(let id): RechenprobeAnsicht(id: id)
                 case .formeln: FormelsammlungAnsicht()
                 case .formel(let karte): FormelkarteAnsicht(karte: karte)
                 }
@@ -40,16 +32,10 @@ struct RechnenAnsicht: View {
         .onChange(of: pfad) { if pfad.isEmpty { stand += 1 } }
     }
 
-    /// Ziel aus einem anderen Bereich oder einem Link: `/rechnen/subnetz?seed=5`, `/rechnen/formeln`, `/rechnen/sprint`.
+    /// Ziel aus einem anderen Bereich oder einem Link (`RechnenSeite(ziel:)`); ohne Seite die Übersicht.
     private func oeffnen() {
         guard let ziel = wegweiser.abholen(.rechnen) else { return }
-        switch ziel.rest.first {
-        case nil, "probe": pfad = []  // die Probeprüfung gibt es in der App noch nicht
-        case "formeln": pfad = [.formeln]
-        case "sprint": pfad = [.sprint]
-        case "gemischt": pfad = [.aufgabe(art: nil, seed: nil)]
-        case let art?: pfad = [.aufgabe(art: art, seed: ziel.parameter["seed"].flatMap { Int($0) })]
-        }
+        pfad = RechnenSeite(ziel: ziel).map { [$0] } ?? []
     }
 }
 
@@ -115,6 +101,12 @@ private struct RechnenUebersichtAnsicht: View {
 
             NavigationLink(value: RechnenSeite.sprint) {
                 Label("Sprint: \(uebersicht.sprint.anzahl) Aufgaben, \(uebersicht.sprint.minuten) Minuten", systemImage: "timer")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SakuKnopf())
+            .controlSize(.large)
+            NavigationLink(value: RechnenSeite.probe(id: nil)) {
+                Label("Probeprüfung: \(uebersicht.probe.anzahl) Aufgaben, \(uebersicht.probe.minuten) Minuten", systemImage: "checklist")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(SakuKnopf())
