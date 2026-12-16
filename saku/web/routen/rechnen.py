@@ -111,13 +111,15 @@ def faellige(con) -> list[str]:
     return rechnen.faellig(arten, {a: x["letzte"] for a, x in s.items()}, {a: x["zuletzt"] for a, x in s.items()}, jetzt)
 
 
+def gemischte_art(con) -> str:
+    """Bevorzugt eine fällige Art des Lernpfads, sonst eine aus dem Umfang; nach Gewicht: was zuletzt oft falsch war, kommt häufiger."""
+    auswahl = faellige(con) or rechnen.im_umfang(_pfad(con))
+    return rechnen.gemischt(random.Random(), _quoten(con), ohne=[a for a in rechnen.ARTEN if a not in auswahl])
+
+
 @bp.get("/gemischt")
 def gemischt():
-    """Bevorzugt eine fällige Art des Lernpfads, sonst eine aus dem Umfang; nach Gewicht: was zuletzt oft falsch war, kommt häufiger."""
-    con = db()
-    auswahl = faellige(con) or rechnen.im_umfang(_pfad(con))
-    art = rechnen.gemischt(random.Random(), _quoten(con), ohne=[a for a in rechnen.ARTEN if a not in auswahl])
-    return redirect(url_for("rechnen.aufgabe", art=art, seed=random.randrange(SEEDS), gemischt=1))
+    return redirect(url_for("rechnen.aufgabe", art=gemischte_art(db()), seed=random.randrange(SEEDS), gemischt=1))
 
 
 @bp.get("/sprint")
@@ -126,48 +128,38 @@ def sprint():
     return render_template("rechnen/sprint.html", aufgaben=None, anzahl=SPRINT_AUFGABEN, minuten=SPRINT_MINUTEN, punkte=SPRINT_PUNKTE)
 
 
-@bp.get("/sprint/neu")
-def sprint_neu():
-    """Fünf verschiedene Arten aus dem Umfang des Lernpfads, gewichtet wie „Gemischt üben“; Arten, Seeds und Startzeit stehen
-    in der Adresse."""
-    con = db()
+def sprint_ziehen(con) -> list[tuple[str, int]]:
+    """(Art, Seed): fünf verschiedene Arten aus dem Umfang des Lernpfads, gewichtet wie „Gemischt üben“."""
     rng, arten, quoten = random.Random(), [], _quoten(con)
     ausserhalb = [a for a in rechnen.ARTEN if a not in rechnen.im_umfang(_pfad(con)) or not rechnen.ARTEN[a].sprint]
     for _ in range(SPRINT_AUFGABEN):
         arten.append(rechnen.gemischt(rng, quoten, ohne=arten + ausserhalb))
-    return redirect(url_for("rechnen.sprint_lauf", a=[f"{art}:{rng.randrange(SEEDS)}" for art in arten], start=int(time.time())))
+    return [(art, rng.randrange(SEEDS)) for art in arten]
 
 
-def _sprint_aufgaben() -> list[tuple]:
-    """(Art, Seed, Aufgabe) aus a=art:seed; keine Datenbank nötig, die Aufgaben entstehen aus den Seeds neu."""
-    paare = []
-    for wert in request.values.getlist("a")[:SPRINT_AUFGABEN]:
-        art, _, seed = wert.partition(":")
+@bp.get("/sprint/neu")
+def sprint_neu():
+    """Arten, Seeds und Startzeit stehen in der Adresse."""
+    return redirect(url_for("rechnen.sprint_lauf", a=[f"{art}:{seed}" for art, seed in sprint_ziehen(db())], start=int(time.time())))
+
+
+def sprint_aufgaben(paare) -> list[tuple]:
+    """(Art, Seed, Aufgabe) aus Paaren (Art, Seed als Text); keine Datenbank nötig, die Aufgaben entstehen aus den Seeds neu."""
+    raus = []
+    for art, seed in list(paare)[:SPRINT_AUFGABEN]:
         if art not in rechnen.ARTEN or (seed := ganzzahl(seed)) is None:
             abort(400)
-        paare.append((rechnen.ARTEN[art], seed, rechnen.erzeugen(art, seed)))
-    if not paare:
+        raus.append((rechnen.ARTEN[art], seed, rechnen.erzeugen(art, seed)))
+    if not raus:
         abort(400)
-    return paare
+    return raus
 
 
-@bp.route("/sprint/lauf", methods=["GET", "POST"])
-def sprint_lauf():
-    """GET: alle Aufgaben mit Timer; POST (Abgabe oder Zeit um): Punkte je Aufgabe anteilig nach Feldern, Note, Rechenwege."""
-    if request.method == "GET" and not request.args.getlist("a"):  # Lesezeichen oder Zurück ohne Aufgaben
-        return redirect(url_for("rechnen.sprint"))
-    aufgaben = _sprint_aufgaben()
-    start = request.values.get("start", type=int) or int(time.time())
-    kontext = {"aufgaben": aufgaben, "start": start, "ende": start + SPRINT_MINUTEN * 60, "minuten": SPRINT_MINUTEN,
-               "punkte": SPRINT_PUNKTE, "eingaben": [{} for _ in aufgaben], "werte": None}
-    if request.method == "GET":
-        return render_template("rechnen/sprint.html", **kontext)
-    eingaben = [{f.name: request.form.get(f"a{i}-{f.name}", "")[:200] for f in a.felder}
-                for i, (_, _, a) in enumerate(aufgaben, start=1)]
+def sprint_auswerten(con, aufgaben: list[tuple], eingaben: list[dict], start: int) -> dict:
+    """Abgabe oder Zeit um: Punkte je Aufgabe anteilig nach Feldern, Note; jede Aufgabe kommt als Versuch in rechenuebung."""
     werte = [probepruefung.bewerten(a, e) for (_, _, a), e in zip(aufgaben, eingaben)]
     punkte = [probepruefung.anteil(SPRINT_PUNKTE, w) for w in werte]
     dauer = min(max(int(time.time()) - start, 0), 3 * 3600)
-    con = db()
     # Neu laden schickt das Formular noch einmal: dieselben Aufgaben seit dem Start nicht doppelt speichern
     schon = con.execute(f"SELECT COUNT(*) FROM rechenuebung WHERE zeitpunkt >= datetime(?, 'unixepoch') "
                         f"AND art || ':' || seed IN ({','.join('?' * len(aufgaben))})",
@@ -180,9 +172,24 @@ def sprint_lauf():
     erreicht, moeglich = sum(punkte), SPRINT_PUNKTE * len(aufgaben)
     hundert = simulation.umrechnen(erreicht, moeglich)
     note = simulation.note(hundert)
-    return render_template("rechnen/sprint.html", **kontext | {
-        "eingaben": eingaben, "werte": werte, "punkte_je": punkte, "erreicht": erreicht, "moeglich": moeglich, "hundert": hundert,
-        "note": note, "note_text": simulation.NOTEN[note], "bestanden": hundert >= simulation.BESTANDEN_AB, "dauer": dauer})
+    return {"werte": werte, "punkte_je": punkte, "erreicht": erreicht, "moeglich": moeglich, "hundert": hundert, "note": note,
+            "note_text": simulation.NOTEN[note], "bestanden": hundert >= simulation.BESTANDEN_AB, "dauer": dauer}
+
+
+@bp.route("/sprint/lauf", methods=["GET", "POST"])
+def sprint_lauf():
+    """GET: alle Aufgaben mit Timer; POST (Abgabe oder Zeit um): Punkte je Aufgabe anteilig nach Feldern, Note, Rechenwege."""
+    if request.method == "GET" and not request.args.getlist("a"):  # Lesezeichen oder Zurück ohne Aufgaben
+        return redirect(url_for("rechnen.sprint"))
+    aufgaben = sprint_aufgaben(w.partition(":")[::2] for w in request.values.getlist("a"))
+    start = request.values.get("start", type=int) or int(time.time())
+    kontext = {"aufgaben": aufgaben, "start": start, "ende": start + SPRINT_MINUTEN * 60, "minuten": SPRINT_MINUTEN,
+               "punkte": SPRINT_PUNKTE, "eingaben": [{} for _ in aufgaben], "werte": None}
+    if request.method == "GET":
+        return render_template("rechnen/sprint.html", **kontext)
+    eingaben = [{f.name: request.form.get(f"a{i}-{f.name}", "")[:200] for f in a.felder}
+                for i, (_, _, a) in enumerate(aufgaben, start=1)]
+    return render_template("rechnen/sprint.html", **kontext | {"eingaben": eingaben} | sprint_auswerten(db(), aufgaben, eingaben, start))
 
 
 # --- Probeprüfung aus den Generatoren: wie die Simulation, aber unbegrenzt neu und sofort ausgewertet -------------------
@@ -266,6 +273,36 @@ def aufgabe(art):
     return antwort
 
 
+def eingaben_lesen(aufgabe: rechnen.Aufgabe, wert) -> dict[str, str]:
+    """Je Feld die Eingabe aus wert(Feldname), gekürzt: SQL und Pseudocode so lang wie die Sandbox erlaubt, sonst 200 Zeichen."""
+    return {f.name: str(wert(f.name) or "")[:sql.ZEICHEN if f.typ in ("sql", "code") else 200] for f in aufgabe.felder}
+
+
+def versuch(con, aufgabe: rechnen.Aufgabe, seed: int, eingaben: dict[str, str], aufgegeben: bool, start: int | None) -> dict:
+    """Prüft alle Felder und speichert den Versuch: {werte, vergleich}. Ohne Bewertung, nichts gespeichert: {leer} (nichts
+    eingetragen) oder {sql_fehler} bzw. {code_fehler} mit der Meldung."""
+    if not aufgegeben and not any(e.strip() for e in eingaben.values()):  # ↵ zu früh oder doppelt: nichts speichern
+        return {"leer": True}
+    vergleich = None
+    if aufgabe.sandbox:  # SQL: was abweicht; beim Aufgeben das Ergebnis der Musterlösung
+        feld = aufgabe.felder[0]
+        if aufgegeben:
+            vergleich = {"muster": sql.ausfuehren(*aufgabe.sandbox, feld.loesung)["tabellen"]}
+        elif "fehler" in (vergleich := rechnen.sql_vergleich(aufgabe, eingaben[feld.name])):
+            return {"sql_fehler": vergleich["fehler"]}  # läuft nicht: die Anweisung bleibt zum Korrigieren stehen
+    elif aufgabe.testfaelle and not aufgegeben:  # Pseudocode: je Testfall erwartet und erhalten
+        if "fehler" in (vergleich := rechnen.code_vergleich(aufgabe, eingaben[aufgabe.felder[0].name])):
+            return {"code_fehler": vergleich["fehler"]}  # lässt sich nicht lesen: wie bei SQL
+    # SQL und Pseudocode haben ein Feld und sind schon verglichen: nicht noch einmal ausführen
+    werte = ({aufgabe.felder[0].name: vergleich["ergebnis"] == 3} if vergleich and "ergebnis" in vergleich
+             else rechnen.pruefen(aufgabe, eingaben))
+    dauer = min(max(int(time.time()) - start, 0), 3600) if start else None
+    con.execute("INSERT INTO rechenuebung (art, seed, richtig, felder_richtig, felder_gesamt, dauer_s) VALUES (?, ?, ?, ?, ?, ?)",
+                (aufgabe.art, seed, int(not aufgegeben and all(werte.values())), sum(werte.values()), len(werte), dauer))
+    con.commit()
+    return {"werte": werte, "vergleich": vergleich}
+
+
 @bp.post("/<art>/pruefen")
 def pruefen(art):
     """Prüft alle Felder und speichert den Versuch; „Rechenweg zeigen“ (aufgeben=1) zählt als nicht gelöst."""
@@ -274,38 +311,19 @@ def pruefen(art):
     if seed is None:
         abort(400)
     aufgabe = rechnen.erzeugen(art, seed)
-    eingaben = {f.name: request.form.get(f"feld-{f.name}", "")[:sql.ZEICHEN if f.typ in ("sql", "code") else 200] for f in aufgabe.felder}
+    eingaben = eingaben_lesen(aufgabe, lambda name: request.form.get(f"feld-{name}"))
     aufgegeben = request.form.get("aufgeben") == "1"
     gemischt = request.form.get("gemischt") == "1"
     start = request.form.get("start", type=int)
-    if not aufgegeben and not any(e.strip() for e in eingaben.values()):  # ↵ zu früh oder doppelt: nichts speichern
-        return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt) | {"start": start or int(time.time()), "leer": True})
-    vergleich = None
-    if aufgabe.sandbox:  # SQL: was abweicht; beim Aufgeben das Ergebnis der Musterlösung
-        feld = aufgabe.felder[0]
-        if aufgegeben:
-            vergleich = {"muster": sql.ausfuehren(*aufgabe.sandbox, feld.loesung)["tabellen"]}
-        elif "fehler" in (vergleich := rechnen.sql_vergleich(aufgabe, eingaben[feld.name])):
-            # läuft nicht: keine Bewertung, nichts gespeichert, die Anweisung bleibt zum Korrigieren stehen
-            return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben)
-                                   | {"start": start or int(time.time()), "sql_fehler": vergleich["fehler"]})
-    elif aufgabe.testfaelle and not aufgegeben:  # Pseudocode: je Testfall erwartet und erhalten
-        if "fehler" in (vergleich := rechnen.code_vergleich(aufgabe, eingaben[aufgabe.felder[0].name])):
-            # lässt sich nicht lesen: wie bei SQL keine Bewertung, der Code bleibt zum Korrigieren stehen
-            return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben)
-                                   | {"start": start or int(time.time()), "code_fehler": vergleich["fehler"]})
-    # SQL und Pseudocode haben ein Feld und sind schon verglichen: nicht noch einmal ausführen
-    werte = ({aufgabe.felder[0].name: vergleich["ergebnis"] == 3} if vergleich and "ergebnis" in vergleich
-             else rechnen.pruefen(aufgabe, eingaben))
-    dauer = min(max(int(time.time()) - start, 0), 3600) if start else None
-    con = db()
-    con.execute("INSERT INTO rechenuebung (art, seed, richtig, felder_richtig, felder_gesamt, dauer_s) VALUES (?, ?, ?, ?, ?, ?)",
-                (art, seed, int(not aufgegeben and all(werte.values())), sum(werte.values()), len(werte), dauer))
-    con.commit()
-    return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben, werte, aufgegeben), vergleich=vergleich)
+    ergebnis = versuch(db(), aufgabe, seed, eingaben, aufgegeben, start)
+    if "werte" not in ergebnis:  # keine Bewertung: die Karte bleibt offen, mit dem Hinweis
+        return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, None if "leer" in ergebnis else eingaben)
+                               | {"start": start or int(time.time())} | ergebnis)
+    return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben, ergebnis["werte"], aufgegeben),
+                           vergleich=ergebnis["vergleich"])
 
 
-def _aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Aufgabe:
+def aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Aufgabe:
     """Die Aufgabe, wenn sie das Merkmal hat (sandbox: SQL, testfaelle: Pseudocode)."""
     _art_oder_404(art)
     if seed is None:
@@ -317,25 +335,34 @@ def _aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.A
 @bp.post("/<art>/sql")
 def sql_ausfuehren(art):
     """SQL-Aufgabe: die eigene Anweisung in der Sandbox ausführen, wie in Üben (Ergebnis oder die Meldung von SQLite)."""
-    aufgabe = _aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "sandbox")
+    aufgabe = aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "sandbox")
+    return sql_lauf(aufgabe, request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, ""))
+
+
+def sql_lauf(aufgabe: rechnen.Aufgabe, eigene: str) -> str:
     try:
-        eigene = request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, "")
         return render_template("keiko/_sql.html", **sql.ausfuehren(*aufgabe.sandbox, eigene))
     except sql.SqlFehler as fehler:
         return render_template("keiko/_sql.html", fehler=str(fehler))
 
 
+def sql_daten(aufgabe: rechnen.Aufgabe) -> str:
+    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*aufgabe.sandbox))
+
+
 @bp.get("/<art>/tabellen")
 def sql_tabellen(art):
     """Die erfundenen Beispieldaten einer SQL-Aufgabe."""
-    aufgabe = _aufgabe_mit_oder_404(art, request.args.get("seed", type=int), "sandbox")
-    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*aufgabe.sandbox))
+    return sql_daten(aufgabe_mit_oder_404(art, request.args.get("seed", type=int), "sandbox"))
 
 
 @bp.post("/<art>/code")
 def code_ausfuehren(art):
     """Pseudocode-Aufgabe: den eigenen Code mit dem Beispiel der Frage ausführen (Ausgabe oder die Meldung mit Zeilennummer)."""
-    aufgabe = _aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "testfaelle")
+    aufgabe = aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "testfaelle")
+    return code_lauf(aufgabe, request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, ""))
+
+
+def code_lauf(aufgabe: rechnen.Aufgabe, eigene: str) -> str:
     faelle, ziel = aufgabe.testfaelle
-    eigene = request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, "")[:sql.ZEICHEN]
-    return render_template("rechnen/_code.html", **pseudocode.ausprobieren(eigene, faelle[0], ziel))
+    return render_template("rechnen/_code.html", **pseudocode.ausprobieren(eigene[:sql.ZEICHEN], faelle[0], ziel))
