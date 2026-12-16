@@ -20,6 +20,9 @@ BERUFE = {"1201": "Anwendungsentwicklung", "1202": "Systemintegration"}
 # für Favicon und Zeichnungen. Ohne script-src: Vorlagen haben Inline-Skripte (Einstellungen, Themen-Graph)
 CSP = "img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
 
+# ohne Anmeldung erreichbar: die Anmeldung selbst (Seite und App), die Server-Auskunft für die App, die Oberflächen-Dateien
+FREI = ("anmeldung.anmelden", "static", "api.kern.anmelden", "api.kern.server")
+
 # (Endpunkt, Kanji, Wort) für die Seitenleiste; Endpunkte heißen intern weiter nach den alten Bereichsnamen
 BEREICHE = [
     ("heute.index", "今", "Heute"),
@@ -174,8 +177,8 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
         # Railway beendet HTTPS am Proxy: Schema, Host und Absender-IP aus dessen X-Forwarded-Kopfzeilen (je ein Proxy)
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
-    from saku.web.routen import anmeldung, bunseki, heute, keiko, kern, michi, niwa, rechnen, sensei, shiken, suche
-    for modul in (anmeldung, kern, heute, michi, keiko, rechnen, shiken, niwa, sensei, bunseki, suche):
+    from saku.web.routen import anmeldung, api, bunseki, heute, keiko, kern, michi, niwa, rechnen, sensei, shiken, suche
+    for modul in (anmeldung, kern, heute, michi, keiko, rechnen, shiken, niwa, sensei, bunseki, suche, api):
         app.register_blueprint(modul.bp)
 
     app.add_template_filter(markdown_zu_html, "markdown")
@@ -220,8 +223,10 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     def angemeldet():
         """Mit Passwort zuerst die Anmeldung, für alles außer ihr und den Oberflächen-Dateien (auch Bilder, Streams,
         Downloads); htmx lädt dann die ganze Seite neu, statt die Anmeldung in ein Stück der Seite zu setzen."""
-        if not app.config["PASSWORT"] or session.get("angemeldet") or request.endpoint in ("anmeldung.anmelden", "static"):
+        if not app.config["PASSWORT"] or session.get("angemeldet") or request.endpoint in FREI:
             return None
+        if request.path.startswith("/api/"):  # die iOS-App (docs/API.md) zeigt dann ihre eigene Anmeldung
+            return {"fehler": "Nicht angemeldet."}, 401
         if request.headers.get("HX-Request"):
             return "", 401, {"HX-Redirect": url_for("anmeldung.anmelden")}
         # nach dem Anmelden zurück zur gewünschten Seite (nur GET; anmeldung.ziel lässt nur eigene Pfade zu)

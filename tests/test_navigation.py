@@ -32,7 +32,7 @@ def test_jede_seite_ist_auffindbar(client, app):
     with app.test_request_context():
         erreichbar |= {urlsplit(url_for(z[0], **z[1])).path for *_, z in BEFEHLE if z[0] != "einstellung"}
     for regel in app.url_map.iter_rules():
-        if "GET" in regel.methods and not regel.arguments and regel.rule not in KEINE_SEITE:
+        if "GET" in regel.methods and not regel.arguments and regel.rule not in KEINE_SEITE and not regel.rule.startswith("/api/"):
             assert regel.rule in erreichbar, regel.rule
 
 

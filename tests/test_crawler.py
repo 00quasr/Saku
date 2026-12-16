@@ -51,7 +51,8 @@ def crawlen(client, start: list[tuple[str, dict]] | None = None) -> dict[str, in
     """Breitensuche über alle internen Links ab / (und start): {"GET url Header": Status}; Weiterleitungen werden mitverfolgt."""
     gesehen, je_pfad, status = set(), {}, {}
     # dazu jede GET-Route ohne Parameter: manche Seiten erreicht man nur per JavaScript (Sensei, Suche)
-    routen = [(r.rule, SEITE) for r in client.application.url_map.iter_rules() if "GET" in r.methods and not r.arguments]
+    routen = [(r.rule, SEITE) for r in client.application.url_map.iter_rules()
+              if "GET" in r.methods and not r.arguments and not r.rule.startswith("/api/")]  # JSON für die App: tests/test_api_*.py
     schlange = deque([("/", SEITE), *routen, *(start or [])])
     while schlange:
         url, kopf = schlange.popleft()

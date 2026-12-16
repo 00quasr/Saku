@@ -1,0 +1,42 @@
+<!doctype html>
+{# Dokument für die InhaltAnsicht der iOS-App (api.dokument): ein Stück der Web-Oberfläche mit ihrem CSS, ohne Rahmen.
+   Die App lädt es mit der Server-Adresse als Basis, Höhe und Verweise regelt sie selbst. #}
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  {# hell oder dunkel gibt die App vor (sie kennt die Einstellung), nicht der Server #}
+  <script>
+    const dunkel = matchMedia("(prefers-color-scheme: dark)");
+    const schema = () => document.documentElement.classList.toggle("dark", dunkel.matches);
+    schema(); dunkel.addEventListener("change", schema);
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/basecoat.cdn.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/saku.css') }}">
+  {% for b in ['keiko', 'rechnen', 'michi', 'shiken', 'niwa', 'sensei', 'bunseki', 'heute'] %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bereiche/' ~ b ~ '.css') }}">
+  {% endfor %}
+  <style>
+    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */
+    html { font: -apple-system-body; background: transparent; }
+    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }
+    .prosa { max-width: none; }
+    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */
+    .prosa table { display: block; max-width: 100%; overflow-x: auto; }
+  </style>
+</head>
+<body>
+{{ inhalt }}
+<script>
+  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar
+  const formeln = [...document.querySelectorAll(".formel")];
+  if (formeln.length) {
+    document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: "{{ url_for('static', filename='vendor/katex/katex.min.css') }}" }));
+    const skript = Object.assign(document.createElement("script"), { src: "{{ url_for('static', filename='vendor/katex/katex.min.js') }}" });
+    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains("formel--block"), throwOnError: false, strict: "ignore" }));
+    document.head.append(skript);
+  }
+</script>
+</body>
+</html>

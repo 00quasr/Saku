@@ -48,26 +48,37 @@ def ziel(weiter: str | None) -> str:
     return weiter
 
 
-@bp.route("/anmelden", methods=["GET", "POST"])
-def anmelden():
-    passwort = current_app.config["PASSWORT"]
-    weiter = request.values.get("weiter")
-    if not passwort or session.get("angemeldet"):
-        return redirect(ziel(weiter))
-    if request.method == "GET":
-        return render_template("anmelden.html", weiter=weiter)
+MELDUNG = {401: "Das Passwort stimmt nicht.", 429: "Zu viele Versuche. In einer Viertelstunde geht es wieder."}
+
+
+def versuchen(eingabe: str) -> int:
+    """Passwort prüfen, für die Anmeldeseite und die App (api.kern) an einer Stelle, damit die Sperre für beide gilt:
+    200 und die Sitzung gilt, 401 falsch, 429 gesperrt (Text dazu in MELDUNG)."""
     ip = request.remote_addr or "?"
     if not _versuch(ip):
-        return render_template("anmelden.html", weiter=weiter, fehler="Zu viele Versuche. In einer Viertelstunde geht es wieder."), 429
-    if _gleich(request.form.get("passwort", ""), passwort):
+        return 429
+    if _gleich(eingabe, current_app.config["PASSWORT"]):
         with _sperre:
             _fehlversuche.pop(ip, None)
         session.clear()
         session.permanent = True  # 30 Tage (PERMANENT_SESSION_LIFETIME), sonst endete sie mit dem Browser
         session["angemeldet"] = True
-        return redirect(ziel(weiter))
+        return 200
     time.sleep(VERZOEGERUNG)
-    return render_template("anmelden.html", weiter=weiter, fehler="Das Passwort stimmt nicht."), 401
+    return 401
+
+
+@bp.route("/anmelden", methods=["GET", "POST"])
+def anmelden():
+    weiter = request.values.get("weiter")
+    if not current_app.config["PASSWORT"] or session.get("angemeldet"):
+        return redirect(ziel(weiter))
+    if request.method != "POST":  # auch HEAD (Vorschau, Erreichbarkeits-Prüfung): kein Versuch
+        return render_template("anmelden.html", weiter=weiter)
+    status = versuchen(request.form.get("passwort", ""))
+    if status == 200:
+        return redirect(ziel(weiter))
+    return render_template("anmelden.html", weiter=weiter, fehler=MELDUNG[status]), status
 
 
 @bp.post("/abmelden")

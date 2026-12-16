@@ -47,7 +47,7 @@ def _seiten(client, con) -> dict[str, str]:
     """Alle GET-Seiten als ganze Seite: Routen ohne Parameter, dazu Station, Mini-Test, jede Rechenart, laufender Sprint,
     Probeprüfung, Simulation und Auswertung, Üben mit SQL-Aufgabe, Themen mit offener Notiz."""
     regeln = [r.rule for r in client.application.url_map.iter_rules()
-              if "GET" in r.methods and not r.arguments and r.rule not in KEINE_SEITE and not r.rule.startswith("/static")]
+              if "GET" in r.methods and not r.arguments and r.rule not in KEINE_SEITE and not r.rule.startswith(("/static", "/api/"))]
     sim = client.post("/shiken/neu", data={"bereich": "Planen eines Softwareproduktes"}).location
     probe = client.post("/rechnen/probe/neu").location
     sql = con.execute("SELECT id FROM teilaufgabe WHERE typ = 'sql' LIMIT 1").fetchone()[0]
