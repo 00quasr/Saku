@@ -406,3 +406,73 @@ Bedienelemente tragen ihre Taste als `data-taste`; `saku.js` klickt bei der pass
 ## Icons
 
 Lucide, dieselben Icons wie bei shadcn/ui: 18 px, Strichstärke 1,5, Farbe `currentColor`. Icons begleiten Text, sie ersetzen ihn nicht.
+
+## iOS-App
+
+Die App (`ios/`, [API.md](API.md)) trägt dieselbe Handschrift und bleibt eine iOS-App: Navigation, Gesten, Textgröße und die Leisten gehören dem System, alles dazwischen ist Papier, Tusche und ein einziges Zinnoberrot. Das Gestaltungssystem liegt in `ios/Saku/Gemeinsam/`; ein Bereich wendet es nur an.
+
+### Übernommen
+
+| Was | Wie in der App |
+|---|---|
+| Farben | `Color.washi` … `Color.matcha` in `Farben.swift`, hell und dunkel wie oben, dazu `Color.flaeche` (`--flaeche`). Kein Systemgrau, kein reines Schwarz. |
+| Akzent | Die Akzentfarbe der App (`.tint`, `AccentColor`) ist Tusche: Schalter, Regler, Menüs und Symbolleisten sind nie rot. Zinnoberrot setzt eine Stelle bewusst selbst: Fokusring und Schreibmarke eines Eingabefelds, der Stempel des gewählten Bereichs, die aktuelle Station, die Lernserie, das Kanji eines Etiketts, das Logo. |
+| Schrift | Titel, Überschriften und alles Japanische in Shippori Mincho SemiBold (`ios/Saku/Schriften/`, mit Lizenz), auch die Titel der Navigationsleisten. Fließtext in der Systemschrift statt Inter, Code in der Festbreitenschrift des Systems; die Inhalts-Dokumente (`templates/api/_inhalt.html`) stellen sich darauf um. Zahlen tabellarisch, große Zahlen leicht. Alles wächst mit der Textgröße des Geräts (`relativeTo:`). |
+| Kopf | `SakuKopf` wie das Makro `kopf`: Bild, Etikett mit Kanji, Titel, `schmal` und `gross`. Er trägt den Namen der Seite wie ein großer Titel von iOS; in der Navigationsleiste erscheint der Name erst, wenn der Kopf weggescrollt ist. Was im Kopf steht, ist in beiden Farbschemata hell auf dem dunklen Bild. |
+| Flächen | Papier als Grund, Flächen in `washiHell` mit 1 pt Linie und 6 pt Radius, keine Schatten (`.karte()`, `.flaeche()`, `SakuGruppe`). Listen und Formulare sind Gruppen aus Zeilen mit feinen Linien, nicht die grauen Gruppen von iOS. |
+| Abstände | nur aus der Reihe 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 · 96; Seitenrand, Innenrand und Abstand zwischen Karten sind 16 (`SakuMass`). |
+| Bewegung | `Animation.sakuKurz` (150 ms), `.sakuMittel` (250 ms), `.sakuTusche` (450 ms), `.sakuStempel`, `.sakuEnso` (1,4 s); die Tusche-Einblendung als `.transition(.tusche)`. `bewegt { … }` und `.bewegung(_:value:)` sind aus, wenn das Gerät Bewegung reduziert. |
+| Zeichen | Die Kanji der Bereiche (今 稽 算 試 道 庭 先) als Vorlagenbilder aus den Umrissen der Titelschrift, in Leiste, Seitenleiste und „Mehr“; der gewählte Bereich als Stempel in Zinnoberrot wie in der Seitenleiste der Web-Oberfläche. Das deutsche Wort steht immer dabei, Vorleser hören nur das Wort. |
+
+### Bewusst nativ
+
+Reiterleiste unten (iPhone) und oben oder als Seitenleiste (iPad), Navigationsleisten mit Zurück-Geste, Suchfeld, Tastatur, Menüs, Datumswahl, Regler, Zähler und Segment-Schalter, Ziehen zum Neuladen, die Textgröße des Geräts bis zur größten Stufe, „Bewegung reduzieren“, VoiceOver. Einstellungen und „Mehr“ tragen ein schlichtes Symbol statt eines Kanji. Der Startbildschirm folgt dem Farbschema des Geräts, die App danach der Einstellung in Saku.
+
+### Bausteine
+
+| Baustein | Verwendung |
+|---|---|
+| `SakuSeite(titel:breite:) { … }` | Seite eines Bereichs: Papier, Seitenrand, Lesebreite, scrollt; mit `titel` wandert der Name beim Scrollen in die Leiste |
+| `SakuKopf(bild:kanji:wort:titel:schmal:gross:) { … }` | Kopf mit Bild; Bilder `heute`, `keiko` (Üben, Rechnen), `michi`, `shiken`, `niwa`, `sensei`, `willkommen`, `mankai`; `schmal` für Üben und Unterseiten |
+| `SakuEtikett(kanji:text:)`, `.etikett()` | Etikett in Versalien, davor optional das Kanji in Zinnoberrot |
+| `SakuAbschnitt(_:kanji:zusatz:fuss:) { … }` | Etikett, Zusatz rechts, Inhalt, erklärender Satz; mit `.karte()` eine Karte, mit `SakuGruppe` ein Abschnitt einer Liste |
+| `SakuGruppe { … }` | Zeilen in einer Fläche mit Linien dazwischen: Listen und Formulare; jede Zeile ist eine `SakuZeile` oder endet mit `.zeile()` |
+| `SakuZeile(_:text:pfeil:) { vorn }`, `.buttonStyle(.zeile)` | Zeile mit Pfeil als Inhalt eines Knopfs oder Verweises, 44 pt hoch |
+| `SakuKnopf(gefuellt:)` | gefüllt in Tusche für das Naheliegende, sonst mit Linie; im Kopf hell oder gläsern |
+| `.buttonStyle(.verweis)` | Verweis im Text, unterstrichen in Tusche |
+| `SakuKennzahl(_:_:)`, `Font.zahl`, `Font.zahlGross` | große, leichte Zahl mit Etikett |
+| `SakuFortschritt(anteil:)` | Fortschritt als 2 pt feine Linie |
+| `SakuBalken(teile:hoehe:)` | gestapelter Statusbalken (sicher, im Aufbau, wackelig, neu) |
+| `Statuspunkt(status:mitWort:)` | 8-pt-Punkt in Ampelfarbe plus Zeichen |
+| `SakuHinweis(_:art:)` | Hinweis mit Linie links: `.hinweis`, `.fehler`, `.sensei` |
+| `SakuChip(titel:aktiv:) { … }`, `SakuFluss { … }` | kleine Wahl in einer Reihe; `SakuFluss` bricht die Reihe um |
+| `.eingabefeld(fokus:)` | Eingabefeld auf Papier mit Fokusring in Zinnoberrot |
+| `SakuLeer(_:text:kanji:) { knopf }` | leerer Zustand oder Fehler, ruhig in der Mitte |
+| `Laden`, `InhaltAnsicht`, `Platzhalter` | wie in [API.md](API.md); `Laden` zeigt Fortschritt, Fehler und Inhalt schon auf Papier |
+| `Font.titel`, `.ueberschrift`, `.kanji`, `.mincho(_:relativeTo:)`, `Text.kleinGedaempft()` | Schriften; nie `design: .serif` |
+
+### Prüfliste für einen Bereich
+
+1. Jede Seite steht in `SakuSeite` oder hat Papier als Grund (`.papier()`); nirgends Systemgrau, Schwarz oder Weiß.
+2. Die Startseite des Bereichs beginnt mit `SakuKopf` (Bild, Kanji, Wort, Titel), Unterseiten und der Fokusmodus mit `schmal`; `SakuSeite(titel:)` statt eines großen Titels.
+3. Kein `.tint(Color.shu)` und kein `Color.shu` auf Bedienelementen oder Fortschritt. Rot bleibt, wo die Web-Oberfläche es setzt: aktuelle Station, Stempel, Fokus, Lernserie, Kanji im Etikett.
+4. Titel und Überschriften in `Font.titel` und `.ueberschrift`, Kanji und Kana in `Font.kanji` oder `.mincho(…)`, nie `design: .serif`; Zahlen mit `.monospacedDigit()`, Kennzahlen als `SakuKennzahl`.
+5. Karten mit `.karte()` oder `.flaeche()`; Listen und Formulare als `SakuAbschnitt` mit `SakuGruppe` statt `List` und `Form` (falls doch: `.papier()` und `.listRowBackground(Color.washiHell)`).
+6. Knöpfe als `SakuKnopf`, Zeilen zum Antippen als `SakuZeile` mit `.buttonStyle(.zeile)`, Verweise im Text mit `.buttonStyle(.verweis)`: Ein Knopf ohne Stil sieht jetzt aus wie Text.
+7. Eigene Helfer weichen den gemeinsamen: Etikett, Fortschritt (`SakuFortschritt` statt `ProgressView`), Balken, Hinweis und Fehlertext (`SakuHinweis`), leere Zustände (`SakuLeer` statt `ContentUnavailableView`), Eingaben mit `.eingabefeld(fokus:)`.
+8. Abstände nur aus der Reihe; 16 für Rand, Innenrand und zwischen Karten.
+9. Bewegung nur mit den gemeinsamen Zeiten und über `bewegt { … }`, `.bewegung(…)` oder `.transition(.tusche)`; was erscheint (Lösungshinweis), blendet wie Tusche ein.
+10. Angesehen im Simulator, hell und dunkel, auf iPhone und iPad, einmal mit der größten Textgröße: nichts abgeschnitten (`ViewThatFits`, `SakuFluss`), Tippflächen 44 pt, Kontrast 4,5 : 1, Status nie nur über Farbe, Kanji mit `.accessibilityHidden(true)` neben dem deutschen Wort.
+
+### Schrift, Zeichen und Icon neu erzeugen
+
+Die Schrift der App ist dieselbe reduzierte Shippori Mincho wie im Web, als TTF gespeichert. Kommt ein Kanji dazu, gehört es in `zeichen.txt`; dann `shippori-mincho-*.woff2` löschen, `python -m saku assets` ausführen und:
+
+```python
+from fontTools.ttLib import TTFont
+schrift = TTFont("saku/web/static/fonts/shippori-mincho-600.woff2")
+schrift.flavor = None
+schrift.save("ios/Saku/Schriften/ShipporiMincho-SemiBold.ttf")
+```
+
+Die Zeichen der Bereiche (`Assets.xcassets/Zeichen`) sind SVG aus den Umrissen dieser Schrift: je Kanji der Umriss mit `fontTools.pens.svgPathPen.SVGPathPen` durch einen `TransformPen` in ein Feld von 28 pt gesetzt, nach der Tinte mittig. `zeichen-<bereich>` ist das Vorlagenbild (23 pt), `zeichen-<bereich>-aktiv` der Stempel (19 pt in Papier auf einem Quadrat in Zinnoberrot, hell und dunkel). App-Icon (hell, dunkel, getönt) und Startbild sind 咲 in derselben Schrift, mit Pillow nach der Tinte mittig gesetzt; die Bilder der Köpfe (`Assets.xcassets/Kopf`) sind die `-1200.jpg` aus `saku/web/static/img`.
