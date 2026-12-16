@@ -19,7 +19,6 @@ struct SenseiAnsicht: View {
             } inhalt: { stand in
                 SenseiGespraech(sitzung: sitzung, stand: stand)
             }
-            .background(Color.washi)
             .navigationTitle("Sensei")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,12 +101,14 @@ private struct SenseiGespraech: View {
     private static let ende = "ende"
 
     private var gespraech: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                if chat.beitraege.isEmpty, chat.stand.bereit {
-                    Text(chat.stand.einleitung).font(.subheadline).foregroundStyle(Color.sumiMittel)
-                }
-                ForEach(Array(chat.beitraege.enumerated()), id: \.offset) { _, beitrag in
+        SakuSeite(titel: "Sensei") {
+            SakuKopf(bild: "sensei", kanji: "先生", wort: "Sensei", titel: "Frag Sensei")
+            if chat.beitraege.isEmpty, chat.stand.bereit {
+                // U+2060: das schließende Anführungszeichen bleibt am Satz, iOS bräche sonst davor um
+                Text(chat.stand.einleitung.replacingOccurrences(of: "“", with: "\u{2060}“")).font(.subheadline).foregroundStyle(Color.sumiMittel)
+            }
+            ForEach(Array(chat.beitraege.enumerated()), id: \.offset) { _, beitrag in
+                Group {
                     switch beitrag {
                     case .du(let text):
                         VStack(alignment: .leading, spacing: 4) {
@@ -115,52 +116,50 @@ private struct SenseiGespraech: View {
                             Text(text).foregroundStyle(Color.sumi).textSelection(.enabled)
                         }
                     case .sensei(let antwort):
-                        SenseiAntwortAnsicht(antwort: antwort)
+                        SenseiAntwortAnsicht(antwort: antwort, mitTitel: false)
                     }
                 }
-                Color.clear.frame(height: 1).id(Self.ende)
+                .padding(.top, 8)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            Color.clear.frame(height: 1).id(Self.ende)
         }
-        // das Ende bleibt im Blick, während die Antwort wächst
-        .defaultScrollAnchor(.bottom)
+        // das Ende bleibt im Blick, während die Antwort wächst; ein kurzes Gespräch beginnt trotzdem oben
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
+        .defaultScrollAnchor(.bottom, for: .sizeChanges)
+        .defaultScrollAnchor(.top, for: .alignment)
         .scrollDismissesKeyboard(.interactively)
     }
 
     /// Das Eingabefeld; ist Sensei aus oder pausiert, steht dort ruhig der Satz des Servers, warum.
     private var fuss: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color.linie)
+            Color.linie.frame(height: 1)
             Group {
                 if chat.stand.bereit {
                     HStack(alignment: .bottom, spacing: 8) {
                         TextField(chat.stand.platzhalter, text: $chat.frage, axis: .vertical)
                             .lineLimit(1...5)
                             .focused($schreibt)
-                            .padding(.horizontal, 12).padding(.vertical, 10)
-                            .frame(minHeight: 44)
-                            .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
+                            .padding(.vertical, 10)
+                            .eingabefeld(fokus: schreibt)
                             .accessibilityLabel("Deine Frage")
                         Button("Fragen") {
                             schreibt = false  // Tastatur weg, sonst verdeckt sie die Antwort
                             chat.fragen()
                         }
-                            .buttonStyle(SakuKnopf(gefuellt: true))
-                            .disabled(!chat.kannFragen)
+                        .buttonStyle(SakuKnopf(gefuellt: true))
+                        .disabled(!chat.kannFragen)
                     }
                 } else if let hinweis = chat.stand.hinweis {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 8) {
                         SenseiEtikett()
-                        Text(hinweis).font(.footnote).foregroundStyle(Color.sumiMittel)
+                        SakuHinweis(hinweis, art: .sensei)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
-            .frame(maxWidth: 760)
+            .padding(.horizontal, SakuMass.rand).padding(.vertical, 12)
+            .frame(maxWidth: SakuMass.lesebreite)
             .frame(maxWidth: .infinity)
         }
         .background(Color.washi)

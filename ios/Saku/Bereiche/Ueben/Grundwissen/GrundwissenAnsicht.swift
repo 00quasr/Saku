@@ -17,21 +17,12 @@ struct GrundwissenAnsicht: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("Richtung", selection: $umgekehrt) {
-                Text("Begriff → Definition").tag(false)
-                Text("Definition → Begriff").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .frame(maxWidth: 760)
-            Laden(kennung: umgekehrt) { [umgekehrt] in
-                Geladen(stand: try await sitzung.hole("keiko/grundwissen", ["modus": umgekehrt ? "umgekehrt" : nil]))
-            } inhalt: { geladen in
-                GrundwissenRunde(geladen: geladen.stand, ladung: geladen.id)
-            }
+        // die Richtung wechselt die Runde selbst: Kopf und Schalter bleiben dabei stehen
+        Laden {
+            Geladen(stand: try await sitzung.hole("keiko/grundwissen", ["modus": umgekehrt ? "umgekehrt" : nil]))
+        } inhalt: { geladen in
+            GrundwissenRunde(geladen: geladen.stand, ladung: geladen.id, umgekehrt: $umgekehrt)
         }
-        .background(Color.washi)
         .navigationTitle("Grundwissen")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -41,54 +32,60 @@ struct GrundwissenAnsicht: View {
 private struct GrundwissenRunde: View {
     private let geladen: Grundwissen
     private let ladung: UUID
+    @Binding private var umgekehrt: Bool
     @Environment(Sitzung.self) private var sitzung
     @State private var stand: Grundwissen
     @State private var aufgedeckt = false
     @State private var laeuft = false
     @State private var fehler: String?
 
-    init(geladen: Grundwissen, ladung: UUID) {
+    init(geladen: Grundwissen, ladung: UUID, umgekehrt: Binding<Bool>) {
         self.geladen = geladen
         self.ladung = ladung
+        _umgekehrt = umgekehrt
         _stand = State(initialValue: geladen)
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if let eben = stand.rueckmeldung {
-                    Label { Text(eben.text) } icon: {
-                        Image(systemName: eben.richtig ? "checkmark.circle" : "xmark.circle").foregroundStyle(eben.richtig ? Color.matcha : Color.beni)
-                    }
-                    .font(.subheadline)
-                    .karte()
-                }
-                if let karte = stand.karte {
-                    GrundwissenKarte(karte: karte, etikett: stand.etikett, umgekehrt: stand.umgekehrt, aufgedeckt: $aufgedeckt) { ergebnis, wahl in
-                        bewerten(karte, GrundwissenSchritt(zustand: stand.zustand, ergebnis: ergebnis, wahl: wahl))
-                    }
-                    .disabled(laeuft)
-                    .id(karte.id)
-                } else if let abschluss = stand.abschluss {
-                    GrundwissenAbschluss(abschluss: abschluss)
-                }
-                if let fehler { Label(fehler, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Color.beni) }
+        SakuSeite(titel: "Grundwissen") {
+            SakuKopf(bild: "keiko", kanji: "稽古", wort: "Üben", titel: "Grundwissen", schmal: true)
+            Picker("Richtung", selection: $umgekehrt) {
+                Text("Begriff → Definition").tag(false)
+                Text("Definition → Begriff").tag(true)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .pickerStyle(.segmented)
+            .disabled(laeuft)
+            if let eben = stand.rueckmeldung {
+                // Zeichen und Satz sagen es, die Farbe der Linie begleitet
+                SakuHinweis("\(eben.richtig ? "✓" : "✗") \(eben.text)", art: eben.richtig ? .hinweis : .fehler)
+                    .accessibilityLabel(eben.text)
+            }
+            if let karte = stand.karte {
+                GrundwissenKarte(karte: karte, etikett: stand.etikett, umgekehrt: stand.umgekehrt, aufgedeckt: $aufgedeckt) { ergebnis, wahl in
+                    hole { try await sitzung.sende("keiko/grundwissen/\(karte.id)/bewerten", GrundwissenSchritt(zustand: stand.zustand, ergebnis: ergebnis, wahl: wahl)) }
+                }
+                .disabled(laeuft)
+                .id(karte.id)
+            } else if let abschluss = stand.abschluss {
+                GrundwissenAbschluss(abschluss: abschluss)
+            }
+            if let fehler { SakuHinweis(fehler, art: .fehler) }
+        }
+        .onChange(of: umgekehrt) {
+            hole { try await sitzung.hole("keiko/grundwissen", ["modus": umgekehrt ? "umgekehrt" : nil]) }
         }
         // frisch vom Server: Eine offene Karte bleibt, ein Abschluss zeigt, was inzwischen fällig ist
         .onChange(of: ladung) { if stand.karte == nil { stand = geladen } }
     }
 
-    private func bewerten(_ karte: Grundwissen.Karte, _ schritt: GrundwissenSchritt) {
+    /// Die nächste Karte: nach einer Bewertung oder in der anderen Richtung.
+    private func hole(_ arbeit: @escaping () async throws -> Grundwissen) {
         guard !laeuft else { return }
         laeuft = true
         Task {
             defer { laeuft = false }
             do {
-                stand = try await sitzung.sende("keiko/grundwissen/\(karte.id)/bewerten", schritt)
+                stand = try await arbeit()
                 aufgedeckt = false
                 fehler = nil
             } catch {
@@ -106,65 +103,69 @@ private struct GrundwissenKarte: View {
     @Binding var aufgedeckt: Bool
     /// Ergebnis (1, 2, 3) nach dem Aufdecken oder der gewählte Begriff.
     let bewerten: (_ ergebnis: Int?, _ wahl: Int?) -> Void
-    @Environment(\.dynamicTypeSize) private var schriftgroesse
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(etikett).etikett()
-                Spacer()
-                Statuspunkt(status: karte.status, mitWort: true)
+        // die Karteikarte: Begriff und Definition auf einem Blatt
+        VStack(alignment: .leading, spacing: SakuMass.rand) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(etikett).etikett().lineLimit(1)
+                    Spacer(minLength: 12)
+                    Statuspunkt(status: karte.status, mitWort: true)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(etikett).etikett()
+                    Statuspunkt(status: karte.status, mitWort: true)
+                }
             }
-            if umgekehrt { auswahl } else { begriff }
+            if umgekehrt {
+                if let html = karte.definitionHtml { InhaltAnsicht(html: html) }
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(karte.name ?? "").font(.titel).accessibilityAddTraits(.isHeader)
+                    if let haeufigkeit = karte.haeufigkeit { Text(haeufigkeit).kleinGedaempft() }
+                }
+                if aufgedeckt, let html = karte.definitionHtml {
+                    Color.linie.frame(height: 1)
+                    InhaltAnsicht(html: html).transition(.tusche)
+                }
+            }
         }
+        .karte()
+        if umgekehrt { auswahl } else { bewertung }
     }
 
-    @ViewBuilder private var begriff: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(karte.name ?? "").font(.titel).accessibilityAddTraits(.isHeader)
-            if let haeufigkeit = karte.haeufigkeit { Text(haeufigkeit).font(.footnote).foregroundStyle(Color.sumiMittel) }
-        }
+    @ViewBuilder private var bewertung: some View {
         if aufgedeckt {
-            if let html = karte.definitionHtml { InhaltAnsicht(html: html) }
-            Text("Wie lief’s?").font(.ueberschrift)
-            knoepfe
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Wie lief’s?").font(.ueberschrift).accessibilityAddTraits(.isHeader)
+                SakuBewertung { bewerten($0, nil) }
+            }
+            .padding(.top, 8)
+            .transition(.tusche)
             if let fundstellen = karte.fundstellen { UebenVerweisKnopf(verweis: fundstellen).font(.footnote) }
         } else {
-            Button("Definition aufdecken") { aufgedeckt = true }.buttonStyle(SakuKnopf(gefuellt: true))
-        }
-    }
-
-    /// 1 Nicht gewusst, 2 Teilweise, 3 Gewusst, wie in Üben.
-    private var knoepfe: some View {
-        // sehr große Schrift: untereinander statt drei schmaler Spalten
-        let anordnung = schriftgroesse.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return anordnung {
-            ForEach([(1, "Nicht gewusst"), (2, "Teilweise"), (3, "Gewusst")], id: \.0) { ergebnis, text in
-                Button { bewerten(ergebnis, nil) } label: {
-                    VStack(spacing: 2) {
-                        Text("\(ergebnis)").font(.title3.weight(.semibold)).monospacedDigit()
-                        Text(text).font(.subheadline)
-                    }
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                }
-                .buttonStyle(SakuKnopf())
-                .accessibilityLabel(text)
-            }
+            Button { aufgedeckt = true } label: { Text("Definition aufdecken").frame(maxWidth: .infinity) }
+                .buttonStyle(SakuKnopf(gefuellt: true))
+                .frame(maxWidth: 420)
         }
     }
 
     @ViewBuilder private var auswahl: some View {
-        if let html = karte.definitionHtml { InhaltAnsicht(html: html) }
         if let hinweis = karte.hinweis {
-            Text(hinweis).foregroundStyle(Color.sumiMittel)
+            SakuHinweis(hinweis)
         } else {
-            if let frage = karte.frage { Text(frage).font(.ueberschrift) }
-            VStack(spacing: 8) {
-                ForEach(karte.optionen) { option in
-                    Button { bewerten(nil, option.id) } label: { Text(option.name).frame(maxWidth: .infinity) }
-                        .buttonStyle(SakuKnopf())
+            VStack(alignment: .leading, spacing: 12) {
+                if let frage = karte.frage { Text(frage).font(.ueberschrift).accessibilityAddTraits(.isHeader) }
+                VStack(spacing: 8) {
+                    ForEach(karte.optionen) { option in
+                        Button { bewerten(nil, option.id) } label: { Text(option.name).frame(maxWidth: .infinity) }
+                            .buttonStyle(SakuKnopf())
+                    }
                 }
+                .frame(maxWidth: 420)
             }
+            .padding(.top, 8)
         }
     }
 }
@@ -175,17 +176,17 @@ private struct GrundwissenAbschluss: View {
     @Environment(Wegweiser.self) private var wegweiser
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(abschluss.titel).font(.titel)
-                if let text = abschluss.text { Text(text).foregroundStyle(Color.sumiMittel) }
-            }
-            VStack(spacing: 8) {
-                ForEach(Array(abschluss.weiter.enumerated()), id: \.offset) { nr, verweis in
-                    Button { wegweiser.oeffne(verweis.pfad) } label: { Text(verweis.titel).frame(maxWidth: .infinity) }
-                        .buttonStyle(SakuKnopf(gefuellt: nr == 0))
-                }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(abschluss.titel).font(.titel).accessibilityAddTraits(.isHeader)
+            if let text = abschluss.text { Text(text).foregroundStyle(Color.sumiMittel) }
+        }
+        .padding(.vertical, 8)
+        VStack(spacing: 8) {
+            ForEach(Array(abschluss.weiter.enumerated()), id: \.offset) { nr, verweis in
+                Button { wegweiser.oeffne(verweis.pfad) } label: { Text(verweis.titel).frame(maxWidth: .infinity) }
+                    .buttonStyle(SakuKnopf(gefuellt: nr == 0))
             }
         }
+        .frame(maxWidth: 420)
     }
 }

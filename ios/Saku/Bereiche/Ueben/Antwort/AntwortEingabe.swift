@@ -9,6 +9,10 @@ struct AntwortEingabe: View {
     @Binding var wert: AntwortWert
     var marken: [AntwortMarke]? = nil
     @ScaledMetric private var codeHoehe: CGFloat = 200
+    @FocusState private var fokus: Feld?
+    @State private var codeFokus = false
+
+    private enum Feld: Hashable { case zahl, text, zelle(Int, Int) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -46,7 +50,7 @@ struct AntwortEingabe: View {
                     EmptyView()
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.zeile)
             .accessibilityAddTraits(gewaehlt ? .isSelected : [])
         }
     }
@@ -57,11 +61,8 @@ struct AntwortEingabe: View {
         Text("Reihenfolge: Platz 1 bis \(antwort.optionen.count) wählen").etikett()
         ForEach(antwort.optionen) { option in
             Optionszeile(option: option, marke: marke(option.wert)) {
-                Picker("Platz für \(option.wert)", selection: eintrag(\.position, option.wert)) {
-                    Text("–").tag("")
-                    ForEach(antwort.optionen.indices, id: \.self) { Text("\($0 + 1)").tag("\($0 + 1)") }
-                }
-                .pickerStyle(.menu).labelsHidden().frame(minHeight: 44)
+                Wahlfeld(titel: "Platz für \(option.wert)", wahl: eintrag(\.position, option.wert), leer: "–",
+                         optionen: antwort.optionen.indices.map { ("\($0 + 1)", "\($0 + 1)") })
             }
         }
     }
@@ -70,11 +71,8 @@ struct AntwortEingabe: View {
         Text("Zuordnen").etikett()
         ForEach(antwort.optionen) { option in
             Optionszeile(option: option, marke: marke(option.wert), darunter: true) {
-                Picker("Ziel für \(option.wert)", selection: eintrag(\.ziel, option.wert)) {
-                    Text("–").tag("")
-                    ForEach(antwort.ziele) { Text("\($0.wert) · \($0.text)").tag($0.wert) }
-                }
-                .pickerStyle(.menu).labelsHidden().frame(minHeight: 44)
+                Wahlfeld(titel: "Ziel für \(option.wert)", wahl: eintrag(\.ziel, option.wert), leer: "Zuordnen", breit: true,
+                         optionen: antwort.ziele.map { ($0.wert, "\($0.wert) · \($0.text)") })
             }
         }
     }
@@ -92,7 +90,7 @@ struct AntwortEingabe: View {
             // nicht der Ziffernblock: der Server versteht auch „-3“, „2^16“ und „2,18e14“
             TextField("Zahl", text: $wert.zahl)
                 .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
-                .monospacedDigit().antwortFeld().frame(maxWidth: 220)
+                .monospacedDigit().focused($fokus, equals: .zahl).eingabefeld(fokus: fokus == .zahl).frame(maxWidth: 220)
                 .accessibilityLabel("Dein Ergebnis")
             if !antwort.einheit.isEmpty { Text(antwort.einheit).foregroundStyle(Color.sumiMittel) }
             Markenzeichen(marke: marke("zahl"))
@@ -102,39 +100,65 @@ struct AntwortEingabe: View {
     @ViewBuilder private var freitext: some View {
         Text("Deine Antwort").etikett()
         TextField("Überleg dir die Antwort oder tipp sie ein.", text: $wert.text, axis: .vertical)
-            .lineLimit(4...16).antwortFeld()
+            .lineLimit(4...16).focused($fokus, equals: .text).padding(.vertical, 12).eingabefeld(fokus: fokus == .text)
             .accessibilityLabel("Deine Antwort")
     }
 
     @ViewBuilder private var code: some View {
         let titel = antwort.art == .sql ? "Deine SQL-Anweisung" : "Dein Code"
         Text(titel).etikett()
-        AntwortCodeFeld(text: $wert.text, titel: titel).frame(height: codeHoehe).antwortFeld(innen: 4)
+        AntwortCodeFeld(text: $wert.text, titel: titel, fokus: $codeFokus).frame(height: codeHoehe).padding(.vertical, 4).eingabefeld(fokus: codeFokus)
     }
 
     // MARK: Tabelle
 
     @ViewBuilder private var tabelle: some View {
         Text("Tabelle ausfüllen").etikett()
-        ScrollView(.horizontal) {
+        // als Raster, wenn es in die Breite passt; sonst je Zeile ein Block mit den Feldern untereinander. Ein Raster, das
+        // seitlich scrollt, ließe die Tastatur das Feld verdecken: iOS rückt nur im innersten ScrollView nach
+        ViewThatFits(in: .horizontal) {
             Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                 ForEach(Array(antwort.zeilen.enumerated()), id: \.offset) { z, zeile in
                     GridRow {
                         ForEach(Array(zeile.enumerated()), id: \.offset) { s, vorgabe in
                             if z == 0 {
-                                Text(vorgabe).font(.subheadline.weight(.semibold))
+                                Text(vorgabe).etikett()
                             } else if vorgabe.isEmpty {
-                                TextField("", text: zelle(z, s)).antwortFeld(innen: 8).frame(minWidth: 140)
-                                    .accessibilityLabel("\(antwort.zeilen[0].indices.contains(s) ? antwort.zeilen[0][s] : "Spalte \(s + 1)"), Zeile \(z)")
+                                feld(z, s).frame(minWidth: 140)
                             } else {
-                                Text(vorgabe)
+                                Text(vorgabe).foregroundStyle(Color.sumi)
                             }
                         }
                     }
                 }
             }
-            .padding(.bottom, 4)
+            VStack(alignment: .leading, spacing: SakuMass.rand) {
+                ForEach(Array(antwort.zeilen.enumerated().dropFirst()), id: \.offset) { z, zeile in
+                    VStack(alignment: .leading, spacing: 8) {
+                        let vorgaben = zeile.filter { !$0.isEmpty }
+                        Text(vorgaben.isEmpty ? "Zeile \(z)" : vorgaben.joined(separator: " · ")).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Color.sumi)
+                        ForEach(Array(zeile.enumerated()), id: \.offset) { s, vorgabe in
+                            if vorgabe.isEmpty {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(spalte(s)).etikett().accessibilityHidden(true)  // das Feld nennt die Spalte selbst
+                                    feld(z, s)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private func spalte(_ s: Int) -> String {
+        antwort.zeilen.first.flatMap { $0.indices.contains(s) && !$0[s].isEmpty ? $0[s] : nil } ?? "Spalte \(s + 1)"
+    }
+
+    private func feld(_ z: Int, _ s: Int) -> some View {
+        TextField("", text: zelle(z, s)).focused($fokus, equals: .zelle(z, s)).eingabefeld(fokus: fokus == .zelle(z, s))
+            .accessibilityLabel("\(spalte(s)), Zeile \(z)")
     }
 
     /// Eine Zelle der Tabelle; der ganze Stand steht als Markdown in `wert.text`, wie der Server ihn speichert.
@@ -163,21 +187,56 @@ private extension AntwortEingabe {
         private var farbe: Color? { marke?.richtig.map { $0 ? Color.matcha : Color.beni } }
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-                    Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(option.text).frame(maxWidth: .infinity, alignment: .leading)
+                    if let symbol { Image(systemName: symbol).foregroundStyle(gewaehlt ? Color.sumi : Color.sumiMittel).accessibilityHidden(true) }
+                    Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.sumiMittel)
+                    Text(option.text).foregroundStyle(Color.sumi).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     if !darunter { zusatz }
                     Markenzeichen(marke: marke)
                 }
                 if darunter { zusatz }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
-            .frame(minHeight: 44)
-            .background((farbe ?? Color.washiHell).opacity(farbe == nil ? 1 : 0.12), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: gewaehlt ? 2 : 1))
+            .frame(minHeight: SakuMass.tippflaeche)
+            .background(farbe.map { $0.opacity(0.12) } ?? (gewaehlt ? Color.flaeche : Color.washiHell), in: RoundedRectangle(cornerRadius: SakuMass.radius))
+            .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: 1))
             .contentShape(Rectangle())
+        }
+    }
+
+    /// Menü, das wie ein Feld aussieht: zeigt die Wahl oder, dass hier zu wählen ist; „–“ nimmt sie zurück.
+    struct Wahlfeld: View {
+        /// Für VoiceOver: „Platz für 1“.
+        let titel: String
+        @Binding var wahl: String
+        let leer: String
+        var breit = false
+        let optionen: [(wert: String, text: String)]
+
+        var body: some View {
+            let gewaehlt = optionen.first { $0.wert == wahl }?.text
+            Menu {
+                Picker(titel, selection: $wahl) {
+                    Text("–").tag("")
+                    ForEach(optionen, id: \.wert) { Text($0.text).tag($0.wert) }
+                }
+            } label: {
+                HStack(spacing: 8) {
+                    Text(gewaehlt ?? leer).monospacedDigit().foregroundStyle(gewaehlt == nil ? Color.sumiMittel : Color.sumi)
+                        .multilineTextAlignment(.leading)
+                    if breit { Spacer(minLength: 0) }
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
+                }
+                .padding(.horizontal, 12)
+                .frame(minHeight: SakuMass.tippflaeche)
+                .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
+                .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.linie, lineWidth: 1))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.zeile)
+            .accessibilityLabel(titel)
+            .accessibilityValue(gewaehlt ?? "nichts gewählt")
         }
     }
 
@@ -197,15 +256,5 @@ private extension AntwortEingabe {
                 .foregroundStyle(marke.richtig.map { $0 ? Color.matcha : Color.beni } ?? Color.sumiMittel)
             }
         }
-    }
-}
-
-private extension View {
-    /// Fläche eines Eingabefelds wie in der Web-Oberfläche: feine Linie, mindestens 44 pt hoch.
-    func antwortFeld(innen: CGFloat = 12) -> some View {
-        padding(innen)
-            .frame(minHeight: 44)
-            .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
     }
 }
