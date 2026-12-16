@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Leiste am unteren Rand einer Seite, über Reiterleiste und Tastatur: das Naheliegende (Prüfen, Weiter, Blättern) bleibt
 /// erreichbar, ohne zu scrollen. `.safeAreaInset(edge: .bottom, spacing: 0) { SakuLeiste { … } }`
+/// Wie die Leisten von iOS wächst sie nur bis zur ersten Stufe der Bedienungshilfen: sonst verdeckte sie den Inhalt.
 struct SakuLeiste<Inhalt: View>: View {
     @ViewBuilder let inhalt: Inhalt
 
@@ -12,6 +13,7 @@ struct SakuLeiste<Inhalt: View>: View {
             .frame(maxWidth: .infinity)
             .background(Color.washi)
             .overlay(alignment: .top) { Color.linie.frame(height: 1) }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }
 

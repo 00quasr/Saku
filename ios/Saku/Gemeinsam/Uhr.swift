@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Restzeit über einem Heft (Simulation, Sprint, Probeprüfung): links, was zuletzt gespeichert wurde, rechts die Zeit, darunter
 /// brennt eine feine Linie ab. Die Uhr läuft auf dem Gerät bis `ende`. Wird es knapp, wechseln Zeichen und Farbe.
+/// Wie die Leisten von iOS wächst sie nur bis zur ersten Stufe der Bedienungshilfen: sonst verdeckte sie das Heft.
 /// `.safeAreaInset(edge: .top, spacing: 0) { SakuUhr(ende: ende, dauer: 900) }`
 struct SakuUhr: View {
     let ende: Date
@@ -37,6 +38,7 @@ struct SakuUhr: View {
                 SakuFortschritt(anteil: dauer > 0 ? rest / dauer : 0, farbe: knapp ? .beni : .sumi).accessibilityHidden(true)
             }
             .background(Color.washi)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
     }
 
