@@ -54,13 +54,19 @@ def _zahlen(werte) -> list[int]:
 
 def _zustand() -> dict:
     """Filter und Runde aus Adresse oder Formular; die Runde merkt sich, was schon dran war."""
-    modus = request.values.get("modus")
+    werte = request.values
+    return zustand_aus(werte.get("modus"), werte.getlist("thema"), werte.getlist("muster"), werte.getlist("runde"),
+                       werte.get("extra") == "1")
+
+
+def zustand_aus(modus: str | None, themen: list, muster: list, runde: list, extra: bool) -> dict:
+    """Der Stand einer Runde aus rohen Werten (Formular, JSON der App): nur bekannte Modi, nur Zahlen."""
     return {
         "modus": modus if modus in MODI else None,
-        "themen": _zahlen(request.values.getlist("thema")),
-        "muster": (_zahlen(request.values.getlist("muster")) or [None])[0],
-        "runde": _zahlen(request.values.getlist("runde")),
-        "extra": request.values.get("extra") == "1",  # weiterüben nach geschafftem Tagesziel
+        "themen": _zahlen(themen),
+        "muster": (_zahlen(muster) or [None])[0],
+        "runde": _zahlen(runde),
+        "extra": extra,  # weiterüben nach geschafftem Tagesziel
     }
 
 
@@ -155,7 +161,7 @@ def _eben(con, t_id: int | None) -> dict | None:
     return dict(z) | {"wann": wann(z["faellig_am"])} if z else None
 
 
-def _kontext(con, zustand: dict, erste: int | None = None, sicher_geworden: bool = False, eben: int | None = None) -> dict:
+def runde_kontext(con, zustand: dict, erste: int | None = None, sicher_geworden: bool = False, eben: int | None = None) -> dict:
     """Alles für die nächste Karte, oder für den Abschluss, wenn die Runde fertig ist."""
     ziel = tagesziel.tagesziel(con)
     ids = schlange(con, zustand, ziel)
@@ -221,7 +227,7 @@ def _abschluss(con, zustand: dict, ziel: dict, tagesrunde: bool) -> dict:
 
 
 def _naechste_karte(con, zustand: dict, sicher_geworden: bool = False, eben: int | None = None):
-    kontext = _kontext(con, zustand, sicher_geworden=sicher_geworden, eben=eben)
+    kontext = runde_kontext(con, zustand, sicher_geworden=sicher_geworden, eben=eben)
     if kontext["karte"] is None and kontext["art"] == "tagesziel":
         # Die Tagesrunde ist fertig: die ganze Abschlussseite laden (お疲れ様), mit der Rückmeldung zur letzten Karte
         antwort = make_response("")
@@ -230,7 +236,7 @@ def _naechste_karte(con, zustand: dict, sicher_geworden: bool = False, eben: int
     return render_template("keiko/_karte.html", **kontext)
 
 
-def _teilaufgabe_oder_404(con, t_id: int) -> dict:
+def teilaufgabe_oder_404(con, t_id: int) -> dict:
     karte = karten.lade(con, [t_id])
     if not karte:
         abort(404)
@@ -243,49 +249,53 @@ def index():
     erste = request.args.get("teilaufgabe", type=int)
     if erste and not karten.lade(con, [erste]):
         abort(404)
-    return render_template("keiko/index.html", **_kontext(con, _zustand(), erste, eben=request.args.get("eben", type=int)))
+    return render_template("keiko/index.html", **runde_kontext(con, _zustand(), erste, eben=request.args.get("eben", type=int)))
 
 
 @bp.get("/<int:t_id>/loesung")
 def loesung(t_id):
     # mit eigener Antwort holt sich die Lösung gleich den Bewertungsvorschlag von Sensei
-    karte, eigene = _teilaufgabe_oder_404(db(), t_id), request.args.get("antwort", "").strip()
+    karte, eigene = teilaufgabe_oder_404(db(), t_id), request.args.get("antwort", "").strip()
     # Freitext: kostenloser Stichpunkt-Abgleich mit der Musterlösung, nur als Hilfe zur Selbstbewertung
     abgleich = stichpunkte.fuer_teilaufgabe(karte, eigene)
     return render_template("keiko/_loesung.html", karte=karte, antwort=eigene, abgleich=abgleich,
                            zeichnung=request.args.get("zeichnung_da") == "1")
 
 
+def pruefung(con, karte: dict, eigene: str, eingabe: dict) -> dict:
+    """Automatisch prüfen: mit Sandbox die eigene SQL-Anweisung gegen die Musterlösung (SqlFehler, wenn sie nicht läuft),
+    sonst die anklickbare Eingabe (antwort.eingabe). Ergebnis 1–3 und alles für keiko/_pruefung.html."""
+    if karte["loesung_sql"] and (sandbox := sql.laden(con, karte["aufgabe_id"])):
+        vergleich = sql.pruefen(*sandbox, karte["loesung_sql"], eigene)
+        return {"karte": karte, "ergebnis": vergleich["ergebnis"], "vergleich": vergleich, "zusammenfassung": eigene.strip()}
+    if not antwort.pruefbar(karte["antwort"]):
+        abort(400)
+    ergebnis, werte = antwort.auswerten(karte["antwort"], eingabe)
+    return {"karte": karte, "ergebnis": ergebnis, "werte": werte, "eingabe": eingabe,
+            "zusammenfassung": antwort.zusammenfassung(eingabe)}
+
+
 @bp.post("/<int:t_id>/pruefen")
 def pruefen(t_id):
     """Anklickbare Aufgaben und SQL mit Sandbox sofort prüfen; die Bewertung schlägt Saku vor, ↵ übernimmt sie."""
     con = db()
-    karte = _teilaufgabe_oder_404(con, t_id)
-    if karte["loesung_sql"] and (sandbox := sql.laden(con, karte["aufgabe_id"])):
-        eigene = request.form.get("antwort", "")
-        try:
-            vergleich = sql.pruefen(*sandbox, karte["loesung_sql"], eigene)
-        except sql.SqlFehler as fehler:  # läuft nicht: keine Bewertung, Prüfen bleibt, das Feld auch
-            return render_template("keiko/_sql.html", fehler=str(fehler), beim_pruefen=True)
-        return render_template("keiko/_pruefung.html", karte=karte, ergebnis=vergleich["ergebnis"], vergleich=vergleich,
-                               zusammenfassung=eigene.strip())
-    if not antwort.pruefbar(karte["antwort"]):
-        abort(400)
-    eingabe = antwort.eingabe(request.form)
-    ergebnis, werte = antwort.auswerten(karte["antwort"], eingabe)
-    return render_template("keiko/_pruefung.html", karte=karte, ergebnis=ergebnis, werte=werte, eingabe=eingabe,
-                           zusammenfassung=antwort.zusammenfassung(eingabe))
+    karte = teilaufgabe_oder_404(con, t_id)
+    try:
+        return render_template("keiko/_pruefung.html",
+                               **pruefung(con, karte, request.form.get("antwort", ""), antwort.eingabe(request.form)))
+    except sql.SqlFehler as fehler:  # läuft nicht: keine Bewertung, Prüfen bleibt, das Feld auch
+        return render_template("keiko/_sql.html", fehler=str(fehler), beim_pruefen=True)
 
 
-def _sandbox_oder_404(t_id: int) -> tuple[str, str]:
+def sandbox_oder_404(t_id: int) -> tuple[str, str]:
     con = db()
-    return sql.laden(con, _teilaufgabe_oder_404(con, t_id)["aufgabe_id"]) or abort(404)
+    return sql.laden(con, teilaufgabe_oder_404(con, t_id)["aufgabe_id"]) or abort(404)
 
 
 @bp.post("/<int:t_id>/sql")
 def sql_ausfuehren(t_id):
     """SQL in der Sandbox ausführen: Ergebnis als Tabelle oder die Meldung von SQLite."""
-    sandbox = _sandbox_oder_404(t_id)
+    sandbox = sandbox_oder_404(t_id)
     try:
         return render_template("keiko/_sql.html", **sql.ausfuehren(*sandbox, request.form.get("antwort", "")))
     except sql.SqlFehler as fehler:
@@ -295,27 +305,40 @@ def sql_ausfuehren(t_id):
 @bp.get("/<int:t_id>/tabellen")
 def sql_tabellen(t_id):
     """Die erfundenen Beispieldaten der Sandbox."""
-    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*_sandbox_oder_404(t_id)))
+    return render_template("keiko/_sql.html", meldung="Beispieldaten", tabellen=sql.tabellen(*sandbox_oder_404(t_id)))
 
 
-@bp.post("/<int:t_id>/bewerten")
-def bewerten(t_id):
-    con = db()
-    karte = _teilaufgabe_oder_404(con, t_id)
-    ergebnis = request.form.get("ergebnis", type=int)
-    punkte = request.form.get("punkte", type=float)
+def bewertung(con, karte: dict, zustand: dict, ergebnis: int | None, punkte: float | None, start: int | None,
+              eigene: str, quelle: str | None) -> bool:
+    """Bewertung speichern und die Teilaufgabe an die Runde hängen; True, wenn sie damit sicher geworden ist."""
     if punkte is not None:  # Punkte gehen vor: daraus folgt Rot, Gelb oder Grün
         punkte = max(0.0, min(punkte, karte["punkte"] or punkte))
         ergebnis = karten.ergebnis_aus_punkten(punkte, karte["punkte"] or punkte) if karte["punkte"] else ergebnis
     if ergebnis not in (1, 2, 3):
         abort(400)
-    start = request.form.get("start", type=int)
     dauer = min(max(int(time.time()) - start, 0), 3600) if start else None
-    alt, neu = karten.bewerten(con, t_id, ergebnis, dauer_s=dauer, antwort=request.form.get("antwort", "").strip(),
-                               punkte=punkte, quelle="sensei" if request.form.get("quelle") == "sensei" else "selbst")
-    zustand = _zustand()
-    zustand["runde"].append(t_id)
-    return _naechste_karte(con, zustand, sicher_geworden=neu == "gruen" and alt != "gruen", eben=t_id)
+    alt, neu = karten.bewerten(con, karte["id"], ergebnis, dauer_s=dauer, antwort=eigene.strip(), punkte=punkte,
+                               quelle="sensei" if quelle == "sensei" else "selbst")
+    zustand["runde"].append(karte["id"])
+    return neu == "gruen" and alt != "gruen"
+
+
+@bp.post("/<int:t_id>/bewerten")
+def bewerten(t_id):
+    con = db()
+    zustand, form = _zustand(), request.form
+    sicher = bewertung(con, teilaufgabe_oder_404(con, t_id), zustand, form.get("ergebnis", type=int), form.get("punkte", type=float),
+                       form.get("start", type=int), form.get("antwort", ""), form.get("quelle"))
+    return _naechste_karte(con, zustand, sicher_geworden=sicher, eben=t_id)
+
+
+def einen_zurueck(con, zustand: dict) -> int:
+    """Die letzte Teilaufgabe aus der Runde nehmen und ihre Bewertung von eben zurücknehmen; gibt sie zurück."""
+    if not zustand["runde"]:
+        abort(400)
+    vorige = zustand["runde"].pop()
+    karten.zuruecknehmen(con, vorige)
+    return vorige
 
 
 @bp.post("/zurueck")
@@ -323,11 +346,7 @@ def zurueck():
     """Die vorige Karte noch einmal; ihre Bewertung von eben wird zurückgenommen."""
     con = db()
     zustand = _zustand()
-    if not zustand["runde"]:
-        abort(400)
-    vorige = zustand["runde"].pop()
-    karten.zuruecknehmen(con, vorige)
-    return render_template("keiko/_karte.html", **_kontext(con, zustand, erste=vorige))
+    return render_template("keiko/_karte.html", **runde_kontext(con, zustand, erste=einen_zurueck(con, zustand)))
 
 
 @bp.post("/<int:t_id>/ueberspringen")
@@ -416,5 +435,5 @@ def grundwissen_bewerten(begriff_id):
 @bp.post("/<int:t_id>/markieren")
 def markieren(t_id):
     con = db()
-    _teilaufgabe_oder_404(con, t_id)
+    teilaufgabe_oder_404(con, t_id)
     return render_template("keiko/_markieren.html", t_id=t_id, markiert=karten.markieren(con, t_id))
