@@ -4,7 +4,7 @@ Seed, geprüft und gespeichert wird hier; die App zeigt die Felder nativ, Frage,
 import random
 import time
 
-from flask import Blueprint, abort, render_template_string, request, url_for
+from flask import Blueprint, abort, request, url_for
 from markupsafe import Markup
 
 from saku.lernen import rechnen
@@ -13,40 +13,6 @@ from saku.web.routen import api
 from saku.web.routen import rechnen as web
 
 bp = Blueprint("rechnen", __name__, url_prefix="/rechnen")
-
-PLATZHALTER = {"datum": "TT.MM.JJJJ", "sql": "SELECT …", "code": "// dein Pseudocode"}
-# die Sätze der Karte (rechnen/_karte.html), wenn nicht bewertet wird; {} ist die Meldung der Sandbox
-KEINE_BEWERTUNG = {"leer": "Noch nichts eingetragen. Rechne erst, oder hol dir den Rechenweg.",
-                   "sql_fehler": "{} Korrigier die Anweisung oder hol dir die Musterlösung.",
-                   "code_fehler": "{} Korrigier den Pseudocode oder hol dir die Musterlösung."}
-# Pseudocode: je Testfall erwartet und erhalten; SQL: was abweicht und beide Ergebnisse, aufgegeben das der Musterlösung.
-# Gesetzt wie in rechnen/_karte.html (dort steht es mitten im Formular, deshalb hier noch einmal).
-AUSWERTUNG = """{% import "keiko/_bausteine.html" as k %}
-{% if vergleich.faelle %}{% if offen %}
-<div class="tabelle-rahmen code-faelle">
-  <table class="table">
-    <thead><tr><th scope="col">Eingaben</th><th scope="col">Erwartet</th><th scope="col">Dein Programm</th></tr></thead>
-    <tbody>
-      {% for f in vergleich.faelle %}
-      <tr class="code-fall--{{ 'richtig' if f.ok else 'falsch' }}">
-        <td><code>{{ f.eingaben }}</code></td>
-        <td><code>{{ f.erwartet or '(keine Ausgabe)' }}</code></td>
-        <td><span class="rechnen-marke" aria-label="{{ 'richtig' if f.ok else 'falsch' }}">{{ '✓' if f.ok else '✕' }}</span>
-          {% if f.abbruch %}<span class="code-abbruch">{{ f.erhalten }}</span>{% else %}<code>{{ f.erhalten or '(keine Ausgabe)' }}</code>{% endif %}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% endif %}{% else %}
-<div class="stapel rechnen-sql-vergleich">
-  {% if vergleich.hinweise %}<ul class="sql-hinweise">{% for h in vergleich.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
-  {% if offen %}{% for erwartet, eigenes in vergleich.tabellen %}
-  <div class="sql-vergleich">{% for t in (erwartet, eigenes) if t %}{{ k.sql_tabelle(t) }}{% endfor %}</div>
-  {% endfor %}{% endif %}
-  {% if vergleich.muster %}<p class="etikett">Ergebnis der Musterlösung</p>{% for t in vergleich.muster %}{{ k.sql_tabelle(t) }}{% endfor %}{% endif %}
-</div>
-{% endif %}"""
 
 
 def _rumpf() -> dict:
@@ -87,7 +53,7 @@ def _aufgabe(art: str, seed: int, werkzeuge: bool = True) -> dict:
         "art": art, "seed": seed, "gruppe": kopf.gruppe, "art_titel": kopf.titel, "titel": a.titel,
         "frage_html": _stueck("aufgabe-inhalt rechnen-frage", a.frage, danach=a.struktogramm),
         "felder": [{"name": f.name, "label": f.label, "typ": f.typ, "einheit": f.einheit, "optionen": f.optionen,
-                    "platzhalter": PLATZHALTER.get(f.typ)} for f in a.felder],
+                    "platzhalter": web.PLATZHALTER.get(f.typ)} for f in a.felder],
         "tabelle": a.tabelle and {"kopf": [str(k) for k in a.tabelle[0]], "zeilen": [
             [{"text": z, "feld": None} if isinstance(z, str) else {"text": None, "feld": z.name} for z in zeile] for zeile in a.tabelle[1:]]},
         "ausfuehren": werkzeuge and bool(a.sandbox or a.testfaelle),
@@ -104,21 +70,6 @@ def _felder(aufgabe: rechnen.Aufgabe, eingaben: dict[str, str], werte: dict[str,
              "loesung": None if werte[f.name] or f.typ in ("sql", "code") else f.anzeige or "leer"} for f in aufgabe.felder]
 
 
-def _urteil(werte: dict[str, bool], vergleich: dict | None, aufgegeben: bool) -> tuple[int, str]:
-    """Stufe (3 richtig, 2 teilweise, 1 falsch, 0 aufgegeben) und der Satz dazu, wie in rechnen/_karte.html."""
-    n, faelle = sum(werte.values()), (vergleich or {}).get("faelle") or []
-    if aufgegeben:
-        return 0, "Hier ist der Rechenweg."
-    if n == len(werte):
-        return 3, "Richtig."
-    if faelle:  # Pseudocode: Teilpunkte nach Testfällen
-        return vergleich["ergebnis"], f"{sum(bool(f['ok']) for f in faelle)} von {len(faelle)} Testfällen bestanden."
-    if n:
-        return 2, f"{n} von {len(werte)} richtig."
-    # SQL knapp daneben (richtige Zeilen, falsche Reihenfolge o. ä.): zählt nicht als gelöst, heißt aber nicht „falsch“
-    return (2, "Fast richtig.") if vergleich and vergleich.get("ergebnis") == 2 else (1, "Leider falsch.")
-
-
 @bp.get("")
 def uebersicht():
     """Arten nach Gruppen mit Stand, dazu Tagesziel, Zahl der fälligen Arten und die Eckdaten des Sprints."""
@@ -127,9 +78,8 @@ def uebersicht():
     gerechnet, richtig = web.heute_gerechnet(con)
 
     def eintrag(a: rechnen.Art) -> dict:
-        letzte, anzahl = stand[a.slug]["letzte"], stand[a.slug]["anzahl"]
-        return {"art": a.slug, "titel": a.titel, "beschreibung": a.beschreibung, "faellig": a.slug in faellig, "letzte": letzte,
-                "stand": f"{sum(letzte)} von {len(letzte)} zuletzt · {anzahl} gerechnet" if anzahl else "Noch nicht gerechnet"}
+        return {"art": a.slug, "titel": a.titel, "beschreibung": a.beschreibung, "faellig": a.slug in faellig,
+                "letzte": stand[a.slug]["letzte"], "stand": stand[a.slug]["satz"]}
     return {"heute": {"gerechnet": gerechnet, "richtig": richtig, "ziel": web.tagesziel(con)},  # ziel 0: kein Tagesziel
             "faellig": len(faellig), "sprint": _sprint_eckdaten(),
             "gruppen": [{"name": gruppe, "arten": [eintrag(a) for a in arten]} for gruppe, arten in web.arten_je_gruppe()]}
@@ -171,17 +121,11 @@ def sprint_abgeben():
     eingaben = [_eingaben(a, roh[i] if i < len(roh) else None) for i, (_, _, a) in enumerate(aufgaben)]
     e = web.sprint_auswerten(db(), aufgaben, eingaben, _zahl(daten.get("start")) or int(time.time()))
 
-    def komma(x: float) -> str:
-        return f"{x:g}".replace(".", ",")
-    umgerechnet = f"{e['hundert']} von 100 umgerechnet, " if e["moeglich"] != 100 else ""
-    ueberzogen = " (Zeit überschritten)" if e["dauer"] > web.SPRINT_MINUTEN * 60 else ""
     return {
-        "punkte_text": f"{komma(e['erreicht'])} von {e['moeglich']} Punkten", "note_text": f"Note {e['note']} · {e['note_text']}",
-        "bestanden": e["bestanden"],
-        "hinweis": f"{umgerechnet}IHK-Notenschlüssel, bestanden ab 50 Punkten · {e['dauer'] // 60}:{e['dauer'] % 60:02d} min gebraucht{ueberzogen}",
-        "aufgaben": [{"punkte_text": f"{komma(punkte)} von {web.SPRINT_PUNKTE} Punkten", "felder": _felder(a, ein, werte),
+        "punkte_text": e["punkte_satz"].striptags(), "note_text": e["note_satz"], "bestanden": e["bestanden"], "hinweis": e["hinweis"],
+        "aufgaben": [{"punkte_text": punkte, "felder": _felder(a, ein, werte), "rechenweg_offen": offen,
                       "rechenweg_html": _stueck("aufgabe-inhalt rechnen-weg", a.rechenweg, True)}
-                     for (_, _, a), ein, werte, punkte in zip(aufgaben, eingaben, e["werte"], e["punkte_je"])],
+                     for (_, _, a), ein, werte, punkte, offen in zip(aufgaben, eingaben, e["werte"], e["punkte_je_satz"], e["weg_offen"])],
     }
 
 
@@ -204,20 +148,18 @@ def pruefen(art):
     eingaben, aufgegeben, con = _eingaben(a, daten.get("eingaben")), daten.get("aufgeben") is True, db()
     ergebnis = web.versuch(con, a, seed, eingaben, aufgegeben, _zahl(daten.get("start")))
     if "werte" not in ergebnis:
-        grund, meldung = next(iter(ergebnis.items()))
-        abort(400, KEINE_BEWERTUNG[grund].format(meldung))
+        abort(400, web.keine_bewertung(ergebnis) + ".")
     werte, vergleich = ergebnis["werte"], ergebnis["vergleich"]
-    stufe, urteil = _urteil(werte, vergleich, aufgegeben)
+    urteil = web.urteil(werte, vergleich, aufgegeben)
     p = web.in_pruefungen(con).get(art)
     return {
-        "stufe": stufe, "urteil": urteil, "hinweis": "Zählt als nicht gelöst. Rechne die nächste selbst." if aufgegeben else None,
+        "stufe": urteil["stufe"], "urteil": urteil["satz"], "hinweis": urteil["hinweis"],
         "felder": _felder(a, eingaben, werte),
-        "auswertung_html": vergleich and api.dokument(Markup(render_template_string(AUSWERTUNG, vergleich=vergleich, offen=not all(werte.values())))),
+        "auswertung_html": api.dokument(web.auswertung(vergleich, werte)),
         "rechenweg_html": _stueck("aufgabe-inhalt rechnen-weg", a.rechenweg, True, a.weg_struktogramm),
         "formeln_html": _stueck("formel-text", kopf.formeln, True),
         # Gegenrichtung zu „Ähnliches rechnen“: echte Teilaufgaben zur Rechenart, ziel öffnet sie in Üben
-        "in_pruefungen": p and {"text": f"In deinen Prüfungen: {p['anzahl']} {'Teilaufgabe' if p['anzahl'] == 1 else 'Teilaufgaben'} "
-                                        f"zu {kopf.titel} · zuletzt {p['zuletzt']}", "ziel": url_for("keiko.index", thema=p["themen"])},
+        "in_pruefungen": p and {"text": p["satz"].striptags(), "ziel": url_for("keiko.index", thema=p["themen"])},
     }
 
 

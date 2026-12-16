@@ -121,7 +121,7 @@ struct RechensprintAnsicht: View {
             if let html = aufgabe.frageHtml { InhaltAnsicht(html: html) }
             RechenfelderAnsicht(aufgabe: aufgabe, eingaben: bindung, ergebnis: teil?.felder, fokus: $fokus, praefix: "\(nummer)-")
             if let teil, let html = teil.rechenwegHtml {
-                if teil.felder.allSatisfy(\.richtig) {  // ganz richtig: der Rechenweg bleibt zugeklappt
+                if !teil.rechenwegOffen {  // volle Punkte: der Rechenweg bleibt zugeklappt
                     RechnenAufklapper(titel: "Rechenweg", html: html)
                 } else {
                     Text("Rechenweg").etikett()

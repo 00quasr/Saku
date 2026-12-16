@@ -4,18 +4,22 @@ Beim ersten Start führt /willkommen einmal durch Saku."""
 from datetime import date, datetime, time, timedelta
 
 from flask import Blueprint, abort, make_response, redirect, render_template, request, url_for
+from markupsafe import Markup
 
 from saku.db import einstellung, setze_einstellung
 from saku.lernen import fahrplan, karten, operatoren, pfad, rueckblick, simulation, tagesziel
 from saku.lernen import kalender as ics
 from saku.web import db
 from saku.web.routen.bunseki import THEMEN_ZAHLEN, dauerbrenner, termin_name
-from saku.web.routen.rechnen import heute_gerechnet, tagesziel as rechnen_ziel
+from saku.web.routen.rechnen import heute_gerechnet, komma, tagesziel as rechnen_ziel, zahl
 
 bp = Blueprint("heute", __name__)
 
 # „Neu in Saku“ auf Heute: eine neue Marke, sobald es wieder Neues vorzustellen gibt
 NEU_IN_SAKU = "2026-10-25"  # neue Marke: wer „Verstanden“ geklickt hat, sieht die Karte für das Neue noch einmal
+
+
+TERMIN_VORBEI = "Der Termin liegt hinter dir."  # auf Heute und im Fahrplan
 
 
 def begruessung(stunde: int) -> tuple[str, str]:
@@ -27,12 +31,22 @@ def begruessung(stunde: int) -> tuple[str, str]:
     return "こんばんは", "Guten Abend"
 
 
+TAGE = "MDMDFSS"  # Wochentage als Buchstabe, Montag zuerst
 WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
 
 
 def datum_lang(tag: date) -> str:
     return f"{WOCHENTAGE[tag.weekday()]}, {tag.day}. {MONATE[tag.month - 1]}"
+
+
+def anzahl(n: int, eins: str, viele: str) -> str:
+    """„1 Tag“, „3 Tage“."""
+    return f"{n} {eins if n == 1 else viele}"
+
+
+def pruefungsteil(con) -> str:
+    return con.execute("SELECT teil FROM v_umfang").fetchone()[0]
 
 
 def kalender(con, heute: date, wochen: int = 20) -> list[list[dict]]:
@@ -52,10 +66,15 @@ def kalender(con, heute: date, wochen: int = 20) -> list[list[dict]]:
     return raster
 
 
+def leer(con) -> bool:
+    """Noch keine Teilaufgaben: Heute und der Fahrplan zeigen dann nur, wie es losgeht (Seite und App)."""
+    return not con.execute("SELECT 1 FROM teilaufgabe LIMIT 1").fetchone()
+
+
 @bp.get("/")
 def index():
     con = db()
-    if not con.execute("SELECT 1 FROM teilaufgabe LIMIT 1").fetchone():
+    if leer(con):
         return render_template("heute/index.html", leer=True)
     if einstellung(con, "einfuehrung") != "gesehen":
         if request.headers.get("HX-Request"):  # geboostet aus der Seitenleiste: die Tour braucht die ganze Seite
@@ -67,43 +86,94 @@ def index():
 
 
 def uebersicht(con) -> dict:
-    """Alles, was Heute zeigt: die Seite und die Schnittstelle der App (api/heute.py) lesen dieselben Werte."""
+    """Alles, was Heute zeigt, Zahlen und fertige Sätze: die Seite und die Schnittstelle der App (api/heute.py) lesen dieselben
+    Werte. Sätze mit einer Zahl in Tabellenziffern sind Markup, die App nimmt sie mit striptags()."""
     heute = date.today()
     ziel = tagesziel.tagesziel(con)
     prozent, mankai = tagesziel.pruefungsreife(con)
     stationen = pfad.stationen(con)
+    station = next((s for s in stationen if s["aktuell"]), None)
     raster = kalender(con, heute)
+    woche = [t for w in raster[-2:] for t in w if not t["zukunft"]][-7:]
+    for t in woche:
+        t |= {"buchstabe": TAGE[t["tag"].weekday()], "text": f"{t['tag']:%d.%m.}: {anzahl(t['n'], 'Übung', 'Übungen')}"}
     # Wo die meisten Punkte noch nicht sitzen: erst Wackeliges, dann große offene Themen
     themen = con.execute(
         "SELECT thema_id, name, punkte_gesamt, punkte_rot, punkte_gelb, punkte_gruen, beherrschung FROM v_thema_lernstand "
         "WHERE ebene = 2 AND punkte_gesamt > 0 "
         "ORDER BY punkte_rot DESC, punkte_gesamt - punkte_gruen - 0.5 * punkte_gelb DESC LIMIT 4").fetchall()
     termin = einstellung(con, tagesziel.termin_schluessel(con))
+    tage, teil = tagesziel.tage_bis_pruefung(con), pruefungsteil(con)
+    rot = con.execute("SELECT COUNT(*) FROM karte WHERE status = 'rot' "
+                      "AND teilaufgabe_id IN (SELECT teilaufgabe_id FROM v_teilaufgabe)").fetchone()[0]
+    grundwissen = karten.begriffe(con, [])
+    # grobe Schätzung: neue Teilaufgaben brauchen länger als Wiederholungen
+    minuten = 4 * ziel["neu_offen"] + 2 * ziel["wdh_offen"]
+    if ziel["erreicht"]:
+        satz = "Für heute ist alles geschafft."
+    else:
+        satz = anzahl(ziel["neu_offen"], "neue Teilaufgabe", "neue Teilaufgaben") + (
+            f" und {anzahl(ziel['wdh_offen'], 'Wiederholung', 'Wiederholungen')}" if ziel["wdh_offen"] else "") + f", etwa {minuten} Minuten."
+    if tage is None:
+        termin_text = f"Wann ist deine {teil}?"
+    elif tage >= 0:
+        termin_text = f"{'Tag' if tage == 1 else 'Tage'} bis zur {teil}"
+    else:
+        termin_text = TERMIN_VORBEI
+    # Rechnen hat ein eigenes kleines Ziel (Einstellungen, 0 = aus); ohne Ziel zeigt Heute, was gerechnet wurde
+    gerechnet, ziel_rechnen = heute_gerechnet(con), rechnen_ziel(con)
+    if ziel_rechnen:
+        rechnen = {"satz": Markup("Rechnen %s") % zahl(f"{gerechnet[0]} / {ziel_rechnen}"), "pfad": url_for("rechnen.gemischt")}
+    elif gerechnet[0]:
+        rechnen = {"satz": Markup("Heute gerechnet: %s") % zahl(f"{gerechnet[0]} · {round(100 * gerechnet[1] / gerechnet[0])} %"),
+                   "pfad": url_for("rechnen.index")}
+    else:
+        rechnen = None
+    if mankai:
+        reife_satz = "Volle Blüte, prüfungsreif"  # im Web hinter dem Kanji 満開, deshalb ohne Punkt
+    elif prozent >= 80:
+        reife_satz = "Fast da: noch zwei bestandene Simulationen in Folge."
+    elif prozent > 0:
+        reife_satz = "Anteil der Prüfungspunkte, die bei dir sitzen."
+    else:
+        reife_satz = "Zählt die Punkte, die bei dir sicher sitzen."
+    von = max(station["position"] - 2, 0) if station else 0
+    serie = tagesziel.lernserie(con)
     return dict(
         gruss=begruessung(datetime.now().hour),
         datum=datum_lang(heute),
         datum_iso=heute.isoformat(),
+        satz=satz,
+        weiter={"titel": "Weiter üben", "pfad": url_for("keiko.index", extra=1)} if ziel["erreicht"]
+        else {"titel": "Los geht’s", "pfad": url_for("keiko.index")},
+        knoepfe=[{"titel": f"{titel} · {n}", "pfad": pfad_} for titel, n, pfad_ in (
+            ("Fehlerkorb", rot, url_for("keiko.index", modus="fehler")),
+            ("Grundwissen", grundwissen["faellig"], url_for("keiko.grundwissen"))) if n],
         termin=termin,
         termin_lang=datum_lang(date.fromisoformat(termin)).split(", ")[1] + f" {termin[:4]}" if termin else "",
+        termin_text=termin_text,
         reife=con.execute("SELECT neu, rot, gelb, gruen FROM v_pruefungsreife").fetchone(),
-        tage=tagesziel.tage_bis_pruefung(con),
+        reife_satz=reife_satz,
+        tage=tage,
         ziel=ziel,
-        rot=con.execute("SELECT COUNT(*) FROM karte WHERE status = 'rot' AND teilaufgabe_id IN (SELECT teilaufgabe_id FROM v_teilaufgabe)").fetchone()[0],
-        # grobe Schätzung: neue Teilaufgaben brauchen länger als Wiederholungen
-        minuten=4 * ziel["neu_offen"] + 2 * ziel["wdh_offen"],
+        rot=rot,
+        minuten=minuten,
         prozent=prozent,
         mankai=mankai,
         stationen=stationen,
-        station=next((s for s in stationen if s["aktuell"]), None),
-        lernserie=tagesziel.lernserie(con),
-        woche=[t for w in raster[-2:] for t in w if not t["zukunft"]][-7:],
+        station=station,
+        station_text=f"{station['sicher']} von {station['gesamt']} Teilaufgaben sicher" if station else None,
+        steine=stationen[von:von + 7],  # die Station davor und die danach
+        lernserie=serie,
+        lernserie_satz=Markup("%s %s in Folge") % (zahl(serie), "Tag" if serie == 1 else "Tage"),
+        woche=woche,
         kalender=raster,
         themen=themen,
         luecken=luecken(con),
-        grundwissen=karten.begriffe(con, []),
         laufend=simulation.laufende(con),
-        gerechnet=heute_gerechnet(con),
-        rechnen_ziel=rechnen_ziel(con),
+        gerechnet=gerechnet,
+        rechnen_ziel=ziel_rechnen,
+        rechnen=rechnen,
         # nur für alle, die schon gelernt haben; wer gerade die Einführung gemacht hat, kennt alles
         neu=NEU_IN_SAKU if einstellung(con, "neu_gesehen") != NEU_IN_SAKU
         and con.execute("SELECT 1 FROM bewertung LIMIT 1").fetchone() else None,
@@ -111,31 +181,98 @@ def uebersicht(con) -> dict:
     )
 
 
+@bp.app_template_global()
+def wochenrueckblick(w: dict | None) -> dict | None:
+    """Der Wochenrückblick (lernen/rueckblick.woche) in Zahlen und Worten, für heute/_woche.html (Heute, Verlauf) und die App."""
+    if not w:
+        return None
+    pfeil = "↑" if w["n"] > w["davor"] else "↓" if w["n"] < w["davor"] else "="
+    zahlen = [{"zahl": w["n"], "text": "Bewertung" if w["n"] == 1 else "Bewertungen",
+               "zusatz": Markup('<span aria-hidden="true">%s</span> Vorwoche %s') % (pfeil, w["davor"])},
+              {"zahl": w["sicher"], "text": "sicher geworden", "zusatz": None},
+              {"zahl": f"{round(100 * w['quote'])} %", "text": "gewusst ✓", "zusatz": None}]
+    gerechnet, richtig = w["rechnen"]
+    if gerechnet:
+        zahlen.append({"zahl": gerechnet, "text": "gerechnet", "zusatz": f"{round(100 * richtig / gerechnet)} % richtig"})
+
+    def thema(t: dict | None) -> dict | None:
+        return t and {"name": t["name"], "text": f"{round(100 * t['quote'])} % ✓", "pfad": url_for("keiko.index", thema=t["id"])}
+    return {"zahlen": zahlen, "staerkstes": thema(w["staerkstes"]), "schwaechstes": thema(w["schwaechstes"])}
+
+
 @bp.get("/fahrplan", endpoint="fahrplan")  # die Funktion heißt anders als das Modul fahrplan
 def fahrplan_seite():
     """Fahrplan bis zur Prüfung: Prognose der Wiederholungen, Tempo, Abdeckung nach Prüfungsgewicht, was am meisten bringt."""
     con = db()
-    if not con.execute("SELECT 1 FROM teilaufgabe LIMIT 1").fetchone():
+    if leer(con):
         return render_template("heute/fahrplan.html", leer=True)
     return render_template("heute/fahrplan.html", **fahrplan_werte(con, 30 if request.args.get("tage") == "30" else 14))
 
 
 def fahrplan_werte(con, spanne: int) -> dict:
-    """Alles, was der Fahrplan zeigt, für die Seite und die Schnittstelle der App (api/heute.py)."""
+    """Alles, was der Fahrplan zeigt, Zahlen und fertige Sätze, für die Seite und die Schnittstelle der App (api/heute.py)."""
     heute = date.today()
     ziel = tagesziel.tagesziel(con, heute)
+    tage, ap1 = tagesziel.tage_bis_pruefung(con, heute), einstellung(con, "teil") == "AP1"
+    kennzahlen = [] if tage is None or tage < 0 else [
+        {"etikett": "Bis zur Prüfung", "zahl": tage, "text": "Tag" if tage == 1 else "Tage"},
+        {"etikett": "Lerntage", "zahl": tagesziel.lerntage(con, heute), "text": f"nach {einstellung(con, 'puffer_tage', '7')} Tagen Puffer"},
+        {"etikett": "Tempo heute", "zahl": ziel["neu"], "text": "neue laut Tagesziel"}]
+    prognose = fahrplan.prognose(con, heute, spanne, ziel)
+    for t in prognose:
+        text = f"{t['tag']:%d.%m.}: {anzahl(t['wdh'], 'Wiederholung', 'Wiederholungen')}, {t['neu']} neue"
+        t |= {"buchstabe": TAGE[t["tag"].weekday()], "text": text,
+              "vorgelesen": ("Heute, " if t["heute"] else "") + text + (", Prüfung" if t["pruefung"] else "")}
+    abdeckung = fahrplan.abdeckung(con)
+    gesamt = abdeckung["gesamt"]
+    for a in (gesamt, *abdeckung["bereiche"], *(th for b in abdeckung["bereiche"] for th in b["themen"])):
+        a["text"] = f"{round(a['sicher'])} % sicher · {round(a['punkte'])} P."
+    gesamt["satz"] = Markup("%s der Prüfungspunkte sitzen sicher%s.") % (
+        zahl(f"{round(gesamt['sicher'])} %"), f", {round(gesamt['aufbau'])} % sind im Aufbau" if gesamt["aufbau"] >= 0.5 else "")
     return dict(
+        titel=f"Bis zur {pruefungsteil(con)}",
+        kennzahlen=kennzahlen,  # leer ohne kommenden Termin, dann sagt hinweis, warum
+        hinweis=None if kennzahlen else "Noch kein Prüfungstermin." if tage is None else TERMIN_VORBEI,
         spanne=spanne,
-        tage=tagesziel.tage_bis_pruefung(con, heute),
-        lerntage=tagesziel.lerntage(con, heute),
-        puffer=einstellung(con, "puffer_tage", "7"),
-        ziel=ziel,
-        prognose=fahrplan.prognose(con, heute, spanne, ziel),
-        tempo=fahrplan.tempo(con, heute),
-        abdeckung=fahrplan.abdeckung(con),
-        gewinn=fahrplan.gewinn(con),
-        termin_name=lambda i: termin_name(i, einstellung(con, "teil") == "AP1"),
+        tage=tage,
+        prognose=prognose,
+        tempo=tempo_saetze(fahrplan.tempo(con, heute)),
+        abdeckung=abdeckung,
+        gewinn=[th | {"punkte": f"+{round(th['gewinn'])} P.",
+                      "text": f"{anzahl(th['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')} · zuletzt {termin_name(th['letzter_termin'], ap1)}"
+                              f" · {round(100 * th['beherrschung'])} % Lernstand"} for th in fahrplan.gewinn(con)],
     )
+
+
+def tempo_saetze(t: dict) -> dict:
+    """Tempo und Prognose in Sätzen (t aus fahrplan.tempo): titel, mit Tempo der satz, klein und ohne Termin der hinweis."""
+    schnitt = "" if t["schnitt"] is None else komma(round(t["schnitt"], 1))
+    bis = f" Mit {t['noetig']} am Tag schaffst du es bis {t['letzter']:%d.%m.%Y}." if t["termin"] else ""
+    satz = None
+    if not t["rest"]:
+        titel, klein = "Alles einmal gesehen.", "Jede Teilaufgabe im Umfang hast du schon geübt. Jetzt zählen die Wiederholungen."
+    elif t["schnitt"] is None:
+        titel = "Noch kein Tempo."
+        klein = f"Nach deinem ersten Lerntag rechnet Saku hier hoch, wann du alle {t['rest']} neuen Teilaufgaben gesehen hast." + (
+            f" Für deinen Termin reichen {t['noetig']} am Tag." if t["termin"] else "")
+    else:
+        titel = Markup("%s neue am Tag") % zahl(schnitt)
+        if not t["fertig"]:
+            satz = "In deinen letzten Lerntagen kamen keine neuen dazu." + bis
+        else:
+            satz = f"Bei {schnitt} neuen am Tag bist du am {t['fertig']:%d.%m.%Y} durch"
+            if t["termin"]:
+                abstand = t["abstand"]
+                satz += " – " + (f"{anzahl(abstand, 'Tag', 'Tage')} vor der Prüfung" if abstand > 0
+                                 else f"{anzahl(-abstand, 'Tag', 'Tage')} nach der Prüfung" if abstand < 0 else "am Tag der Prüfung") + "."
+                satz += bis if t["fertig"] > t["letzter"] else " Danach bleibt Zeit für Wiederholungen und Simulationen."
+            else:
+                satz += "."
+        klein = f"Schnitt der letzten {anzahl(t['lerntage'], 'Lerntag', 'Lerntage')} · noch {t['rest']} neue" + (
+            f" · letzter Lerntag vor dem Puffer {t['letzter']:%d.%m.}" if t["termin"] else "")
+    hinweis = None if t["termin"] else Markup('<a href="%s">Trag deinen Prüfungstermin ein</a>, dann vergleicht Saku dein Tempo mit dem '
+                                              'Termin.') % url_for("kern.einstellungen", _anchor="termin")
+    return {"titel": titel, "satz": satz, "klein": klein, "hinweis": hinweis}
 
 
 @bp.get("/fahrplan.ics")
@@ -192,7 +329,7 @@ def _termin(con) -> dict:
 @bp.get("/willkommen")
 def willkommen():
     con = db()
-    if not con.execute("SELECT 1 FROM teilaufgabe LIMIT 1").fetchone():
+    if leer(con):
         return redirect(url_for("heute.index"))
     zahlen = con.execute(f"""SELECT
         (SELECT COUNT(DISTINCT termin_index) FROM v_teilaufgabe) AS termine,

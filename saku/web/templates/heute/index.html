@@ -15,19 +15,19 @@
   <div class="held-links">
     <p class="etikett"><span lang="ja" aria-hidden="true">今日</span> {{ datum }}</p>
     <h1 class="held-titel"><span lang="ja">{{ gruss[0] }}</span> {{ gruss[1] }}</h1>
+    {# Sätze und Knöpfe: routen/heute.uebersicht, dieselben wie in der App #}
     <p class="held-satz">
-      {% if ziel.erreicht %}Für heute ist alles geschafft. <span lang="ja">お疲れ様</span>.
-      {% else %}{{ ziel.neu_offen }} {{ 'neue Teilaufgabe' if ziel.neu_offen == 1 else 'neue Teilaufgaben' }}{% if ziel.wdh_offen %} und {{ ziel.wdh_offen }} {{ 'Wiederholung' if ziel.wdh_offen == 1 else 'Wiederholungen' }}{% endif %}, etwa {{ minuten }} Minuten.{% endif %}
+      {{ satz }}{% if ziel.erreicht %} <span lang="ja">お疲れ様</span>.{% endif %}
     </p>
     <div class="zeile held-knoepfe">
-      <a class="btn" data-size="lg" data-taste="Enter" href="{{ url_for('keiko.index', extra=1) if ziel.erreicht else url_for('keiko.index') }}">{{ 'Weiter üben' if ziel.erreicht else 'Los geht’s' }} {{ m.taste('↵') }}</a>
-      {% if rot %}<a class="btn held-zweit" data-size="lg" href="{{ url_for('keiko.index', modus='fehler') }}">Fehlerkorb · {{ rot }}</a>{% endif %}
-      {% if grundwissen.faellig %}<a class="btn held-zweit" data-size="lg" href="{{ url_for('keiko.grundwissen') }}">Grundwissen · {{ grundwissen.faellig }}</a>{% endif %}
+      <a class="btn" data-size="lg" data-taste="Enter" href="{{ weiter.pfad }}">{{ weiter.titel }} {{ m.taste('↵') }}</a>
+      {% for k in knoepfe %}<a class="btn held-zweit" data-size="lg" href="{{ k.pfad }}">{{ k.titel }}</a>
+      {% endfor %}
     </div>
   </div>
   {% if tage is none %}
   <form class="heute-termin" method="post" action="{{ url_for('heute.termin') }}">
-    <label class="etikett" for="heute-termin">Wann ist deine {{ umfang.teil }}?</label>
+    <label class="etikett" for="heute-termin">{{ termin_text }}</label>
     <div class="zeile">
       <input class="input" type="date" id="heute-termin" name="pruefungstermin" required min="{{ datum_iso }}">
       <button class="btn held-zweit" type="submit">Eintragen</button>
@@ -37,11 +37,11 @@
   {% elif tage >= 0 %}
   <a class="held-countdown" href="{{ url_for('heute.fahrplan') }}" title="Fahrplan bis zur Prüfung">
     <span class="held-zahl zahl">{{ tage }}</span>
-    <span class="held-einheit">{{ 'Tag' if tage == 1 else 'Tage' }} bis zur {{ umfang.teil }}</span>
+    <span class="held-einheit">{{ termin_text }}</span>
     <span class="held-datum">{{ termin_lang }} · Fahrplan</span>
   </a>
   {% else %}
-  <p class="held-countdown"><span>Der Termin liegt hinter dir.</span> <a href="{{ url_for('kern.einstellungen') }}">Neuen eintragen</a></p>
+  <p class="held-countdown"><span>{{ termin_text }}</span> <a href="{{ url_for('kern.einstellungen') }}">Neuen eintragen</a></p>
   {% endif %}
 </div>
 {% endcall %}
@@ -68,14 +68,14 @@
       <p class="klein gedaempft">Neue Teilaufgaben kommen in der Reihenfolge deines Lernpfads, fällige Wiederholungen zuerst.</p>
       {# Rechnen hat ein eigenes kleines Ziel (Einstellungen, 0 = aus); das Tagesziel der Teilaufgaben bleibt, wie es ist #}
       {% if rechnen_ziel %}
-      <a class="klein heute-rechnen" href="{{ url_for('rechnen.gemischt') }}"
+      <a class="klein heute-rechnen" href="{{ rechnen.pfad }}"
          title="{% if gerechnet[0] %}{{ gerechnet[1] }} von {{ gerechnet[0] }} richtig · {% endif %}Gemischt üben, fällige Arten zuerst">
-        <span lang="ja" aria-hidden="true">算</span> Rechnen <span class="zahl">{{ gerechnet[0] }} / {{ rechnen_ziel }}</span>
+        <span lang="ja" aria-hidden="true">算</span> {{ rechnen.satz }}
         <span class="linie-fortschritt heute-rechnen-balken" aria-hidden="true"><span style="width: {{ [100, 100 * gerechnet[0] / rechnen_ziel]|min }}%"></span></span>
         {{ '✓' if gerechnet[0] >= rechnen_ziel else '→' }}</a>
       {% elif gerechnet[0] %}
-      <a class="klein heute-rechnen" href="{{ url_for('rechnen.index') }}" title="{{ gerechnet[1] }} von {{ gerechnet[0] }} richtig">
-        <span lang="ja" aria-hidden="true">算</span> Heute gerechnet: <span class="zahl">{{ gerechnet[0] }} · {{ (100 * gerechnet[1] / gerechnet[0])|round|int }} %</span> →</a>
+      <a class="klein heute-rechnen" href="{{ rechnen.pfad }}" title="{{ gerechnet[1] }} von {{ gerechnet[0] }} richtig">
+        <span lang="ja" aria-hidden="true">算</span> {{ rechnen.satz }} →</a>
       {% endif %}
     </section>
 
@@ -93,7 +93,7 @@
           <li>{{ m.status('neu') }} <span class="zahl">{{ reife.neu or 0 }}</span></li>
         </ul>
       </div>
-      <p class="klein gedaempft">{% if mankai %}{{ m.wort('満開', 'Volle Blüte, prüfungsreif') }}{% elif prozent >= 80 %}Fast da: noch zwei bestandene Simulationen in Folge.{% elif prozent > 0 %}Anteil der Prüfungspunkte, die bei dir sitzen.{% else %}Zählt die Punkte, die bei dir sicher sitzen.{% endif %}</p>
+      <p class="klein gedaempft">{% if mankai %}{{ m.wort('満開', reife_satz) }}{% else %}{{ reife_satz }}{% endif %}</p>
     </a>
 
     {% if station %}
@@ -102,22 +102,21 @@
         <span class="klein gedaempft zahl">{{ station.position }} / {{ stationen|length }}</span></header>
       <p class="kachel-titel">{{ station.titel }}</p>
       <ol class="mini-steine" aria-hidden="true">
-        {% set von = [station.position - 2, 0]|max %}
-        {% for s in stationen[von:von + 7] %}
+        {% for s in steine %}
         <li class="stein mini-stein{{ ' mini-stein--fertig' if s.bestanden }}{{ ' mini-stein--aktuell' if s.aktuell }}"></li>
         {% endfor %}
       </ol>
-      <p class="klein gedaempft">{{ station.sicher }} von {{ station.gesamt }} Teilaufgaben sicher</p>
+      <p class="klein gedaempft">{{ station_text }}</p>
     </a>
     {% endif %}
 
     <section class="flaeche kachel" aria-labelledby="serie-titel">
       <header class="karte-kopf"><p class="etikett" id="serie-titel"><span lang="ja" aria-hidden="true">連</span> Lernserie</p></header>
-      <p class="kachel-zahl"><span class="zahl">{{ lernserie }}</span> {{ 'Tag' if lernserie == 1 else 'Tage' }} in Folge</p>
+      <p class="kachel-zahl">{{ lernserie_satz }}</p>
       <ol class="heute-woche" aria-label="Die letzten sieben Tage">
         {% for t in woche %}
-        <li class="{{ 'gelernt' if t.n }}{{ ' heute-tag' if loop.last }}" title="{{ t.tag.strftime('%d.%m.') }}: {{ t.n }} {{ 'Übung' if t.n == 1 else 'Übungen' }}">
-          <span aria-hidden="true">{{ 'MDMDFSS'[t.tag.weekday()] }}</span>
+        <li class="{{ 'gelernt' if t.n }}{{ ' heute-tag' if loop.last }}" title="{{ t.text }}">
+          <span aria-hidden="true">{{ t.buchstabe }}</span>
         </li>
         {% endfor %}
       </ol>

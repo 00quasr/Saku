@@ -82,6 +82,7 @@ final class RechnenTests: XCTestCase {
         let ergebnis: Rechnen.Sprintergebnis = try beispiel("rechnen-sprint-ergebnis")
         XCTAssertEqual(ergebnis.aufgaben.count, 5)
         XCTAssertEqual(ergebnis.aufgaben.first?.punkteText, "20 von 20 Punkten")
+        XCTAssertEqual(ergebnis.aufgaben.map(\.rechenwegOffen), [false, true, true, true, true])
         XCTAssertTrue(ergebnis.noteText.hasPrefix("Note "))
         XCTAssertFalse(ergebnis.bestanden)
     }

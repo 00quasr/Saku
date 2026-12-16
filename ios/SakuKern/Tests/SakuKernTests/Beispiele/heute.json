@@ -78,12 +78,12 @@
     "schwaechstes": {
       "name": "Modellierung mit UML",
       "pfad": "/keiko/?thema=5",
-      "text": "0 % gewusst"
+      "text": "0 % ✓"
     },
     "staerkstes": {
       "name": "Projektmanagement",
       "pfad": "/keiko/?thema=2",
-      "text": "100 % gewusst"
+      "text": "100 % ✓"
     },
     "zahlen": [
       {
@@ -97,7 +97,7 @@
         "zusatz": null
       },
       {
-        "text": "gewusst",
+        "text": "gewusst ✓",
         "zahl": "50 %",
         "zusatz": null
       },

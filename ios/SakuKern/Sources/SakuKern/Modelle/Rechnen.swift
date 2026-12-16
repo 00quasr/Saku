@@ -174,6 +174,8 @@ enum Rechnen {
         struct Aufgabe: Decodable, Equatable {
             let punkteText: String
             let felder: [Feldergebnis]
+            /// Nicht die vollen Punkte: der Rechenweg steht gleich offen da.
+            let rechenwegOffen: Bool
             let rechenwegHtml: String?
         }
 

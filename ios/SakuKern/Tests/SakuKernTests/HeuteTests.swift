@@ -33,6 +33,7 @@ final class HeuteTests: XCTestCase {
 
     func testFahrplan() throws {
         let fahrplan: Fahrplan = try beispiel("fahrplan")
+        XCTAssertFalse(fahrplan.leer)
         XCTAssertEqual(fahrplan.titel, "Bis zur AP2")
         XCTAssertEqual(fahrplan.kennzahlen.map(\.etikett), ["Bis zur Prüfung", "Lerntage", "Tempo heute"])
         XCTAssertEqual(fahrplan.prognose.count, 14)
@@ -42,6 +43,13 @@ final class HeuteTests: XCTestCase {
         XCTAssertEqual(fahrplan.abdeckung.bereiche.first?.themen.first?.name, "Projektmanagement")
         XCTAssertEqual(fahrplan.gewinn.first?.punkte, "+32 P.")
         XCTAssertEqual(fahrplan.meilensteine.last?.titel, "Prüfung AP2")
+    }
+
+    func testFahrplanAufLeererDatenbank() throws {
+        let fahrplan: Fahrplan = try beispiel("fahrplan_leer")
+        XCTAssertTrue(fahrplan.leer)
+        XCTAssertTrue(fahrplan.gewinn.isEmpty)
+        XCTAssertTrue(fahrplan.abdeckung.bereiche.isEmpty)
     }
 
     func testTagesdatum() {

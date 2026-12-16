@@ -11,20 +11,24 @@ struct FahrplanAnsicht: View {
         Laden(kennung: spanne) {
             try await sitzung.hole("fahrplan", ["tage": String(spanne)]) as Fahrplan
         } inhalt: { fahrplan in
-            ScrollView {
-                VStack(spacing: 16) {
-                    kopf(fahrplan)
-                    prognose(fahrplan)
-                    tempo(fahrplan.tempo)
-                    abdeckung(fahrplan.abdeckung)
-                    gewinn(fahrplan.gewinn)
-                    if !fahrplan.meilensteine.isEmpty { meilensteine(fahrplan.meilensteine) }
+            if fahrplan.leer {
+                HeuteLeerHinweis()
+            } else {
+                ScrollView {
+                    VStack(spacing: 16) {
+                        kopf(fahrplan)
+                        prognose(fahrplan)
+                        tempo(fahrplan.tempo)
+                        abdeckung(fahrplan.abdeckung)
+                        gewinn(fahrplan.gewinn)
+                        if !fahrplan.meilensteine.isEmpty { meilensteine(fahrplan.meilensteine) }
+                    }
+                    .frame(maxWidth: 760)
+                    .padding(16)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: 760)
-                .padding(16)
-                .frame(maxWidth: .infinity)
+                .foregroundStyle(Color.sumi)
             }
-            .foregroundStyle(Color.sumi)
         }
         .background(Color.washi)
         .navigationTitle("Fahrplan")
@@ -209,5 +213,13 @@ struct FahrplanAnsicht: View {
             }
         }
         .karte()
+    }
+}
+
+/// Auf dem Server gibt es noch keine Teilaufgaben: derselbe Hinweis wie auf Heute statt eines Fahrplans aus lauter Nullen.
+struct HeuteLeerHinweis: View {
+    var body: some View {
+        ContentUnavailableView("Noch ist der Garten leer.", systemImage: "leaf",
+                               description: Text("Auf diesem Server gibt es noch keine Teilaufgaben. Lege dort deine Prüfungen in data/pdfs und starte die Analyse."))
     }
 }
