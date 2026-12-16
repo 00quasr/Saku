@@ -18,6 +18,10 @@
       {
         "pfad": "/keiko/?modus=neu",
         "titel": "Neue Teilaufgaben · 4"
+      },
+      {
+        "pfad": "/keiko/grundwissen",
+        "titel": "Grundwissen"
       }
     ]
   },

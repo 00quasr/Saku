@@ -1,0 +1,110 @@
+{
+  "filter": [
+    {
+      "anzahl": 3,
+      "ergebnis": null,
+      "gewaehlt": true,
+      "titel": "Alle",
+      "zeichen": null
+    },
+    {
+      "anzahl": 1,
+      "ergebnis": 1,
+      "gewaehlt": false,
+      "titel": "Nicht gewusst",
+      "zeichen": "✗"
+    },
+    {
+      "anzahl": 1,
+      "ergebnis": 2,
+      "gewaehlt": false,
+      "titel": "Teilweise",
+      "zeichen": "~"
+    },
+    {
+      "anzahl": 1,
+      "ergebnis": 3,
+      "gewaehlt": false,
+      "titel": "Gewusst",
+      "zeichen": "✓"
+    }
+  ],
+  "leer": null,
+  "naechste_seite": null,
+  "rueckblick": {
+    "schwaechstes": null,
+    "staerkstes": {
+      "name": "Projektmanagement",
+      "pfad": "/keiko/?thema=2",
+      "text": "33 % gewusst"
+    },
+    "zahlen": [
+      {
+        "text": "Bewertungen",
+        "zahl": "3",
+        "zusatz": "↑ Vorwoche 0"
+      },
+      {
+        "text": "sicher geworden",
+        "zahl": "0",
+        "zusatz": null
+      },
+      {
+        "text": "gewusst",
+        "zahl": "33 %",
+        "zusatz": null
+      }
+    ]
+  },
+  "tage": [
+    {
+      "bewertungen": [
+        {
+          "bereich": "Planen eines Softwareproduktes",
+          "ergebnis": 2,
+          "kennung": "Sommer 2023 · Aufgabe 1 b",
+          "pfad": "/keiko/?teilaufgabe=2",
+          "punkte": null,
+          "quelle": "Simulation",
+          "uhrzeit": "12:00",
+          "wort": "teilweise",
+          "zeichen": "~"
+        },
+        {
+          "bereich": "Planen eines Softwareproduktes",
+          "ergebnis": 3,
+          "kennung": "Sommer 2023 · Aufgabe 1 a",
+          "pfad": "/keiko/?teilaufgabe=1",
+          "punkte": "5 / 6",
+          "quelle": "Sensei",
+          "uhrzeit": "12:00",
+          "wort": "gewusst",
+          "zeichen": "✓"
+        }
+      ],
+      "datum": "2026-12-16",
+      "name": "Heute",
+      "summe": "2 Bewertungen · 2 Teilaufgaben · ✓ 1 · ~ 1 · ✗ 0",
+      "summe_vorlesen": "2 Bewertungen · 2 Teilaufgaben · gewusst 1 · teilweise 1 · nicht gewusst 0"
+    },
+    {
+      "bewertungen": [
+        {
+          "bereich": "Planen eines Softwareproduktes",
+          "ergebnis": 1,
+          "kennung": "Sommer 2023 · Aufgabe 1 a",
+          "pfad": "/keiko/?teilaufgabe=1",
+          "punkte": null,
+          "quelle": "selbst",
+          "uhrzeit": "12:00",
+          "wort": "nicht gewusst",
+          "zeichen": "✗"
+        }
+      ],
+      "datum": "2026-12-15",
+      "name": "Gestern",
+      "summe": "1 Bewertung · 1 Teilaufgabe · ✓ 0 · ~ 0 · ✗ 1 · etwa 2 min",
+      "summe_vorlesen": "1 Bewertung · 1 Teilaufgabe · gewusst 0 · teilweise 0 · nicht gewusst 1 · etwa 2 min"
+    }
+  ]
+}

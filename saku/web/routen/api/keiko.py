@@ -125,7 +125,7 @@ def _abschluss(k: dict) -> dict:
         weiter.insert(0, _verweis("Weiter üben", "keiko.index", extra=1))
     weiter += [_verweis(f"{web.MODI[modus]} · {k[zahl]}", "keiko.index", modus=modus)
                for modus, zahl in (("fehler", "rot"), ("neu", "neu"), ("markiert", "markiert")) if k[zahl]]
-    # Grundwissen kommt dazu, sobald die App die Begriffs-Karten zeigt
+    weiter.append(_verweis("Grundwissen", "keiko.grundwissen"))
     return {
         "art": k["art"], "titel": titel, "text": text, "weiter": weiter,
         "sicher_heute": [_verweis(_satz("kennung", s), "keiko.index", teilaufgabe=s["teilaufgabe_id"]) for s in k["sicher_heute"]],
