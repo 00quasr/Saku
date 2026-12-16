@@ -1,0 +1,30 @@
+{# SQL und Pseudocode nach dem Prüfen, für die Karte und die App (routen/rechnen.auswertung). vergleich aus versuch,
+   offen: nicht alles richtig. Eingerückt wie in der Karte, in der es steht. #}
+{% import "keiko/_bausteine.html" as k %}
+{% if vergleich.faelle %}{% if offen %}
+    {# Pseudocode: je Testfall erwartet und erhalten, ein Abbruch mit seiner Meldung #}
+    <div class="tabelle-rahmen code-faelle">
+      <table class="table">
+        <thead><tr><th scope="col">Eingaben</th><th scope="col">Erwartet</th><th scope="col">Dein Programm</th></tr></thead>
+        <tbody>
+          {% for f in vergleich.faelle %}
+          <tr class="code-fall--{{ 'richtig' if f.ok else 'falsch' }}">
+            <td><code>{{ f.eingaben }}</code></td>
+            <td><code>{{ f.erwartet or '(keine Ausgabe)' }}</code></td>
+            <td><span class="rechnen-marke" aria-label="{{ 'richtig' if f.ok else 'falsch' }}">{{ '✓' if f.ok else '✕' }}</span>
+              {% if f.abbruch %}<span class="code-abbruch">{{ f.erhalten }}</span>{% else %}<code>{{ f.erhalten or '(keine Ausgabe)' }}</code>{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+{% endif %}{% else %}
+    {# SQL: was abweicht und beide Ergebnisse; aufgegeben das Ergebnis der Musterlösung #}
+    <div class="stapel rechnen-sql-vergleich">
+      {% if vergleich.hinweise %}<ul class="sql-hinweise">{% for h in vergleich.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
+      {% if offen %}{% for erwartet, eigenes in vergleich.tabellen %}
+      <div class="sql-vergleich">{% for t in (erwartet, eigenes) if t %}{{ k.sql_tabelle(t) }}{% endfor %}</div>
+      {% endfor %}{% endif %}
+      {% if vergleich.muster %}<p class="etikett">Ergebnis der Musterlösung</p>{% for t in vergleich.muster %}{{ k.sql_tabelle(t) }}{% endfor %}{% endif %}
+    </div>
+{% endif %}

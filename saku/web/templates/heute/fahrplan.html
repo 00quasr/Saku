@@ -8,7 +8,6 @@
   <span class="b-gruen" style="width: {{ a.sicher }}%"></span><span class="b-gelb" style="width: {{ a.aufbau }}%"></span><span class="b-rest" style="width: {{ a.nie }}%"></span>
 </span>
 {% endmacro %}
-{% macro tage_text(n) %}{{ n }} {{ 'Tag' if n == 1 else 'Tage' }}{% endmacro %}
 
 {% block inhalt %}
 {% if leer %}
@@ -21,16 +20,17 @@
 <div class="held">
   <div class="held-links">
     <p class="etikett"><span lang="ja" aria-hidden="true">日程</span> Fahrplan</p>
-    <h1 class="titel">Bis zur {{ umfang.teil }}</h1>
+    <h1 class="titel">{{ titel }}</h1>
   </div>
-  {% if tage is not none and tage >= 0 %}
+  {# Zahlen und Sätze dieser Seite: routen/heute.fahrplan_werte, dieselben wie in der App #}
+  {% if kennzahlen %}
   <dl class="fahrplan-kennzahlen">
-    <div><dt class="etikett">Bis zur Prüfung</dt><dd class="fahrplan-zahl zahl">{{ tage }}</dd><dd class="klein">{{ 'Tag' if tage == 1 else 'Tage' }}</dd></div>
-    <div><dt class="etikett">Lerntage</dt><dd class="fahrplan-zahl zahl">{{ lerntage }}</dd><dd class="klein">nach {{ puffer }} Tagen Puffer</dd></div>
-    <div><dt class="etikett">Tempo heute</dt><dd class="fahrplan-zahl zahl">{{ ziel.neu }}</dd><dd class="klein">neue laut Tagesziel</dd></div>
+    {% for k in kennzahlen %}
+    <div><dt class="etikett">{{ k.etikett }}</dt><dd class="fahrplan-zahl zahl">{{ k.zahl }}</dd><dd class="klein">{{ k.text }}</dd></div>
+    {% endfor %}
   </dl>
   {% else %}
-  <p class="held-countdown"><span>{{ 'Der Termin liegt hinter dir.' if tage is not none else 'Noch kein Prüfungstermin.' }}</span>
+  <p class="held-countdown"><span>{{ hinweis }}</span>
     <a href="{{ url_for('kern.einstellungen', _anchor='termin') }}">Termin eintragen</a></p>
   {% endif %}
 </div>
@@ -53,15 +53,14 @@
       <div class="saeulen-rahmen">
         <ol class="saeulen" style="--spalten: {{ spanne }}" aria-label="Wiederholungen und neue Teilaufgaben je Tag">
           {% for t in prognose %}
-          {% set text = t.tag.strftime('%d.%m.') ~ ': ' ~ t.wdh ~ (' Wiederholung' if t.wdh == 1 else ' Wiederholungen') ~ ', ' ~ t.neu ~ ' neue' %}
-          <li class="{{ 'saeule-heute' if t.heute }}{{ ' saeule-pruefung' if t.pruefung }}" title="{{ text }}{{ ' · Prüfung' if t.pruefung }}">
+          <li class="{{ 'saeule-heute' if t.heute }}{{ ' saeule-pruefung' if t.pruefung }}" title="{{ t.text }}{{ ' · Prüfung' if t.pruefung }}">
             <span class="saeule" aria-hidden="true">
               <span class="saeule-wdh" style="height: {{ 100 * t.wdh / hoechst }}%"></span>
               <span class="saeule-neu" style="height: {{ 100 * t.neu / hoechst }}%"></span>
               <span class="saeule-wert zahl">{% if t.pruefung %}{{ m.icon('flag') }}{% elif t.summe %}{{ t.summe }}{% endif %}</span>
             </span>
-            <span class="saeule-tag zahl" aria-hidden="true">{{ 'MDMDFSS'[t.tag.weekday()] }}<br>{{ t.tag.day }}</span>
-            <span class="fahrplan-versteckt">{{ 'Heute, ' if t.heute }}{{ text }}{{ ', Prüfung' if t.pruefung }}</span>
+            <span class="saeule-tag zahl" aria-hidden="true">{{ t.buchstabe }}<br>{{ t.tag.day }}</span>
+            <span class="fahrplan-versteckt">{{ t.vorgelesen }}</span>
           </li>
           {% endfor %}
         </ol>
@@ -77,26 +76,14 @@
     <section class="flaeche kachel" aria-labelledby="tempo-titel">
       <header class="karte-kopf"><p class="etikett" id="tempo-titel"><span lang="ja" aria-hidden="true">速</span> Tempo und Prognose</p></header>
       {% set t = tempo %}
-      {% if not t.rest %}
-      <p class="kachel-titel">Alles einmal gesehen.</p>
-      <p class="klein gedaempft">Jede Teilaufgabe im Umfang hast du schon geübt. Jetzt zählen die Wiederholungen.</p>
-      {% elif t.schnitt is none %}
-      <p class="kachel-titel">Noch kein Tempo.</p>
-      <p class="klein gedaempft">Nach deinem ersten Lerntag rechnet Saku hier hoch, wann du alle {{ t.rest }} neuen Teilaufgaben gesehen hast.{% if t.termin %} Für deinen Termin reichen {{ t.noetig }} am Tag.{% endif %}</p>
+      {% if t.satz is none %}
+      <p class="kachel-titel">{{ t.titel }}</p>
       {% else %}
-      {% set schnitt = ('%g'|format(t.schnitt|round(1)))|replace('.', ',') %}
-      <p class="kachel-zahl"><span class="zahl">{{ schnitt }}</span> neue am Tag</p>
-      <p class="fahrplan-satz">
-        {%- if not t.fertig %}In deinen letzten Lerntagen kamen keine neuen dazu.{% if t.termin %} Mit {{ t.noetig }} am Tag schaffst du es bis {{ t.letzter.strftime('%d.%m.%Y') }}.{% endif %}
-        {%- else %}Bei {{ schnitt }} neuen am Tag bist du am {{ t.fertig.strftime('%d.%m.%Y') }} durch
-          {%- if t.termin %} – {% if t.abstand > 0 %}{{ tage_text(t.abstand) }} vor der Prüfung{% elif t.abstand < 0 %}{{ tage_text(-t.abstand) }} nach der Prüfung{% else %}am Tag der Prüfung{% endif %}.
-            {%- if t.fertig > t.letzter %} Mit {{ t.noetig }} am Tag schaffst du es bis {{ t.letzter.strftime('%d.%m.%Y') }}.{% else %} Danach bleibt Zeit für Wiederholungen und Simulationen.{% endif %}
-          {%- else %}.{% endif %}
-        {%- endif -%}
-      </p>
-      <p class="klein gedaempft">Schnitt der letzten {{ t.lerntage }} {{ 'Lerntag' if t.lerntage == 1 else 'Lerntage' }} · noch {{ t.rest }} neue{% if t.termin %} · letzter Lerntag vor dem Puffer {{ t.letzter.strftime('%d.%m.') }}{% endif %}</p>
+      <p class="kachel-zahl">{{ t.titel }}</p>
+      <p class="fahrplan-satz">{{ t.satz }}</p>
       {% endif %}
-      {% if not t.termin %}<p class="klein"><a href="{{ url_for('kern.einstellungen', _anchor='termin') }}">Trag deinen Prüfungstermin ein</a>, dann vergleicht Saku dein Tempo mit dem Termin.</p>{% endif %}
+      <p class="klein gedaempft">{{ t.klein }}</p>
+      {% if t.hinweis %}<p class="klein">{{ t.hinweis }}</p>{% endif %}
     </section>
 
     {# Abdeckung: Anteil der bisher erzielbaren Prüfungspunkte, je Bereich aufklappbar bis zum Thema #}
@@ -104,20 +91,20 @@
       <header class="karte-kopf"><p class="etikett" id="abdeckung-titel">Abdeckung nach Prüfungsgewicht</p>
         <span class="zeile fahrplan-legende klein">{{ m.status('gruen') }}{{ m.status('gelb') }}{{ m.status('neu') }}</span></header>
       {% set g = abdeckung.gesamt %}
-      <p class="kachel-zahl"><span class="zahl">{{ g.sicher|round|int }} %</span> der Prüfungspunkte sitzen sicher{% if g.aufbau >= 0.5 %}, {{ g.aufbau|round|int }} % sind im Aufbau{% endif %}.</p>
+      <p class="kachel-zahl">{{ g.satz }}</p>
       {{ balken(g, gross=True) }}
       <div class="fahrplan-bereiche">
         {% for b in abdeckung.bereiche %}
         <details class="fahrplan-bereich">
           <summary>
             <span class="heute-thema-zeile"><span>{{ m.icon('chevron-right', 'fahrplan-pfeil') }} {{ b.name }}</span>
-              <span class="klein gedaempft zahl">{{ b.sicher|round|int }} % sicher · {{ b.punkte|round|int }} P.</span></span>
+              <span class="klein gedaempft zahl">{{ b.text }}</span></span>
             {{ balken(b) }}
           </summary>
           <ul class="heute-themen">
             {% for th in b.themen %}
             <li><a href="{{ url_for('keiko.index', thema=th.id) }}">
-              <span class="heute-thema-zeile"><span>{{ th.name }}</span><span class="klein gedaempft zahl">{{ th.sicher|round|int }} % sicher · {{ th.punkte|round|int }} P.</span></span>
+              <span class="heute-thema-zeile"><span>{{ th.name }}</span><span class="klein gedaempft zahl">{{ th.text }}</span></span>
               {{ balken(th) }}
             </a></li>
             {% endfor %}
@@ -137,9 +124,9 @@
         <li>
           <span class="fahrplan-gewinn-text">
             <span class="fahrplan-gewinn-name">{{ th.name }}</span>
-            <span class="klein gedaempft zahl">{{ th.teilaufgaben }} {{ 'Teilaufgabe' if th.teilaufgaben == 1 else 'Teilaufgaben' }} · zuletzt {{ termin_name(th.letzter_termin) }} · {{ (100 * th.beherrschung)|round|int }} % Lernstand</span>
+            <span class="klein gedaempft zahl">{{ th.text }}</span>
           </span>
-          <span class="zahl fahrplan-gewinn-punkte" title="erwarteter Gewinn in Prüfungspunkten">+{{ th.gewinn|round|int }} P.</span>
+          <span class="zahl fahrplan-gewinn-punkte" title="erwarteter Gewinn in Prüfungspunkten">{{ th.punkte }}</span>
           <a class="btn" data-variant="outline" data-size="sm" href="{{ url_for('keiko.index', thema=th.thema_id) }}" aria-label="{{ th.name }} üben">üben</a>
         </li>
         {% endfor %}

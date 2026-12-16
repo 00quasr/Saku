@@ -202,6 +202,8 @@ struct Fahrplan: Decodable, Equatable {
         var id: String { uid }
     }
 
+    /// Auf dem Server gibt es noch keine Teilaufgaben: wie auf Heute nur der Hinweis, wie es losgeht.
+    let leer: Bool
     let titel: String
     /// Leer ohne kommenden Termin; dann sagt `hinweis`, warum.
     let kennzahlen: [Kennzahl]

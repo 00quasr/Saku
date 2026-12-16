@@ -36,7 +36,7 @@
   {% if code %}<div class="code-editor"><pre class="code-zeilen" aria-hidden="true">{% for i in range(1, eingaben.get(f.name, '').split('\n')|length + 1) %}{{ i }}
 {% endfor %}</pre>{% endif %}
   <textarea class="textarea editor" id="{{ praefix }}{{ f.name }}" name="{{ praefix }}{{ f.name }}" rows="{{ 12 if code else 8 }}" spellcheck="false" autocapitalize="off"
-            autocomplete="off" placeholder="{{ '// dein Pseudocode' if code else 'SELECT …' }}" onkeydown="saku.editorTaste(event)"
+            autocomplete="off" placeholder="{{ rechnen_platzhalter[f.typ] }}" onkeydown="saku.editorTaste(event)"
             {% if code %}oninput="saku.zeilen(this)" onscroll="saku.zeilen(this)"{% endif %} {{ 'disabled' if fertig }} {{ 'autofocus' if f.name == erstes }}>{{ eingaben.get(f.name, '') }}</textarea>
   {% if code %}</div>{% endif %}
   {% if werkzeuge %}
@@ -75,7 +75,7 @@
       {% else %}
       <input class="input" id="{{ praefix }}{{ f.name }}" name="{{ praefix }}{{ f.name }}" aria-label="{{ name }}" value="{{ eingaben.get(f.name, '') }}"
              inputmode="{{ 'decimal' if f.typ == 'zahl' else 'text' }}" autocomplete="off" autocapitalize="off" spellcheck="false"
-             {% if f.typ == 'datum' %}placeholder="TT.MM.JJJJ"{% endif %}
+             {% if f.typ in rechnen_platzhalter %}placeholder="{{ rechnen_platzhalter[f.typ] }}"{% endif %}
              {{ 'disabled' if fertig }} {{ 'autofocus' if f.name == erstes }} onkeydown="if (event.key === 'Escape') this.blur()">
       {% endif %}
       {% if f.einheit %}<span class="gedaempft">{{ f.einheit }}</span>{% endif %}

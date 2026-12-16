@@ -1,0 +1,26 @@
+{
+  "knopf": "Probeprüfung starten",
+  "laufend": null,
+  "ueberschrift": "12 Aufgaben, 90 Minuten, 100 Punkte.",
+  "umfang": "AP2 · Anwendungsentwicklung",
+  "verlauf": [
+    {
+      "bestanden": true,
+      "datum": "16.12.2026",
+      "ergebnis": "Bestanden",
+      "id": 2,
+      "note_text": "4 · ausreichend",
+      "punkte_text": "50",
+      "umfang": "AP1"
+    },
+    {
+      "bestanden": true,
+      "datum": "16.12.2026",
+      "ergebnis": "Bestanden",
+      "id": 1,
+      "note_text": "4 · ausreichend",
+      "punkte_text": "50",
+      "umfang": "AP1"
+    }
+  ]
+}

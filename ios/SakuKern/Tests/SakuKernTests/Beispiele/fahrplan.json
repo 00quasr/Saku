@@ -116,6 +116,7 @@
       "zahl": "10"
     }
   ],
+  "leer": false,
   "meilensteine": [
     {
       "datum": "16.12.2026",

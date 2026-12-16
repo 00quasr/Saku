@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% import "rechnen/_felder.html" as r %}
-{# Probeprüfung aus den Generatoren: Startseite mit Verlauf (aufgaben None), laufendes Heft, nach der Abgabe die Auswertung #}
-{% macro umfang_name(pfad) %}{{ 'AP1 · Einrichten eines IT-gestützten Arbeitsplatzes' if pfad == 'AP1' else 'AP2 · ' ~ BERUFE.get(pfad[4:], pfad) }}{% endmacro %}
-{% macro zahl(x) %}{{ ('%g' % x)|replace('.', ',') }}{% endmacro %}
+{# Probeprüfung aus den Generatoren: Startseite mit Verlauf (aufgaben None), laufendes Heft, nach der Abgabe die Auswertung.
+   Zahlen und Sätze: routen/rechnen.probe_start und probe_heft_werte, dieselben wie in der App #}
 {% block titel %}Probeprüfung · Rechnen{% endblock %}
 {% block main_klasse %}{{ ' shiken-laeuft' if aufgaben and not fertig }}{% endblock %}
 {% block inhalt %}
@@ -11,15 +10,15 @@
 {% if not aufgaben %}
 <div class="seite eng rechnen probe">
   <section class="stapel">
-    <p class="ueberschrift">{{ anzahl }} Aufgaben, {{ minuten }} Minuten, 100 Punkte.</p>
-    <p>Saku stellt aus den Rechenaufgaben deiner Prüfung ({{ umfang_name(pfad) }}) eine Prüfung zusammen, die es so nie gab: jede
+    <p class="ueberschrift">{{ ueberschrift }}</p>
+    <p>Saku stellt aus den Rechenaufgaben deiner Prüfung ({{ umfang_text }}) eine Prüfung zusammen, die es so nie gab: jede
       Gruppe kommt vor, was zuletzt oft falsch war, etwas häufiger. Die Punkte richten sich nach dem Aufwand, eigener Pseudocode
       bringt am meisten, SQL und große Tabellen doppelt so viel wie ein Steckbrief. SQL und Pseudocode darfst du ausführen.</p>
     <p>Nach der Abgabe stehen Punkte je Aufgabe (anteilig nach richtigen Feldern), Note nach dem IHK-Schlüssel und jeder
       Lösungsweg da. Jede Aufgabe zählt auch im Rechentrainer, für fällige Arten und das Tagesziel.</p>
     {% if laufend %}<p class="hinweis">Eine Probeprüfung läuft noch. <a href="{{ url_for('rechnen.probe_heft', pp_id=laufend.id) }}">Weiter zur Probeprüfung</a></p>{% endif %}
     <form class="zeile" method="post" action="{{ url_for('rechnen.probe_neu') }}">
-      <button type="submit" class="btn" data-taste="Enter">{{ 'Weiter zur Probeprüfung' if laufend else 'Probeprüfung starten' }} {{ m.taste('↵') }}</button>
+      <button type="submit" class="btn" data-taste="Enter">{{ knopf }} {{ m.taste('↵') }}</button>
       <a class="btn" data-variant="outline" href="{{ url_for('shiken.index') }}">Zur Prüfungsseite</a>
     </form>
   </section>
@@ -35,14 +34,12 @@
           <td class="zahl"><a href="{{ url_for('rechnen.probe_heft', pp_id=p.id) }}">{{ p.datum }}</a></td>
           <td>{{ p.pfad }}</td>
           {% if p.note %}
-          <td class="zahl rechts" data-titel="Punkte"><span class="probe-punkte">{{ zahl(p.punkte) }}
+          <td class="zahl rechts" data-titel="Punkte"><span class="probe-punkte">{{ p.punkte_text }}
             <span class="linie-fortschritt" aria-hidden="true"><span style="width: {{ p.punkte }}%"></span></span></span></td>
-          <td>{{ p.note }} · {{ noten[p.note] }}</td>
-          <td class="{{ 'shiken-gokaku' if p.punkte >= 50 }}">{{ m.wort('合格', 'Bestanden') if p.punkte >= 50 else m.wort('再', 'Noch nicht') }}</td>
-          {% elif laufend and laufend.id == p.id %}
-          <td colspan="3">Läuft</td>
+          <td>{{ p.note_text }}</td>
+          <td class="{{ 'shiken-gokaku' if p.bestanden }}">{{ m.wort('合格' if p.bestanden else '再', p.ergebnis) }}</td>
           {% else %}
-          <td colspan="3" class="gedaempft">Nicht abgegeben, öffnen wertet die gespeicherten Antworten aus</td>
+          <td colspan="3"{% if not p.laeuft %} class="gedaempft"{% endif %}>{{ p.ergebnis }}</td>
           {% endif %}
         </tr>
         {% endfor %}
@@ -55,23 +52,21 @@
 </div>
 
 {% else %}
-{% set dauer = zeile.dauer_min %}
 {% if fertig %}
 <div class="seite eng rechnen probe">
   <section class="tusche sprint-ergebnis" aria-label="Ergebnis">
     <div class="zeile zwischen">
       <div class="stapel">
         <p class="etikett">Ergebnis</p>
-        <p class="sprint-punkte"><span class="zahl">{{ zahl(zeile.punkte) }}</span> von 100 Punkten</p>
-        <p class="ueberschrift">Note {{ zeile.note }} · {{ note_text }}</p>
-        <p class="klein gedaempft">IHK-Notenschlüssel, bestanden ab 50 Punkten · {{ gebraucht // 60 }}:{{ '%02d' % (gebraucht % 60) }} min
-          von {{ dauer }} gebraucht</p>
+        <p class="sprint-punkte">{{ punkte_satz }}</p>
+        <p class="ueberschrift">{{ note_satz }}</p>
+        <p class="klein gedaempft">{{ hinweis }}</p>
       </div>
       {{ m.hanko(bestanden) }}
     </div>
     <ol class="sprint-liste klein">
       {% for x in aufgaben %}
-      <li><a href="#aufgabe-{{ loop.index }}">{{ loop.index }}. {{ x.art.titel }}</a> <span class="zahl">{{ zahl(x.erreicht) }} / {{ x.punkte }}</span></li>
+      <li><a href="#aufgabe-{{ loop.index }}">{{ loop.index }}. {{ x.art.titel }}</a> <span class="zahl">{{ x.punkte_satz }}</span></li>
       {% endfor %}
     </ol>
     <nav class="zeile" aria-label="Weiter">
@@ -101,10 +96,10 @@
   <div class="heft">
     <header class="heft-deckblatt">
       <p class="etikett">Probeprüfung aus Generatoren</p>
-      <h2 class="heft-bereich">{{ umfang_name(zeile.pfad) }}</h2>
-      <p class="heft-daten zahl">{{ aufgaben|length }} Aufgaben · {{ dauer }} Minuten Prüfungszeit · {{ aufgaben|sum(attribute='punkte') }} Punkte</p>
+      <h2 class="heft-bereich">{{ umfang_text }}</h2>
+      <p class="heft-daten zahl">{{ daten }}</p>
       <ul class="heft-hinweise klein">
-        <li>Lies jede Aufgabe ganz, bevor du anfängst. Plane etwa {{ '%.1f'|format(dauer / 100)|replace('.', ',') }} Minuten je Punkt.</li>
+        <li>{{ zeitplan }}</li>
         <li>Zahlen mit Komma oder Punkt, die Einheit darf dahinter stehen<span class="nur-tastatur">; {{ m.taste('↵') }} springt zum nächsten Feld</span>.</li>
         <li>SQL und Pseudocode darfst du ausführen<span class="nur-tastatur"> ({{ m.taste('⌘↵') }})</span>; gewertet wird, ob das Ergebnis wie bei der Musterlösung ist.</li>
         <li>Deine Antworten werden laufend gespeichert. Saku wertet bei der Abgabe alles selbst aus; läuft die Zeit ab, gibt Saku selbst ab.</li>
@@ -114,18 +109,18 @@
     {% set i, a = loop.index, x.aufgabe %}
     <section class="heft-aufgabe" id="aufgabe-{{ i }}" aria-labelledby="aufgabe-{{ i }}-titel">
       <header class="heft-kopf">
-        <h2 id="aufgabe-{{ i }}-titel">{{ i }}. Aufgabe ({{ x.punkte }} Punkte)</h2>
-        <span class="heft-zeit klein">≈ {{ (x.punkte * dauer / 100)|round|int }} min</span>
+        <h2 id="aufgabe-{{ i }}-titel">{{ x.titel }}</h2>
+        <span class="heft-zeit klein">{{ x.zeit }}</span>
       </header>
-      <p class="klein gedaempft heft-herkunft">{{ x.art.gruppe }} › {{ a.titel }}</p>
+      <p class="klein gedaempft heft-herkunft">{{ x.herkunft }}</p>
       <div class="heft-teile"><div class="heft-teil">
-        <span class="heft-punkte zahl">{% if fertig %}{{ zahl(x.erreicht) }} / {{ x.punkte }}{% else %}{{ x.punkte }} Punkte{% endif %}</span>
+        <span class="heft-punkte zahl">{{ x.punkte_satz }}</span>
         <div class="prosa aufgabe-inhalt rechnen-frage">{{ a.frage|markdown }}</div>
         {{ a.struktogramm }}
         {{ r.felder(a, x.eingaben, x.werte, praefix='a' ~ i ~ '-', fokus=False, seed=none if fertig else x.seed) }}
       </div></div>
       {% if fertig %}
-      <details class="kontext" {{ 'open' if x.erreicht < x.punkte }}>
+      <details class="kontext" {{ 'open' if x.weg_offen }}>
         <summary>Lösungsweg</summary>
         <div class="prosa aufgabe-inhalt rechnen-weg">{{ a.rechenweg|markdown(formeln=True) }}</div>
         {{ a.weg_struktogramm }}

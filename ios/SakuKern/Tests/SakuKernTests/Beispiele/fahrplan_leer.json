@@ -1,0 +1,165 @@
+{
+  "abdeckung": {
+    "aufbau": 0,
+    "bereiche": [],
+    "nie": 0,
+    "satz": "0 % der Prüfungspunkte sitzen sicher.",
+    "sicher": 0,
+    "text": "0 % sicher · 0 P."
+  },
+  "gewinn": [],
+  "hinweis": "Noch kein Prüfungstermin.",
+  "kennzahlen": [],
+  "leer": true,
+  "meilensteine": [],
+  "prognose": [
+    {
+      "buchstabe": "M",
+      "heute": true,
+      "neu": 0,
+      "nummer": 16,
+      "pruefung": false,
+      "tag": "2026-12-16",
+      "text": "Heute, 16.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 17,
+      "pruefung": false,
+      "tag": "2026-12-17",
+      "text": "17.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "F",
+      "heute": false,
+      "neu": 0,
+      "nummer": 18,
+      "pruefung": false,
+      "tag": "2026-12-18",
+      "text": "18.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 19,
+      "pruefung": false,
+      "tag": "2026-12-19",
+      "text": "19.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 20,
+      "pruefung": false,
+      "tag": "2026-12-20",
+      "text": "20.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 21,
+      "pruefung": false,
+      "tag": "2026-12-21",
+      "text": "21.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 22,
+      "pruefung": false,
+      "tag": "2026-12-22",
+      "text": "22.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 23,
+      "pruefung": false,
+      "tag": "2026-12-23",
+      "text": "23.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 24,
+      "pruefung": false,
+      "tag": "2026-12-24",
+      "text": "24.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "F",
+      "heute": false,
+      "neu": 0,
+      "nummer": 25,
+      "pruefung": false,
+      "tag": "2026-12-25",
+      "text": "25.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 26,
+      "pruefung": false,
+      "tag": "2026-12-26",
+      "text": "26.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "S",
+      "heute": false,
+      "neu": 0,
+      "nummer": 27,
+      "pruefung": false,
+      "tag": "2026-12-27",
+      "text": "27.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "M",
+      "heute": false,
+      "neu": 0,
+      "nummer": 28,
+      "pruefung": false,
+      "tag": "2026-12-28",
+      "text": "28.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    },
+    {
+      "buchstabe": "D",
+      "heute": false,
+      "neu": 0,
+      "nummer": 29,
+      "pruefung": false,
+      "tag": "2026-12-29",
+      "text": "29.12.: 0 Wiederholungen, 0 neue",
+      "wdh": 0
+    }
+  ],
+  "spanne": 14,
+  "tempo": {
+    "hinweis": "Trag deinen Prüfungstermin ein, dann vergleicht Saku dein Tempo mit dem Termin.",
+    "klein": "Jede Teilaufgabe im Umfang hast du schon geübt. Jetzt zählen die Wiederholungen.",
+    "satz": null,
+    "titel": "Alles einmal gesehen."
+  },
+  "titel": "Bis zur AP2"
+}

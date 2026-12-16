@@ -6,21 +6,53 @@ import time
 from datetime import datetime, timezone
 
 from flask import Blueprint, abort, make_response, redirect, render_template, request, url_for
+from markupsafe import Markup
 
 from saku.db import einstellung
 from saku.lernen import probepruefung, rechnen, simulation, sql
 from saku.lernen.rechnen import pseudocode
-from saku.web import db, ganzzahl, ist_fragment, seite_oder_fragment
+from saku.web import BERUFE, db, ganzzahl, ist_fragment, seite_oder_fragment
 
 bp = Blueprint("rechnen", __name__, url_prefix="/rechnen")
 
 SEEDS = 10 ** 6
 # Rechen-Sprint: so viele Aufgaben, so viele Minuten, so viele Punkte je Aufgabe (5 · 20 = 100 wie in der Prüfung)
 SPRINT_AUFGABEN, SPRINT_MINUTEN, SPRINT_PUNKTE = 5, 15, 20
+# Platzhalter leerer Eingaben je Feldtyp, in den Feldern der Web-Oberfläche (rechnen/_felder.html) und in der App
+PLATZHALTER = {"datum": "TT.MM.JJJJ", "sql": "SELECT …", "code": "// dein Pseudocode"}
+bp.add_app_template_global(PLATZHALTER, "rechnen_platzhalter")
+# Sätze der Karte, wenn nicht bewertet wird; {} ist die Meldung der Sandbox. Ohne Schlusspunkt: im Web folgt erst der Tastenhinweis
+KEINE_BEWERTUNG = {"leer": "Noch nichts eingetragen. Rechne erst, oder hol dir den Rechenweg",
+                   "sql_fehler": "{} Korrigier die Anweisung oder hol dir die Musterlösung",
+                   "code_fehler": "{} Korrigier den Pseudocode oder hol dir die Musterlösung"}
+
+
+def zahl(wert) -> Markup:
+    """Zahl in Tabellenziffern, wie die Web-Oberfläche sie setzt. Ein Satz damit geht als Markup ins Template; die App
+    (routen/api) bekommt denselben Satz ohne das Markup: satz.striptags()."""
+    return Markup('<span class="zahl">%s</span>') % wert
+
+
+@bp.app_template_filter()
+def komma(x: float) -> str:
+    """Punkte wie im Heft: 12,5 und 20 statt 20.0."""
+    return f"{x:g}".replace(".", ",")
+
+
+def punkte_von(erreicht: float, moeglich: int) -> str:
+    return f"{komma(erreicht)} von {moeglich} Punkten"
+
+
+NOTENSCHLUESSEL = f"IHK-Notenschlüssel, bestanden ab {simulation.BESTANDEN_AB} Punkten"  # unter Sprint und Probeprüfung
+
+
+def note_satz(note: int) -> str:
+    return f"Note {note} · {simulation.NOTEN[note]}"
 
 
 def stand(con) -> dict[str, dict]:
-    """Je Art: wie viele Aufgaben gerechnet, die letzten zehn Ergebnisse (älteste zuerst, 1 = richtig) und wann zuletzt (UTC)."""
+    """Je Art: wie viele Aufgaben gerechnet, die letzten zehn Ergebnisse (älteste zuerst, 1 = richtig), wann zuletzt (UTC)
+    und beides als Satz."""
     stand = {a: {"anzahl": 0, "letzte": [], "zuletzt": None} for a in rechnen.ARTEN}
     for art, anzahl, zuletzt in con.execute("SELECT art, COUNT(*), MAX(zeitpunkt) FROM rechenuebung GROUP BY art"):
         if art in stand:
@@ -30,6 +62,8 @@ def stand(con) -> dict[str, dict]:
             "FROM rechenuebung) WHERE nr <= 10 ORDER BY id"):
         if art in stand:
             stand[art]["letzte"].append(richtig)
+    for s in stand.values():  # der Satz in der Übersicht
+        s["satz"] = f"{sum(s['letzte'])} von {len(s['letzte'])} zuletzt · {s['anzahl']} gerechnet" if s["anzahl"] else "Noch nicht gerechnet"
     return stand
 
 
@@ -46,7 +80,8 @@ def tagesziel(con) -> int:
 
 def in_pruefungen(con) -> dict[str, dict]:
     """Je Rechenart die Teilaufgaben im Umfang, deren Themen zu ihr passen (rechnen.passende, umgekehrt): wie viele, zuletzt
-    in welchem Termin und die Themen für „üben“. Eine Abfrage für alle Arten; Arten ohne solche Teilaufgaben fehlen."""
+    in welchem Termin, die Themen für „üben“ und der Satz dazu. Eine Abfrage für alle Arten; Arten ohne solche
+    Teilaufgaben fehlen."""
     je_thema, namen = {}, {}
     for t_id, name, teilaufgabe, index, termin in con.execute(
             "SELECT z.thema_id, th.name, v.teilaufgabe_id, v.termin_index, v.termin FROM v_zuordnung z "
@@ -56,7 +91,9 @@ def in_pruefungen(con) -> dict[str, dict]:
     raus = {}
     for art, themen in rechnen.themen_je_art(namen.items()).items():
         teile = [x for t in themen for x in je_thema[t]]
-        raus[art] = {"themen": themen, "anzahl": len({x[2] for x in teile}), "zuletzt": max(teile)[1]}
+        anzahl, zuletzt = len({x[2] for x in teile}), max(teile)[1]
+        raus[art] = {"themen": themen, "anzahl": anzahl, "zuletzt": zuletzt, "satz": Markup("In deinen Prüfungen: %s %s zu %s · zuletzt %s") % (
+            zahl(anzahl), "Teilaufgabe" if anzahl == 1 else "Teilaufgaben", rechnen.ARTEN[art].titel, zuletzt)}
     return raus
 
 
@@ -156,7 +193,8 @@ def sprint_aufgaben(paare) -> list[tuple]:
 
 
 def sprint_auswerten(con, aufgaben: list[tuple], eingaben: list[dict], start: int) -> dict:
-    """Abgabe oder Zeit um: Punkte je Aufgabe anteilig nach Feldern, Note; jede Aufgabe kommt als Versuch in rechenuebung."""
+    """Abgabe oder Zeit um: Punkte je Aufgabe anteilig nach Feldern, Note; jede Aufgabe kommt als Versuch in rechenuebung.
+    Zurück kommt das Ergebnis in Sätzen, für die Seite und die App."""
     werte = [probepruefung.bewerten(a, e) for (_, _, a), e in zip(aufgaben, eingaben)]
     punkte = [probepruefung.anteil(SPRINT_PUNKTE, w) for w in werte]
     dauer = min(max(int(time.time()) - start, 0), 3 * 3600)
@@ -171,9 +209,13 @@ def sprint_auswerten(con, aufgaben: list[tuple], eingaben: list[dict], start: in
         con.commit()
     erreicht, moeglich = sum(punkte), SPRINT_PUNKTE * len(aufgaben)
     hundert = simulation.umrechnen(erreicht, moeglich)
-    note = simulation.note(hundert)
-    return {"werte": werte, "punkte_je": punkte, "erreicht": erreicht, "moeglich": moeglich, "hundert": hundert, "note": note,
-            "note_text": simulation.NOTEN[note], "bestanden": hundert >= simulation.BESTANDEN_AB, "dauer": dauer}
+    umgerechnet = f"{hundert} von 100 umgerechnet, " if moeglich != 100 else ""
+    ueberzogen = " (Zeit überschritten)" if dauer > SPRINT_MINUTEN * 60 else ""
+    return {"werte": werte, "punkte_je": punkte, "bestanden": hundert >= simulation.BESTANDEN_AB,
+            "punkte_satz": Markup("%s von %s Punkten") % (zahl(komma(erreicht)), moeglich), "note_satz": note_satz(simulation.note(hundert)),
+            "hinweis": f"{umgerechnet}{NOTENSCHLUESSEL} · {dauer // 60}:{dauer % 60:02d} min gebraucht{ueberzogen}",
+            "punkte_je_satz": [punkte_von(p, SPRINT_PUNKTE) for p in punkte],
+            "weg_offen": [p < SPRINT_PUNKTE for p in punkte]}  # volle Punkte: der Rechenweg bleibt zugeklappt
 
 
 @bp.route("/sprint/lauf", methods=["GET", "POST"])
@@ -194,69 +236,121 @@ def sprint_lauf():
 
 # --- Probeprüfung aus den Generatoren: wie die Simulation, aber unbegrenzt neu und sofort ausgewertet -------------------
 
-def _probe_oder_404(con, pp_id: int):
+def probe_oder_404(con, pp_id: int):
     zeile = con.execute("SELECT * FROM probepruefung WHERE id = ?", (pp_id,)).fetchone()
     if zeile is None or not (aufgaben := json.loads(zeile["aufgaben"])) or any(art not in rechnen.ARTEN for art, *_ in aufgaben):
         abort(404)  # eine Art, die es nicht mehr gibt, ergäbe eine andere Prüfung
     return zeile
 
 
-def _probe_eingaben(zeile) -> dict[str, str]:
-    """Formularfelder a1-feld, a2-feld … aus der Abgabe oder dem Zwischenspeichern."""
-    return {f"a{i}-{f.name}": request.form.get(f"a{i}-{f.name}", "")[:sql.ZEICHEN if f.typ in ("sql", "code") else 200]
-            for i, x in enumerate(probepruefung.aufgaben(zeile), start=1) for f in x["aufgabe"].felder}
+def probe_eingaben(zeile, wert) -> dict[str, str]:
+    """Die Eingaben aller Aufgaben, wie probepruefung sie speichert (a1-feld, a2-feld …); wert(nummer, feld) holt den Text
+    aus dem Formular oder aus dem Rumpf der App."""
+    return {f"a{i}-{feld}": text for i, x in enumerate(probepruefung.aufgaben(zeile), start=1)
+            for feld, text in eingaben_lesen(x["aufgabe"], lambda feld: wert(i, feld)).items()}
+
+
+def _formular(nummer: int, feld: str) -> str | None:
+    return request.form.get(f"a{nummer}-{feld}")
+
+
+def umfang_name(pfad: str) -> str:
+    """Der Lernpfad einer Probeprüfung in Worten."""
+    return "AP1 · Einrichten eines IT-gestützten Arbeitsplatzes" if pfad == "AP1" else f"AP2 · {BERUFE.get(pfad[4:], pfad)}"
+
+
+def probe_start(con) -> dict:
+    """Die Startseite, für die Seite und die App: wie die Prüfung aufgebaut ist, die laufende und der Verlauf mit Punkten,
+    Note und Ergebnis in Worten."""
+    laufend, verlauf = probepruefung.laufende(con), []
+    for zeile in con.execute("SELECT *, strftime('%d.%m.%Y', gestartet_am, 'localtime') AS datum FROM probepruefung "
+                             "ORDER BY gestartet_am DESC, id DESC"):
+        p = dict(zeile) | {"laeuft": bool(laufend and laufend["id"] == zeile["id"]), "bestanden": None}
+        if p["note"]:
+            p["bestanden"] = p["punkte"] >= simulation.BESTANDEN_AB
+            p |= {"punkte_text": komma(p["punkte"]), "note_text": f"{p['note']} · {simulation.NOTEN[p['note']]}",
+                  "ergebnis": "Bestanden" if p["bestanden"] else "Noch nicht"}
+        else:
+            p["ergebnis"] = "Läuft" if p["laeuft"] else "Nicht abgegeben, öffnen wertet die gespeicherten Antworten aus"
+        verlauf.append(p)
+    return {"ueberschrift": f"{probepruefung.ANZAHL} Aufgaben, {probepruefung.MINUTEN} Minuten, 100 Punkte.",
+            "umfang_text": umfang_name(_pfad(con)), "laufend": laufend, "verlauf": verlauf,
+            "knopf": "Weiter zur Probeprüfung" if laufend else "Probeprüfung starten"}
+
+
+def probe_beginnen(con) -> int:
+    """Die laufende Probeprüfung oder eine neue."""
+    laufend = probepruefung.laufende(con)
+    return laufend["id"] if laufend else probepruefung.anlegen(con, _pfad(con), _quoten(con))
+
+
+def probe_heft_werte(con, zeile) -> dict:
+    """Das Heft für die Seite und die App: Aufgaben mit Punkten und Zeitplan, die Restzeit; nach der Abgabe Punkte je
+    Aufgabe, Note und die Sätze des Ergebnisses."""
+    rest, gebraucht = con.execute(
+        "SELECT CAST((julianday(gestartet_am, '+' || dauer_min || ' minutes') - julianday('now')) * 86400 AS INTEGER), "
+        "CAST((julianday(beendet_am) - julianday(gestartet_am)) * 86400 AS INTEGER) FROM probepruefung WHERE id = ?", (zeile["id"],)).fetchone()
+    fertig, dauer, aufgaben = zeile["note"] is not None, zeile["dauer_min"], probepruefung.aufgaben(zeile)
+    for i, x in enumerate(aufgaben, start=1):
+        x |= {"titel": f"{i}. Aufgabe ({x['punkte']} Punkte)", "zeit": f"≈ {round(x['punkte'] * dauer / 100)} min",
+              "herkunft": f"{x['art'].gruppe} › {x['aufgabe'].titel}",
+              "punkte_satz": f"{komma(x['erreicht'])} / {x['punkte']}" if fertig else f"{x['punkte']} Punkte",
+              "weg_offen": fertig and x["erreicht"] < x["punkte"]}  # volle Punkte: der Lösungsweg bleibt zugeklappt
+    werte = {"zeile": zeile, "aufgaben": aufgaben, "fertig": fertig, "rest": max(0, rest), "umfang_text": umfang_name(zeile["pfad"]),
+             "daten": f"{len(aufgaben)} Aufgaben · {dauer} Minuten Prüfungszeit · {sum(x['punkte'] for x in aufgaben)} Punkte",
+             "zeitplan": "Lies jede Aufgabe ganz, bevor du anfängst. Plane etwa " + f"{dauer / 100:.1f}".replace(".", ",") + " Minuten je Punkt."}
+    if fertig:
+        gebraucht = min(gebraucht or 0, dauer * 60)
+        werte |= {"bestanden": zeile["punkte"] >= simulation.BESTANDEN_AB,
+                  "punkte_satz": Markup("%s von 100 Punkten") % zahl(komma(zeile["punkte"])), "note_satz": note_satz(zeile["note"]),
+                  "hinweis": f"{NOTENSCHLUESSEL} · {gebraucht // 60}:{gebraucht % 60:02d} min von {dauer} gebraucht"}
+    return werte
+
+
+def probe_sichern(con, zeile, wert) -> str:
+    """Zwischenspeichern, solange nicht abgegeben ist; zurück kommt der Satz für die Leiste über dem Heft."""
+    if zeile["beendet_am"]:
+        return "Schon abgegeben"
+    probepruefung.speichern(con, zeile["id"], probe_eingaben(zeile, wert))
+    return f"Gespeichert um {datetime.now():%H:%M}"
+
+
+def probe_einreichen(con, zeile, wert) -> None:
+    """Abgabe oder Zeit um: die letzten Antworten speichern, dann einmal auswerten. Schon abgegeben: nichts ändert sich."""
+    if not zeile["beendet_am"]:  # neu laden nach der Abgabe zeigt nur die Auswertung
+        probepruefung.speichern(con, zeile["id"], probe_eingaben(zeile, wert))
+        probepruefung.auswerten(con, zeile["id"])
 
 
 @bp.get("/probe")
 def probe():
     """Startseite: wie die Prüfung aufgebaut ist, die laufende und der Verlauf mit Punkten und Note."""
-    con = db()
-    verlauf = con.execute("SELECT *, strftime('%d.%m.%Y', gestartet_am, 'localtime') AS datum FROM probepruefung "
-                          "ORDER BY gestartet_am DESC, id DESC").fetchall()
-    return render_template("rechnen/probe.html", aufgaben=None, verlauf=verlauf, laufend=probepruefung.laufende(con),
-                           pfad=_pfad(con), anzahl=probepruefung.ANZAHL, minuten=probepruefung.MINUTEN, noten=simulation.NOTEN)
+    return render_template("rechnen/probe.html", aufgaben=None, **probe_start(db()))
 
 
 @bp.post("/probe/neu")
 def probe_neu():
-    con = db()
-    laufend = probepruefung.laufende(con)
-    pp_id = laufend["id"] if laufend else probepruefung.anlegen(con, _pfad(con), _quoten(con))
-    return redirect(url_for("rechnen.probe_heft", pp_id=pp_id))
+    return redirect(url_for("rechnen.probe_heft", pp_id=probe_beginnen(db())))
 
 
 @bp.get("/probe/<int:pp_id>")
 def probe_heft(pp_id):
     """Das Heft mit Restzeit; nach der Abgabe dasselbe Heft mit Punkten je Aufgabe, Note und Lösungswegen."""
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    rest, gebraucht = con.execute(
-        "SELECT CAST((julianday(gestartet_am, '+' || dauer_min || ' minutes') - julianday('now')) * 86400 AS INTEGER), "
-        "CAST((julianday(beendet_am) - julianday(gestartet_am)) * 86400 AS INTEGER) FROM probepruefung WHERE id = ?", (pp_id,)).fetchone()
-    fertig = zeile["note"] is not None
-    return render_template("rechnen/probe.html", zeile=zeile, aufgaben=probepruefung.aufgaben(zeile), fertig=fertig, rest=max(0, rest),
-                           gebraucht=min(gebraucht or 0, zeile["dauer_min"] * 60), note_text=simulation.NOTEN.get(zeile["note"]),
-                           bestanden=fertig and zeile["punkte"] >= simulation.BESTANDEN_AB)
+    return render_template("rechnen/probe.html", **probe_heft_werte(con, probe_oder_404(con, pp_id)))
 
 
 @bp.post("/probe/<int:pp_id>/speichern")
 def probe_speichern(pp_id):
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    if zeile["beendet_am"]:
-        return "Schon abgegeben"
-    probepruefung.speichern(con, pp_id, _probe_eingaben(zeile))
-    return f"Gespeichert um {datetime.now():%H:%M}"
+    return probe_sichern(con, probe_oder_404(con, pp_id), _formular)
 
 
 @bp.post("/probe/<int:pp_id>/abgeben")
 def probe_abgeben(pp_id):
     """Abgabe oder Zeit um: die letzten Antworten speichern, dann einmal auswerten."""
     con = db()
-    zeile = _probe_oder_404(con, pp_id)
-    if not zeile["beendet_am"]:  # neu laden nach der Abgabe zeigt nur die Auswertung
-        probepruefung.speichern(con, pp_id, _probe_eingaben(zeile))
-        probepruefung.auswerten(con, pp_id)
+    probe_einreichen(con, probe_oder_404(con, pp_id), _formular)
     return redirect(url_for("rechnen.probe_heft", pp_id=pp_id))
 
 
@@ -303,6 +397,39 @@ def versuch(con, aufgabe: rechnen.Aufgabe, seed: int, eingaben: dict[str, str], 
     return {"werte": werte, "vergleich": vergleich}
 
 
+def keine_bewertung(ergebnis: dict) -> str:
+    """Der Satz zu einem Versuch ohne Bewertung (versuch: leer, sql_fehler oder code_fehler), ohne Schlusspunkt."""
+    grund, meldung = next(iter(ergebnis.items()))
+    return KEINE_BEWERTUNG[grund].format(meldung)
+
+
+def urteil(werte: dict[str, bool], vergleich: dict | None, aufgegeben: bool) -> dict:
+    """Stufe (3 richtig, 2 teilweise, 1 falsch, 0 aufgegeben), der Satz dazu und beim Aufgeben ein Hinweis."""
+    n, faelle = sum(werte.values()), (vergleich or {}).get("faelle") or []
+    if aufgegeben:
+        stufe, satz = 0, "Hier ist der Rechenweg."
+    elif n == len(werte):
+        stufe, satz = 3, "Richtig."
+    elif faelle:  # Pseudocode: Teilpunkte nach Testfällen (Stufe 2, wenn einige bestehen), wie die Stufen bei SQL
+        stufe, satz = vergleich["ergebnis"], f"{sum(bool(f['ok']) for f in faelle)} von {len(faelle)} Testfällen bestanden."
+    elif n:
+        stufe, satz = 2, f"{n} von {len(werte)} richtig."
+    elif vergleich and vergleich.get("ergebnis") == 2:
+        # SQL knapp daneben (richtige Zeilen, falsche Reihenfolge o. ä.): zählt nicht als gelöst, heißt aber nicht „falsch“
+        stufe, satz = 2, "Fast richtig."
+    else:
+        stufe, satz = 1, "Leider falsch."
+    return {"stufe": stufe, "satz": satz, "hinweis": "Zählt als nicht gelöst. Rechne die nächste selbst." if aufgegeben else None}
+
+
+def auswertung(vergleich: dict | None, werte: dict[str, bool]) -> Markup:
+    """SQL und Pseudocode nach dem Prüfen als HTML: was abweicht und beide Ergebnisse, aufgegeben das der Musterlösung;
+    je Testfall erwartet und erhalten. Leer, wenn es nichts zu zeigen gibt."""
+    if not vergleich:
+        return Markup("")
+    return Markup(render_template("rechnen/_auswertung.html", vergleich=vergleich, offen=not all(werte.values())).strip())
+
+
 @bp.post("/<art>/pruefen")
 def pruefen(art):
     """Prüft alle Felder und speichert den Versuch; „Rechenweg zeigen“ (aufgeben=1) zählt als nicht gelöst."""
@@ -318,9 +445,10 @@ def pruefen(art):
     ergebnis = versuch(db(), aufgabe, seed, eingaben, aufgegeben, start)
     if "werte" not in ergebnis:  # keine Bewertung: die Karte bleibt offen, mit dem Hinweis
         return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, None if "leer" in ergebnis else eingaben)
-                               | {"start": start or int(time.time())} | ergebnis)
-    return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben, ergebnis["werte"], aufgegeben),
-                           vergleich=ergebnis["vergleich"])
+                               | {"start": start or int(time.time())} | ergebnis, keine_bewertung=keine_bewertung(ergebnis))
+    werte, vergleich = ergebnis["werte"], ergebnis["vergleich"]
+    return render_template("rechnen/_karte.html", **_kontext(art, seed, gemischt, eingaben, werte, aufgegeben),
+                           urteil=urteil(werte, vergleich, aufgegeben), auswertung=auswertung(vergleich, werte))
 
 
 def _aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Aufgabe:
