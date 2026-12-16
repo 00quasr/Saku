@@ -79,7 +79,7 @@ struct PruefungHeft: View {
 
     private func zeile(_ aufgabe: Pruefung.Heft.Aufgabe) -> some View {
         let fertig = beantwortet(aufgabe.teilaufgaben), alle = aufgabe.teilaufgaben.count
-        return SakuZeile(aufgabe.titel, text: "\(aufgabe.zeit) · \(aufgabe.herkunft)\n\(fertig) von \(alle) beantwortet") {
+        return SakuZeile(aufgabe.titel, text: "\(aufgabe.zeit) · \(aufgabe.herkunft) · \(fertig) von \(alle) beantwortet") {
             // leer, angefangen, alles beantwortet: die Zahl steht als Text daneben
             Circle().trim(from: 0, to: alle > 0 ? CGFloat(fertig) / CGFloat(alle) : 0).rotation(.degrees(-90)).fill(Color.sumi)
                 .overlay(Circle().strokeBorder(fertig > 0 ? Color.sumi : Color.sumiMittel, lineWidth: 1.5))
@@ -117,6 +117,7 @@ struct PruefungHeft: View {
         }
         .id(nummer)  // jede Aufgabe beginnt oben
         .scrollDismissesKeyboard(.interactively)
+        .zurueckZurUebersicht { seite = nil }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // vor der ersten und nach der letzten Aufgabe liegt das Deckblatt: dort wird abgegeben
             SakuBlaettern(titel: "Aufgabe \(nummer + 1) von \(heft.aufgaben.count)") {

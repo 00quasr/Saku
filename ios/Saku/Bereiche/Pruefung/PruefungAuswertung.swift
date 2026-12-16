@@ -111,6 +111,7 @@ struct PruefungAuswertung: View {
                 Text(t.kennung).font(.ueberschrift).accessibilityAddTraits(.isHeader)
                 if let punkte = t.punkteText { Text(punkte).kleinGedaempft() }
             }
+            .padding(.top, 8)
             TeilaufgabeAnsicht(teilaufgabe: t)
             SakuAbschnitt("Deine Antwort") {
                 if let marken = zeile.marken {
@@ -128,27 +129,28 @@ struct PruefungAuswertung: View {
         }
         .id(nummer)  // jede Teilaufgabe beginnt oben
         .scrollDismissesKeyboard(.interactively)
+        .zurueckZurUebersicht { seite = nil }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if tippt {
-                PruefungFertig { tippt = false }
-            } else {
-                // vor der ersten und nach der letzten liegt die Übersicht: dort wird ausgewertet
-                SakuBlaettern(titel: "\(nummer + 1) von \(auswertung.teilaufgaben.count)") {
-                    blaettere(nummer > 0 ? nummer - 1 : nil)
-                } weiter: {
-                    blaettere(nummer + 1 < auswertung.teilaufgaben.count ? nummer + 1 : nil)
-                } uebersicht: {
-                    blaettere(nil)
-                }
+            // vor der ersten und nach der letzten liegt die Übersicht: dort wird ausgewertet
+            SakuBlaettern(titel: "\(nummer + 1) von \(auswertung.teilaufgaben.count)") {
+                seite = nummer > 0 ? nummer - 1 : nil
+            } weiter: {
+                seite = nummer + 1 < auswertung.teilaufgaben.count ? nummer + 1 : nil
+            } uebersicht: {
+                seite = nil
             }
         }
     }
 
-    private func blaettere(_ ziel: Int?) {
-        seite = ziel
+    private func punkte(_ zeile: Pruefung.Auswertung.Zeile) -> some View {
+        ScrollViewReader { leser in
+            punktekarte(zeile)
+                // iOS rückt nur die Schreibmarke über die Leiste: das Feld soll mit seinem Rand frei stehen
+                .onChange(of: tippt) { if tippt { bewegt { leser.scrollTo("punktefeld", anchor: .center) } } }
+        }
     }
 
-    private func punkte(_ zeile: Pruefung.Auswertung.Zeile) -> some View {
+    private func punktekarte(_ zeile: Pruefung.Auswertung.Zeile) -> some View {
         SakuAbschnitt("Punkte") {
             if let erreicht = zeile.erreicht {
                 Text(erreicht).font(.system(.title2, weight: .light)).monospacedDigit()
@@ -161,11 +163,12 @@ struct PruefungAuswertung: View {
                         .multilineTextAlignment(.trailing)
                         .monospacedDigit()
                         .focused($tippt)
-                        .frame(width: feldbreite)
-                        .eingabefeld(fokus: tippt)
+                        .frame(width: feldbreite - 24)
+                        .pruefungFeld(fokus: tippt)
                         .accessibilityLabel("Punkte, \(zeile.von)")
                     Text(zeile.von).monospacedDigit().foregroundStyle(Color.sumiMittel)
                 }
+                .id("punktefeld")
                 if let auto = zeile.auto { SakuHinweis(auto.text, art: auto.fehler ? .fehler : .hinweis) }
                 if let stichpunkte = zeile.stichpunkteHtml { InhaltAnsicht(html: stichpunkte) }
             }

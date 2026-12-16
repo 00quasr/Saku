@@ -96,12 +96,14 @@ struct PruefungUebersicht: View {
                 // „16.12.2026 · 74 Punkte · Note 3 · befriedigend“
                 Text(([lauf.datum] + [lauf.punkte.map { "\($0) Punkte" }, lauf.note.map { "Note \($0)" }].compactMap { $0 }).joined(separator: " · "))
                     .kleinGedaempft()
-                Text(lauf.ergebnis).font(.footnote).foregroundStyle(lauf.bestanden == nil ? Color.sumiMittel : Color.sumi)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            // der Stempel nur mit dem deutschen Wort daneben
-            if let bestanden = lauf.bestanden { SakuStempel(bestanden: bestanden, klein: true).accessibilityHidden(true) }
+            // der Stempel nur mit dem deutschen Wort darunter
+            VStack(spacing: 2) {
+                if let bestanden = lauf.bestanden { SakuStempel(bestanden: bestanden, klein: true).accessibilityHidden(true) }
+                Text(lauf.ergebnis).font(.caption).foregroundStyle(lauf.bestanden == nil ? Color.sumiMittel : Color.sumi)
+            }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
         }
         .zeile()
@@ -189,14 +191,8 @@ struct PruefungHochrechnung: View {
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .focused(fokus, equals: zeile.einstellung)
-                .padding(.horizontal, 12)
-                .frame(width: feldbreite)
-                .frame(minHeight: SakuMass.tippflaeche)
-                // wie `eingabefeld`, aber auf Papier: die Zeile selbst ist schon eine Fläche
-                .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
-                .overlay(RoundedRectangle(cornerRadius: SakuMass.radius)
-                    .strokeBorder(fokus.wrappedValue == zeile.einstellung ? Color.shu : Color.linie, lineWidth: fokus.wrappedValue == zeile.einstellung ? 2 : 1))
-                .tint(Color.shu)
+                .frame(width: feldbreite - 24)
+                .pruefungFeld(fokus: fokus.wrappedValue == zeile.einstellung)
                 .accessibilityLabel("Eigene Punkte für \(zeile.name)")
         }
         .zeile()
@@ -217,6 +213,17 @@ struct PruefungHochrechnung: View {
                 if !abgebrochen(error) { meldung = fehlertext(error) }
             }
         }
+    }
+}
+
+extension View {
+    /// Wie `eingabefeld`, aber in Papier statt Fläche: für Felder, die selbst in einer Fläche stehen (Zeile, Karte).
+    func pruefungFeld(fokus: Bool) -> some View {
+        padding(.horizontal, 12)
+            .frame(minHeight: SakuMass.tippflaeche)
+            .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
+            .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(fokus ? Color.shu : Color.linie, lineWidth: fokus ? 2 : 1))
+            .tint(Color.shu)  // Schreibmarke
     }
 }
 
