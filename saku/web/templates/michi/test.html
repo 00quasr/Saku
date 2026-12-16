@@ -8,11 +8,11 @@
   {% if ergebnis %}
   {% include "michi/_ergebnis.html" %}
   {% elif not aufgaben %}
-  <p class="leer">Diese Station hat noch keine Teilaufgaben mit Punkten. Ohne Punkte lässt sich kein Mini-Test auswerten.</p>
+  <p class="leer">{{ satz.ohne_aufgaben }}</p>
   {% else %}
   <form id="test" class="michi-testform" method="post" action="{{ url_for('michi.test', station_id=station.id) }}"
         hx-post="{{ url_for('michi.test', station_id=station.id) }}" hx-target="this" hx-swap="outerHTML">
-    <p>Anklickbare Teilaufgaben und SQL mit Beispieldaten prüft Saku selbst. Die anderen bearbeitest du im Kopf oder auf Papier, deckst die Lösung auf und vergibst dir ehrlich Punkte.</p>
+    <p>{{ satz.anleitung }}</p>
     {% for t in aufgaben %}
     <section class="abschnitt michi-testaufgabe" aria-labelledby="testaufgabe-{{ t.id }}">
       <input type="hidden" name="teilaufgabe" value="{{ t.id }}">
