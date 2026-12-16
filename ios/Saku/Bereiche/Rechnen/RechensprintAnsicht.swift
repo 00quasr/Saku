@@ -19,7 +19,11 @@ struct RechensprintAnsicht: View {
         Group {
             if let sprint {
                 RechenheftAnsicht(titel: "Rechen-Sprint", eintraege: eintraege(sprint), ende: ende, minuten: sprint.minuten, eingaben: $eingaben,
-                                  ergebnis: ergebnis, laeuft: laeuft, abgabeFehler: $abgabeFehler, gleichLos: true, abgeben: abgeben) {
+                                  ergebnis: ergebnis, laeuft: laeuft, abgabeFehler: $abgabeFehler, gleichLos: true,
+                                  // der Sprint liegt nur auf dem Gerät: wer zurückgeht, verliert ihn
+                                  zurueck: RechenheftNachfrage(titel: "Sprint verwerfen?", text: "Deine Eingaben sind dann weg, der Sprint zählt nicht.",
+                                                               knopf: "Verwerfen", verwirft: true),
+                                  abgeben: abgeben) {
                     EmptyView()
                 } danach: {
                     if let meldung { SakuHinweis(meldung, art: .fehler) }
@@ -35,9 +39,6 @@ struct RechensprintAnsicht: View {
         }
         .navigationTitle("Rechen-Sprint")
         .navigationBarTitleDisplayMode(.inline)
-        // der Sprint liegt nur auf dem Gerät: wer zurückgeht, verliert ihn
-        .rechenZurueckNachfrage(aktiv: sprint != nil && ergebnis == nil, titel: "Sprint verwerfen?",
-                                text: "Deine Eingaben sind dann weg, der Sprint zählt nicht.", knopf: "Verwerfen", verwirft: true)
     }
 
     private func eintraege(_ sprint: Rechnen.Sprint) -> [RechenheftEintrag] {
@@ -75,7 +76,7 @@ struct RechensprintAnsicht: View {
 
     private func abgeben() {
         guard let sprint, ergebnis == nil, !laeuft else { return }
-        rechnenTastaturSchliessen()
+        sakuTastaturSchliessen()
         laeuft = true
         Task {
             defer { laeuft = false }

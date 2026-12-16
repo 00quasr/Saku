@@ -77,7 +77,7 @@ struct RechenfelderAnsicht: View {
         }
     }
 
-    private func eingabe(_ feld: Feld) -> some View {
+    private func eingabe(_ feld: Feld, eng: Bool = false) -> some View {
         let r = rueckmeldung(feld)
         let wert = eingaben[feld.name] ?? ""
         let letztes = tippfelder.last?.name == feld.name
@@ -92,7 +92,7 @@ struct RechenfelderAnsicht: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     zeichen(r)
                 }
-                .padding(.horizontal, 12).padding(.vertical, 8)
+                .padding(.horizontal, eng ? 8 : 12).padding(.vertical, 8)
                 .frame(minHeight: SakuMass.tippflaeche)
                 .background(rahmen(r))
                 .accessibilityElement(children: .ignore)
@@ -107,6 +107,7 @@ struct RechenfelderAnsicht: View {
                     .focused(fokus, equals: praefix + feld.name)
                     .submitLabel(letztes ? .done : .next)
                     .onSubmit { weiter(nach: feld) }
+                    .padding(.horizontal, eng ? -4 : 0)  // `eingabefeld` bringt 12 mit, in schmalen Zellen bleiben 8
                     .eingabefeld(fokus: fokus.wrappedValue == praefix + feld.name)
                     .accessibilityLabel(name)
             }
@@ -185,7 +186,7 @@ struct RechenfelderAnsicht: View {
                     GridRow {
                         ForEach(Array(zeile.enumerated()), id: \.offset) { _, zelle in
                             if let feld = zelle.feld.flatMap({ felder[$0] }) {
-                                self.zelle(feld)
+                                self.zelle(feld, eng: tabelle.kopf.count > 5)
                             } else {
                                 Text(zelle.text ?? "").font(.subheadline).frame(minHeight: SakuMass.tippflaeche)
                             }
@@ -198,11 +199,12 @@ struct RechenfelderAnsicht: View {
         }
     }
 
-    /// Zelle mit Eingabe; unter einer falschen steht der richtige Wert.
-    private func zelle(_ feld: Feld) -> some View {
-        let breite: CGFloat = feld.typ == "ip" ? 176 : feld.typ == "zahl" ? 88 : 136
+    /// Zelle mit Eingabe; unter einer falschen steht der richtige Wert. Viele Spalten (Array beim Sortieren, Hashtabelle)
+    /// sind schmal, damit mehr als drei auf den Bildschirm passen.
+    private func zelle(_ feld: Feld, eng: Bool) -> some View {
+        let breite: CGFloat = feld.typ == "ip" ? 176 : eng ? 64 : feld.typ == "zahl" ? 88 : 136
         return VStack(alignment: .leading, spacing: 2) {
-            eingabe(feld)
+            eingabe(feld, eng: eng)
             if let r = rueckmeldung(feld), !r.richtig, let loesung = r.loesung {
                 Text(loesung).font(.caption.monospaced()).foregroundStyle(Color.sumiMittel).accessibilityLabel("richtig: \(loesung)")
             }
@@ -268,11 +270,6 @@ private struct Codefeld: UIViewRepresentable {
         feld.smartInsertDeleteType = .no
         feld.accessibilityLabel = beschriftung
         feld.delegate = context.coordinator
-        // die Tastatur hat hier kein „Fertig“: ↵ ist eine neue Zeile
-        let leiste = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
-        leiste.items = [UIBarButtonItem(systemItem: .flexibleSpace),
-                        UIBarButtonItem(title: "Fertig", primaryAction: UIAction { [weak feld] _ in feld?.resignFirstResponder() })]
-        feld.inputAccessoryView = leiste
         return feld
     }
 
@@ -288,14 +285,23 @@ private struct Codefeld: UIViewRepresentable {
         init(_ eltern: Codefeld) { self.eltern = eltern }
 
         func textViewDidChange(_ feld: UITextView) { eltern.text = feld.text }
-        func textViewDidBeginEditing(_ feld: UITextView) { eltern.tippt(true) }
         func textViewDidEndEditing(_ feld: UITextView) { eltern.tippt(false) }
-    }
-}
+        func textViewDidChangeSelection(_ feld: UITextView) { zeigeMarke(feld) }
 
-/// Tastatur schließen, auch die des Code-Editors (UITextView kennt den Fokus von SwiftUI nicht): nach dem Prüfen verdeckt
-/// sie die Rückmeldung nicht.
-@MainActor
-func rechnenTastaturSchliessen() {
-    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        func textViewDidBeginEditing(_ feld: UITextView) {
+            eltern.tippt(true)
+            // erst wenn die Tastatur steht, kennt die Seite ihren freien Platz
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self, weak feld] in feld.map { self?.zeigeMarke($0) } }
+        }
+
+        /// Das Feld scrollt nur in sich; hinter Leiste und Tastatur sieht es nicht. Die Seite rückt deshalb nach, bis die
+        /// Schreibmarke frei steht.
+        private func zeigeMarke(_ feld: UITextView) {
+            guard feld.isFirstResponder, let stelle = feld.selectedTextRange?.end else { return }
+            var aussen = feld.superview
+            while let ansicht = aussen, !(ansicht is UIScrollView) { aussen = ansicht.superview }
+            guard let seite = aussen as? UIScrollView else { return }
+            seite.scrollRectToVisible(feld.convert(feld.caretRect(for: stelle).insetBy(dx: 0, dy: -24), to: seite), animated: true)
+        }
+    }
 }

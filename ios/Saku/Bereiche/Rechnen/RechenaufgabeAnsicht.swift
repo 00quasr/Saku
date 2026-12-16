@@ -58,9 +58,6 @@ private struct Rechenkarte: View {
                 if let html = aufgabe.beispieldatenHtml {
                     RechnenAufklapper(titel: "Tabellen ansehen", html: html)
                 }
-                if ergebnis == nil, let html = aufgabe.merkblattHtml {
-                    RechnenAufklapper(titel: "Merkblatt: Pseudocode und Struktogramm", html: html)
-                }
                 RechenfelderAnsicht(aufgabe: aufgabe, eingaben: $eingaben, ergebnis: ergebnis?.felder, fokus: $fokus, fertig: { pruefen() })
                     .id("felder")
                 if let ergebnis {
@@ -69,6 +66,10 @@ private struct Rechenkarte: View {
                     if aufgabe.ausfuehren, let feld = aufgabe.felder.first {
                         RechenAusfuehren(aufgabe: aufgabe, eingabe: eingaben[feld.name] ?? "")
                             .id("\(aufgabe.art)-\(aufgabe.seed)")  // die nächste Aufgabe beginnt ohne das Ergebnis der vorigen
+                    }
+                    // unter dem Editor, wie die Aufgabe es ankündigt
+                    if let html = aufgabe.merkblattHtml {
+                        RechnenAufklapper(titel: "Merkblatt: Pseudocode und Struktogramm", html: html)
                     }
                     Text(aufgabe.ausfuehren ? "„Rechenweg zeigen“ zählt als nicht gelöst."
                          : "Komma oder Punkt, die Einheit darf dahinter stehen. „Rechenweg zeigen“ zählt als nicht gelöst.")
@@ -86,6 +87,7 @@ private struct Rechenkarte: View {
                 if let meldung { SakuHinweis(meldung, art: .fehler) }
                 if ergebnis == nil {
                     HStack(spacing: 8) {
+                        SakuTastaturFertig()  // der Editor für SQL und Pseudocode hat kein „Fertig“
                         Button("Rechenweg zeigen") { pruefen(aufgeben: true) }.buttonStyle(SakuKnopf()).disabled(laeuft)
                         RechenKnopf(titel: "Prüfen", laeuft: laeuft) { pruefen() }
                     }
@@ -129,7 +131,7 @@ private struct Rechenkarte: View {
 
     private func pruefen(aufgeben: Bool = false) {
         guard !laeuft, ergebnis == nil else { return }
-        rechnenTastaturSchliessen()
+        sakuTastaturSchliessen()
         laeuft = true
         Task {
             defer { laeuft = false }

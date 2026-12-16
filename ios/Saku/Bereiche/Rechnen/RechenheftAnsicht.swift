@@ -9,6 +9,17 @@ struct RechenheftEintrag {
     let aufgabe: Rechnen.Aufgabe
 }
 
+/// Was „Zurück“ fragt, solange das Heft läuft.
+struct RechenheftNachfrage {
+    let titel: String
+    let text: String
+    let knopf: String
+    /// Die Eingaben sind danach weg.
+    let verwirft: Bool
+    /// Läuft noch vor dem Verlassen (z. B. speichern).
+    var davor: () async -> Void = {}
+}
+
 /// Mehrere Rechenaufgaben gegen die Uhr als Heft, für Sprint und Probeprüfung: oben die Uhr, eine Aufgabe je Seite, unten
 /// die Leiste zum Blättern; die Übersicht listet alle Aufgaben und gibt ab. Ist die Zeit um, gibt die Ansicht selbst ab.
 /// Nach der Abgabe (`ergebnis`) trägt die Übersicht Punkte, Note und Stempel, jede Seite ihren Rechenweg. Eine Seite statt
@@ -37,6 +48,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
     var aehnliches = false
     /// Ein neues Heft beginnt mit der ersten Aufgabe statt mit der Übersicht (Sprint: die Uhr läuft schon).
     var gleichLos = false
+    let zurueck: RechenheftNachfrage
     let abgeben: () -> Void
     /// Auf der Übersicht über den Aufgaben, solange das Heft läuft.
     @ViewBuilder let deckblatt: () -> Deckblatt
@@ -117,6 +129,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
                 Text("Leere Felder zählen null Punkte. Läuft die Zeit ab, gibt Saku selbst ab.").kleinGedaempft()
             }
         }
+        .rechenZurueckNachfrage(aktiv: ergebnis == nil, zurueck)
     }
 
     private func zeile(_ eintrag: RechenheftEintrag, nummer: Int) -> some View {
@@ -171,11 +184,15 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
                 Text(aufgabe.artTitel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
                 Text(teil?.punkteText ?? eintrag.zeile).kleinGedaempft()
             }
+            .padding(.top, ergebnis == nil ? 0 : 8)  // ohne Uhr steht der Kopf sonst dicht unter der Leiste
             if let html = aufgabe.frageHtml { InhaltAnsicht(html: html) }
             if let html = aufgabe.beispieldatenHtml { RechnenAufklapper(titel: "Tabellen ansehen", html: html) }
             RechenfelderAnsicht(aufgabe: aufgabe, eingaben: bindung, ergebnis: teil?.felder, fokus: $fokus, praefix: "\(nummer)-")
             if teil == nil, aufgabe.ausfuehren, let feld = aufgabe.felder.first {
                 RechenAusfuehren(aufgabe: aufgabe, eingabe: bindung.wrappedValue[feld.name] ?? "")
+            }
+            if teil == nil, let html = aufgabe.merkblattHtml {
+                RechnenAufklapper(titel: "Merkblatt: Pseudocode und Struktogramm", html: html)
             }
             if let teil {
                 if let html = teil.rechenwegHtml {
@@ -192,6 +209,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
         }
         .id(nummer)  // jede Aufgabe beginnt oben und mit frischen Ansichten
         .scrollDismissesKeyboard(.interactively)
+        .zurueckZurUebersicht { blaettere(nil) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // vor der ersten und nach der letzten Aufgabe liegt die Übersicht: dort wird abgegeben
             SakuBlaettern(titel: "Aufgabe \(nummer + 1) von \(eintraege.count)") {
@@ -205,7 +223,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
     }
 
     private func blaettere(_ ziel: Int?) {
-        rechnenTastaturSchliessen()
+        sakuTastaturSchliessen()
         seite = ziel
     }
 }
@@ -231,7 +249,7 @@ struct RechenAusfuehren: View {
     }
 
     private func ausfuehren() {
-        rechnenTastaturSchliessen()
+        sakuTastaturSchliessen()
         laeuft = true
         Task {
             defer { laeuft = false }
@@ -263,20 +281,15 @@ struct RechenKnopf: View {
 
 extension View {
     /// Fragt nach, bevor „Zurück“ etwas Laufendes verlässt (Sprint, Probeprüfung). Solange `aktiv`, ersetzt ein eigener
-    /// Knopf den von iOS, und die Wischgeste vom Rand geht nicht. `davor` läuft noch vor dem Verlassen (z. B. speichern).
-    func rechenZurueckNachfrage(aktiv: Bool, titel: String, text: String, knopf: String, verwirft: Bool,
-                                davor: @escaping () async -> Void = {}) -> some View {
-        modifier(RechenZurueckNachfrage(aktiv: aktiv, titel: titel, text: text, knopf: knopf, verwirft: verwirft, davor: davor))
+    /// Knopf den von iOS, und die Wischgeste vom Rand geht nicht.
+    func rechenZurueckNachfrage(aktiv: Bool, _ frage: RechenheftNachfrage) -> some View {
+        modifier(RechenZurueckNachfrage(aktiv: aktiv, frage: frage))
     }
 }
 
 private struct RechenZurueckNachfrage: ViewModifier {
     let aktiv: Bool
-    let titel: String
-    let text: String
-    let knopf: String
-    let verwirft: Bool
-    let davor: () async -> Void
+    let frage: RechenheftNachfrage
     @Environment(\.dismiss) private var schliessen
     @State private var fragt = false
 
@@ -295,16 +308,16 @@ private struct RechenZurueckNachfrage: ViewModifier {
                     }
                 }
             }
-            .alert(titel, isPresented: $fragt) {
-                Button(knopf, role: verwirft ? .destructive : nil) {
+            .alert(frage.titel, isPresented: $fragt) {
+                Button(frage.knopf, role: frage.verwirft ? .destructive : nil) {
                     Task {
-                        await davor()
+                        await frage.davor()
                         schliessen()
                     }
                 }
                 Button("Weiter rechnen", role: .cancel) {}
             } message: {
-                Text(text)
+                Text(frage.text)
             }
     }
 }
