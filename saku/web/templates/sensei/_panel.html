@@ -11,7 +11,7 @@
   {# hx-preserve: das Gespräch überlebt die Navigation per hx-boost #}
   <div id="sensei-chat" class="sensei-chat" hx-preserve="true">
     <div id="sensei-verlauf" class="sensei-verlauf">
-      <p class="klein gedaempft">Frag nach allem, was in den Prüfungen vorkam, z. B. „Was wurde zu Normalisierung schon gefragt?“ Sensei sucht die passenden Aufgaben und nennt sie als Quelle. Ist gerade eine Teilaufgabe oder ein Thema offen, kennt er es.</p>
+      <p class="klein gedaempft">{{ sensei_einleitung }} Ist gerade eine Teilaufgabe oder ein Thema offen, kennt er es.</p>
     </div>
     {% if sensei_bereit %}
     <form class="sensei-frage" hx-post="{{ url_for('sensei.anfrage', modus='chat') }}" hx-target="#sensei-verlauf" hx-swap="beforeend scroll:bottom"
@@ -20,7 +20,7 @@
       <input type="hidden" name="gespraech" value="{{ neues_gespraech() }}">
       <label for="sensei-eingabe" class="etikett">Deine Frage</label>
       <textarea id="sensei-eingabe" name="frage" class="textarea" rows="3" required
-                placeholder="Was wurde zu SQL-Joins schon gefragt?"
+                placeholder="{{ sensei_beispielfrage }}"
                 onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.form.requestSubmit(); }"></textarea>
       <div class="zeile zwischen">
         <span class="klein gedaempft nur-tastatur">{{ m.taste('↵') }} senden · {{ m.taste('⇧') }} {{ m.taste('↵') }} neue Zeile</span>

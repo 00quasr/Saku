@@ -96,33 +96,39 @@ def begriff(begriff_id):
     return render_template("niwa/_begriff.html", **begriff_notiz(begriff_id))
 
 
-@bp.post("/begriff/<int:begriff_id>/erklaeren")
-def erklaeren(begriff_id):
-    """Sensei erklärt einen Begriff in wenigen Sätzen; die Erklärung bleibt gespeichert."""
+def erklaerung(begriff_id: int):
+    """Der Begriff mit seiner Erklärung in wenigen Sätzen (auch für die App, api/sensei.py); fehlt sie, schreibt Sensei sie
+    jetzt, und sie bleibt gespeichert. Wirft KiFehler mit dem Satz, wenn Sensei aus oder nicht erreichbar ist."""
     con = db()
     b = con.execute("SELECT * FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
     if b is None:
         abort(404)
     if not b["erklaerung"]:
         if not current_app.config["SENSEI_BEREIT"]:
-            return render_template("sensei/_meldung.html", meldung="Sensei ist aus: Es fehlt der API-Schlüssel.", fehler=True)
+            raise client.KiFehler("Sensei ist aus: Es fehlt der API-Schlüssel.")
         beispiele = "\n".join(f"- {z[0][:300]}" for z in con.execute(
             "SELECT t.text FROM teilaufgabe_begriff tb JOIN teilaufgabe t ON t.id = tb.teilaufgabe_id "
             "WHERE tb.begriff_id = ? LIMIT 3", (begriff_id,)))
-        try:
-            antwort = client.strukturiert(
-                con, "begriff", "schnell",
-                "Du erklärst Fachbegriffe für Auszubildende (Fachinformatiker/-in) kurz vor der IHK-Prüfung: 3 bis 5 Sätze "
-                "Markdown, präzise, mit einem Beispiel aus der Praxis. Keine Einleitung, keine Floskeln.",
-                f"Begriff: {b['name']}\nSo kam er in Prüfungen vor:\n{beispiele}",
-                {"type": "object", "properties": {"erklaerung": {"type": "string"}}, "required": ["erklaerung"],
-                 "additionalProperties": False}, max_tokens=1500)
-        except client.KiFehler as fehler:
-            return render_template("sensei/_meldung.html", meldung=str(fehler), fehler=True)
+        antwort = client.strukturiert(
+            con, "begriff", "schnell",
+            "Du erklärst Fachbegriffe für Auszubildende (Fachinformatiker/-in) kurz vor der IHK-Prüfung: 3 bis 5 Sätze "
+            "Markdown, präzise, mit einem Beispiel aus der Praxis. Keine Einleitung, keine Floskeln.",
+            f"Begriff: {b['name']}\nSo kam er in Prüfungen vor:\n{beispiele}",
+            {"type": "object", "properties": {"erklaerung": {"type": "string"}}, "required": ["erklaerung"],
+             "additionalProperties": False}, max_tokens=1500)
         con.execute("UPDATE begriff SET erklaerung = ? WHERE id = ?", (antwort["erklaerung"], begriff_id))
         con.commit()
         b = con.execute("SELECT * FROM begriff WHERE id = ?", (begriff_id,)).fetchone()
-    return render_template("niwa/_erklaerung.html", begriff=b)
+    return b
+
+
+@bp.post("/begriff/<int:begriff_id>/erklaeren")
+def erklaeren(begriff_id):
+    """Sensei erklärt einen Begriff in wenigen Sätzen; die Erklärung bleibt gespeichert."""
+    try:
+        return render_template("niwa/_erklaerung.html", begriff=erklaerung(begriff_id))
+    except client.KiFehler as fehler:
+        return render_template("sensei/_meldung.html", meldung=str(fehler), fehler=True)
 
 
 @bp.get("/lernfeld/<int:lernfeld_id>")

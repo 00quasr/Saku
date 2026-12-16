@@ -1,0 +1,20 @@
+{
+  "anfrage": null,
+  "bewertung": {
+    "fehlt": [
+      "Dauer"
+    ],
+    "hinweis": "Nenne die Dauer.",
+    "note": "Note 2 · gut (geschätzt)",
+    "punkte": 5,
+    "punkte_text": "5 von 6 Punkten",
+    "richtig": [
+      "Pfad genannt"
+    ],
+    "vorschlag": 3,
+    "vorschlag_text": "Vorschlag: 5 Punkte · Gewusst"
+  },
+  "hinweis": null,
+  "kennzeichen": null,
+  "titel": "Antwort prüfen"
+}
