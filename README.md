@@ -58,6 +58,19 @@ Alle Bilder zeigen die erfundenen Demo-Daten, keine echten Prüfungsaufgaben.
   </tr>
 </table>
 
+### Auf iPhone und iPad
+
+Saku gibt es auch als native App für iPhone und iPad mini (SwiftUI, in `ios/`). Sie spricht mit deinem eigenen Saku-Server, gerechnet wird weiter dort; mehr dazu unter [iOS-App und Schnittstelle](docs/API.md).
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/bilder/ios-heute.png" alt="iPhone, Heute: Begrüßung, Tage bis zur Prüfung und Tagesplan"><br><b>今 Heute.</b> Tagesplan, Countdown und nächste Station.</td>
+    <td width="25%"><img src="docs/bilder/ios-ueben.png" alt="iPhone, Üben: Teilaufgabe mit Kontext, Antwortfeld und Lösung zeigen"><br><b>稽 Üben.</b> Eine Teilaufgabe pro Bildschirm, danach die Bewertung.</td>
+    <td width="25%"><img src="docs/bilder/ios-lernpfad.png" alt="iPhone, Lernpfad: Stationen als Trittsteine, die aktuelle hervorgehoben"><br><b>道 Lernpfad.</b> Stationen als Trittsteine, mit Mini-Test.</td>
+    <td width="25%"><img src="docs/bilder/ios-pruefung.png" alt="iPhone, Prüfung: Auswertung einer Simulation mit Stempel für bestanden"><br><b>試 Prüfung.</b> Simulation mit Uhr, am Ende der Stempel.</td>
+  </tr>
+</table>
+
 ## Wie Saku funktioniert
 
 Saku läuft komplett auf dem eigenen Rechner. Die Prüfungen werden einmal analysiert, danach lernt man nur noch in der App.
