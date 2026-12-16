@@ -35,6 +35,7 @@ flowchart LR
 | Status | Fahrschul-Status als `"neu"`, `"rot"`, `"gelb"`, `"gruen"` (`Statuspunkt`) |
 | Keine Daten als Schlüssel | Die Übersetzung `snake_case` ↔ `camelCase` schreibt auch Schlüssel von Wörterbüchern um (`"A"` → `"a"`). Feldnamen, Positionen und Ähnliches deshalb als Liste von Paaren (`[{"name": "A", "wert": "5"}]`) |
 | Zustand einer Runde | Was die Web-Oberfläche in versteckten Formularfeldern trägt (Runde in Üben, Sprint), kommt als Objekt `zustand` und geht bei jedem POST unverändert zurück |
+| Sätze mit Zahlen | Im Web sind sie Markup (Zahl in Tabellenziffern); die Schnittstelle nimmt dieselbe Funktion und `.striptags()` |
 | Dateinamen | Swift-Dateien und Typen heißen im ganzen App-Target eindeutig, am einfachsten mit dem Bereich vorn (`UebenKarte`, `RechnenAnsicht`) |
 
 ## Aufbau
@@ -118,6 +119,10 @@ Eingabe der App in der Gestalt von `antwort.eingabe`, Marken je Option).
 | `/api/rechnen/sprint`, `/api/rechnen/sprint/neu` | GET | Eckdaten; neuer Sprint mit fünf Aufgaben |
 | `/api/rechnen/sprint/abgeben` | POST | Punkte, Note und Rechenwege; doppelte Abgabe zählt einmal |
 | `/api/rechnen/formeln` | GET | Formelsammlung: Gruppen mit Karten als `formeln_html` |
+| `/api/rechnen/probe` | GET | Probeprüfung: Startseite mit Umfang, laufender Probeprüfung und Verlauf |
+| `/api/rechnen/probe/neu` | POST | neue Probeprüfung oder die laufende; Antwort ist das Heft |
+| `/api/rechnen/probe/<id>` | GET | Heft: Aufgaben mit gespeicherten Eingaben, `rest` in Sekunden; nach der Abgabe das Ergebnis |
+| `/api/rechnen/probe/<id>/speichern`, `…/abgeben` | POST | Eingaben zwischenspeichern; speichern und einmal auswerten |
 
 ### Themen und Suche
 
