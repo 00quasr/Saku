@@ -1,0 +1,82 @@
+{
+  "beruf": "1201",
+  "berufe": [
+    {
+      "name": "Anwendungsentwicklung",
+      "wert": "1201"
+    },
+    {
+      "name": "Systemintegration",
+      "wert": "1202"
+    }
+  ],
+  "farbschema": "dunkel",
+  "farbschemas": [
+    {
+      "name": "System",
+      "wert": "system"
+    },
+    {
+      "name": "Hell",
+      "wert": "hell"
+    },
+    {
+      "name": "Dunkel",
+      "wert": "dunkel"
+    }
+  ],
+  "puffer_tage": 7,
+  "rechnen_ziel": 5,
+  "stationstest_schwelle": 0.8,
+  "teil": "AP2",
+  "teile": [
+    {
+      "name": "AP1 · Teil 1",
+      "wert": "AP1"
+    },
+    {
+      "name": "AP2 · Teil 2",
+      "wert": "AP2"
+    }
+  ],
+  "termine": [
+    {
+      "datum": "2027-02-14",
+      "gewaehlt": true,
+      "info": "Noch 60 Tage.",
+      "schluessel": "pruefungstermin",
+      "teil": "AP2",
+      "vorschlaege": [
+        {
+          "anzeige": "28.04.2027",
+          "datum": "2027-04-28",
+          "name": "Sommer 2027"
+        },
+        {
+          "anzeige": "24.11.2027",
+          "datum": "2027-11-24",
+          "name": "Winter 2027/28, voraussichtlich"
+        }
+      ]
+    },
+    {
+      "datum": null,
+      "gewaehlt": false,
+      "info": "Noch kein Termin: Saku plant dann ein festes Tagesziel.",
+      "schluessel": "pruefungstermin_ap1",
+      "teil": "AP1",
+      "vorschlaege": [
+        {
+          "anzeige": "24.02.2027",
+          "datum": "2027-02-24",
+          "name": "Frühjahr 2027"
+        },
+        {
+          "anzeige": "29.09.2027",
+          "datum": "2027-09-29",
+          "name": "Herbst 2027"
+        }
+      ]
+    }
+  ]
+}

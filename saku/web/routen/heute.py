@@ -63,6 +63,11 @@ def index():
             antwort.headers["HX-Redirect"] = url_for("heute.willkommen")
             return antwort
         return redirect(url_for("heute.willkommen"))
+    return render_template("heute/index.html", **uebersicht(con))
+
+
+def uebersicht(con) -> dict:
+    """Alles, was Heute zeigt: die Seite und die Schnittstelle der App (api/heute.py) lesen dieselben Werte."""
     heute = date.today()
     ziel = tagesziel.tagesziel(con)
     prozent, mankai = tagesziel.pruefungsreife(con)
@@ -74,8 +79,7 @@ def index():
         "WHERE ebene = 2 AND punkte_gesamt > 0 "
         "ORDER BY punkte_rot DESC, punkte_gesamt - punkte_gruen - 0.5 * punkte_gelb DESC LIMIT 4").fetchall()
     termin = einstellung(con, tagesziel.termin_schluessel(con))
-    return render_template(
-        "heute/index.html",
+    return dict(
         gruss=begruessung(datetime.now().hour),
         datum=datum_lang(heute),
         datum_iso=heute.isoformat(),
@@ -113,11 +117,14 @@ def fahrplan_seite():
     con = db()
     if not con.execute("SELECT 1 FROM teilaufgabe LIMIT 1").fetchone():
         return render_template("heute/fahrplan.html", leer=True)
+    return render_template("heute/fahrplan.html", **fahrplan_werte(con, 30 if request.args.get("tage") == "30" else 14))
+
+
+def fahrplan_werte(con, spanne: int) -> dict:
+    """Alles, was der Fahrplan zeigt, für die Seite und die Schnittstelle der App (api/heute.py)."""
     heute = date.today()
-    spanne = 30 if request.args.get("tage") == "30" else 14
     ziel = tagesziel.tagesziel(con, heute)
-    return render_template(
-        "heute/fahrplan.html",
+    return dict(
         spanne=spanne,
         tage=tagesziel.tage_bis_pruefung(con, heute),
         lerntage=tagesziel.lerntage(con, heute),
@@ -164,14 +171,17 @@ def luecken(con) -> list[dict]:
 @bp.post("/termin")
 def termin():
     """Prüfungstermin direkt auf Heute eintragen."""
-    con = db()
-    wert = request.form.get("pruefungstermin", "").strip()
     try:
-        date.fromisoformat(wert)
+        termin_setzen(db(), request.form.get("pruefungstermin", "").strip())
     except ValueError:
         abort(400)
-    setze_einstellung(con, tagesziel.termin_schluessel(con), wert)
     return redirect(url_for("heute.index"))
+
+
+def termin_setzen(con, wert: str) -> None:
+    """Termin des gewählten Prüfungsteils eintragen; ValueError, wenn wert kein Datum ist."""
+    date.fromisoformat(wert)
+    setze_einstellung(con, tagesziel.termin_schluessel(con), wert)
 
 
 def _termin(con) -> dict:
