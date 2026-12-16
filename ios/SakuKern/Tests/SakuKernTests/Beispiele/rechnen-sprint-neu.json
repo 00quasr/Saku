@@ -1,0 +1,196 @@
+{
+  "anzahl": 5,
+  "aufgaben": [
+    {
+      "art": "backup",
+      "art_titel": "Datensicherung",
+      "ausfuehren": false,
+      "beispieldaten_html": null,
+      "felder": [
+        {
+          "einheit": "GB",
+          "label": "Sicherung am Donnerstag",
+          "name": "tag",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        },
+        {
+          "einheit": "GB",
+          "label": "Montag bis Freitag zusammen",
+          "name": "woche",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        }
+      ],
+      "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Der Dateiserver der Fiktiv Systemhaus GmbH hält <strong>200 GB</strong> Daten. Montags läuft eine Vollsicherung, dienstags bis freitags eine <strong>inkrementelle</strong> Sicherung. Täglich ändern sich jeweils andere Dateien mit zusammen <strong>4 GB</strong>.</p>\n<p>Wie viele Daten sichert der Donnerstag, und wie viele Daten werden von Montag bis Freitag insgesamt gesichert?</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "gruppe": "Daten & Medien",
+      "merkblatt_html": null,
+      "seed": 471325,
+      "start": 1797416584,
+      "tabelle": null,
+      "titel": "Datenmenge inkrementell"
+    },
+    {
+      "art": "normalform",
+      "art_titel": "Normalisierung",
+      "ausfuehren": false,
+      "beispieldaten_html": null,
+      "felder": [
+        {
+          "einheit": "",
+          "label": "Normalform der Tabelle",
+          "name": "nf",
+          "optionen": [
+            "nicht in der 1. NF",
+            "1. NF",
+            "2. NF",
+            "3. NF"
+          ],
+          "platzhalter": null,
+          "typ": "text"
+        },
+        {
+          "einheit": "",
+          "label": "Tabellen nach Zerlegung in die 3. NF",
+          "name": "tabellen",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        },
+        {
+          "einheit": "",
+          "label": "Anomalie in diesem Fall",
+          "name": "anomalie",
+          "optionen": [
+            "Einfügeanomalie",
+            "Änderungsanomalie",
+            "Löschanomalie"
+          ],
+          "platzhalter": null,
+          "typ": "text"
+        }
+      ],
+      "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG soll für eine Kfz-Werkstatt Daten in eine Datenbank übernehmen. Bisher stehen sie in einer Tabelle:</p>\n<table>\n<thead>\n<tr>\n<th>auftrag_nr</th>\n<th>datum</th>\n<th>fahrzeug_nr</th>\n<th>modell</th>\n<th>baujahr</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>7001</td>\n<td>14.04.2027</td>\n<td>4</td>\n<td>Cabrio</td>\n<td>2020</td>\n</tr>\n<tr>\n<td>7002</td>\n<td>14.04.2027</td>\n<td>1</td>\n<td>Kombi</td>\n<td>2019</td>\n</tr>\n<tr>\n<td>7003</td>\n<td>16.04.2027</td>\n<td>4</td>\n<td>Cabrio</td>\n<td>2020</td>\n</tr>\n<tr>\n<td>7004</td>\n<td>20.04.2027</td>\n<td>2</td>\n<td>Kleinwagen</td>\n<td>2022</td>\n</tr>\n</tbody>\n</table>\n<p>Primärschlüssel: <code>auftrag_nr</code>. Es gelten diese funktionalen Abhängigkeiten:</p>\n<ul>\n<li><code>auftrag_nr</code> → <code>datum</code>, <code>fahrzeug_nr</code></li>\n<li><code>fahrzeug_nr</code> → <code>modell</code>, <code>baujahr</code></li>\n</ul>\n<p>In welcher Normalform ist die Tabelle, und wie viele Tabellen entstehen bei der Zerlegung in die 3. NF? Welche Anomalie tritt in diesem Fall auf?</p>\n<p><strong>Fall:</strong> Auftrag 7004 wird gelöscht, mit allen Zeilen dazu.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "gruppe": "Datenbanken",
+      "merkblatt_html": null,
+      "seed": 495185,
+      "start": 1797416584,
+      "tabelle": null,
+      "titel": "Werkstattaufträge"
+    },
+    {
+      "art": "baum",
+      "art_titel": "Binärer Suchbaum",
+      "ausfuehren": false,
+      "beispieldaten_html": null,
+      "felder": [
+        {
+          "einheit": "",
+          "label": "Inorder",
+          "name": "in",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "liste"
+        },
+        {
+          "einheit": "",
+          "label": "Postorder",
+          "name": "post",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "liste"
+        },
+        {
+          "einheit": "",
+          "label": "Höhe (Ebenen)",
+          "name": "hoehe",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        }
+      ],
+      "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG legt Produktnummern in einem binären Suchbaum ab (kleinere links, größere rechts). Eingefügt werden nacheinander:</p>\n<p><strong>66, 10, 91, 87, 17, 79, 29, 80</strong></p>\n<p>Geben Sie die Ausgabe der Durchläufe Inorder und Postorder an sowie die Höhe des Baums (Anzahl der Ebenen, nur die Wurzel hat Höhe 1).</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "gruppe": "Algorithmen",
+      "merkblatt_html": null,
+      "seed": 683244,
+      "start": 1797416584,
+      "tabelle": null,
+      "titel": "Inorder und Postorder"
+    },
+    {
+      "art": "schluessel",
+      "art_titel": "Schlüssel und Verschlüsselung",
+      "ausfuehren": false,
+      "beispieldaten_html": null,
+      "felder": [
+        {
+          "einheit": "Schlüssel",
+          "label": "Symmetrisch hinzu",
+          "name": "dazu",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        },
+        {
+          "einheit": "Schlüssel",
+          "label": "Symmetrisch insgesamt",
+          "name": "gesamt",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        },
+        {
+          "einheit": "Schlüssel",
+          "label": "Asymmetrisch hinzu",
+          "name": "asymmetrisch",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        }
+      ],
+      "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Beispiel KG verbindet ihre <strong>7 Standorte</strong> über verschlüsselte Tunnel, jeden mit jedem und mit einem eigenen Schlüssel je Verbindung. Jetzt kommen <strong>6 neue Standorte</strong> hinzu, die ebenso mit allen verbunden werden sollen.</p>\n<p>Wie viele Schlüssel kommen bei einem symmetrischen Verfahren hinzu, wie viele sind es danach insgesamt, und wie viele Schlüssel kommen bei einem asymmetrischen Verfahren (je Standort ein Schlüsselpaar) hinzu?</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "gruppe": "IT-Sicherheit",
+      "merkblatt_html": null,
+      "seed": 398055,
+      "start": 1797416584,
+      "tabelle": null,
+      "titel": "Neue Teilnehmer"
+    },
+    {
+      "art": "vergleich",
+      "art_titel": "Kauf, Leasing, Miete",
+      "ausfuehren": false,
+      "beispieldaten_html": null,
+      "felder": [
+        {
+          "einheit": "",
+          "label": "Kauf günstiger als Miete ab Monat",
+          "name": "miete",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        },
+        {
+          "einheit": "",
+          "label": "Kauf günstiger als Leasing ab Monat",
+          "name": "leasing",
+          "optionen": [],
+          "platzhalter": null,
+          "typ": "zahl"
+        }
+      ],
+      "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG überlegt, ein Kopiersystem anzuschaffen. Die Nutzungsdauer steht noch nicht fest.</p>\n<ul>\n<li><strong>Kauf:</strong> 7.200,00 €, dazu Wartungsvertrag 45,00 € im Monat</li>\n<li><strong>Leasing:</strong> Sonderzahlung 1.000,00 €, dann 240,00 € im Monat, Wartung inklusive</li>\n<li><strong>Miete:</strong> 330,00 € im Monat, Wartung inklusive</li>\n</ul>\n<p>Ab welchem Monat ist der Kauf insgesamt günstiger als die Miete, und ab welchem Monat günstiger als das Leasing?</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+      "gruppe": "Wirtschaft",
+      "merkblatt_html": null,
+      "seed": 827036,
+      "start": 1797416584,
+      "tabelle": null,
+      "titel": "Ab wann lohnt sich der Kauf?"
+    }
+  ],
+  "minuten": 15,
+  "punkte": 20,
+  "start": 1797416584
+}

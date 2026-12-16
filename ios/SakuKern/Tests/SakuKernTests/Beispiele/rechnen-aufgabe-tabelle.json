@@ -1,0 +1,234 @@
+{
+  "art": "vlsm",
+  "art_titel": "VLSM",
+  "ausfuehren": false,
+  "beispieldaten_html": null,
+  "felder": [
+    {
+      "einheit": "",
+      "label": "Gäste-WLAN: Netz-ID",
+      "name": "0_netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Gäste-WLAN: Präfix",
+      "name": "0_praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Gäste-WLAN: Broadcast",
+      "name": "0_bc",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Entwicklung: Netz-ID",
+      "name": "1_netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Entwicklung: Präfix",
+      "name": "1_praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Entwicklung: Broadcast",
+      "name": "1_bc",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Lager: Netz-ID",
+      "name": "2_netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Lager: Präfix",
+      "name": "2_praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Lager: Broadcast",
+      "name": "2_bc",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Support: Netz-ID",
+      "name": "3_netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Support: Präfix",
+      "name": "3_praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Support: Broadcast",
+      "name": "3_bc",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Vertrieb: Netz-ID",
+      "name": "4_netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Vertrieb: Präfix",
+      "name": "4_praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Vertrieb: Broadcast",
+      "name": "4_bc",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    }
+  ],
+  "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Demo GmbH hat das Netz <code>192.168.32.0/22</code> und teilt es mit VLSM auf die Abteilungen auf:</p>\n<ul>\n<li>Gäste-WLAN: 123 Hosts</li>\n<li>Entwicklung: 9 Hosts</li>\n<li>Lager: 61 Hosts</li>\n<li>Support: 27 Hosts</li>\n<li>Vertrieb: 353 Hosts</li>\n</ul>\n<p>Vergeben Sie die Subnetze nach Größe, das größte zuerst, lückenlos ab dem Netzanfang, jeweils so klein wie möglich. Tragen Sie je Abteilung Netz-ID, Präfix und Broadcast-Adresse ein.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+  "gruppe": "Netzwerk",
+  "merkblatt_html": null,
+  "seed": 3,
+  "start": 1797416583,
+  "tabelle": {
+    "kopf": [
+      "Abteilung",
+      "Netz-ID",
+      "Präfix",
+      "Broadcast"
+    ],
+    "zeilen": [
+      [
+        {
+          "feld": null,
+          "text": "Gäste-WLAN"
+        },
+        {
+          "feld": "0_netz",
+          "text": null
+        },
+        {
+          "feld": "0_praefix",
+          "text": null
+        },
+        {
+          "feld": "0_bc",
+          "text": null
+        }
+      ],
+      [
+        {
+          "feld": null,
+          "text": "Entwicklung"
+        },
+        {
+          "feld": "1_netz",
+          "text": null
+        },
+        {
+          "feld": "1_praefix",
+          "text": null
+        },
+        {
+          "feld": "1_bc",
+          "text": null
+        }
+      ],
+      [
+        {
+          "feld": null,
+          "text": "Lager"
+        },
+        {
+          "feld": "2_netz",
+          "text": null
+        },
+        {
+          "feld": "2_praefix",
+          "text": null
+        },
+        {
+          "feld": "2_bc",
+          "text": null
+        }
+      ],
+      [
+        {
+          "feld": null,
+          "text": "Support"
+        },
+        {
+          "feld": "3_netz",
+          "text": null
+        },
+        {
+          "feld": "3_praefix",
+          "text": null
+        },
+        {
+          "feld": "3_bc",
+          "text": null
+        }
+      ],
+      [
+        {
+          "feld": null,
+          "text": "Vertrieb"
+        },
+        {
+          "feld": "4_netz",
+          "text": null
+        },
+        {
+          "feld": "4_praefix",
+          "text": null
+        },
+        {
+          "feld": "4_bc",
+          "text": null
+        }
+      ]
+    ]
+  },
+  "titel": "VLSM aus einem /22"
+}

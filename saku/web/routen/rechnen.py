@@ -60,13 +60,13 @@ def in_pruefungen(con) -> dict[str, dict]:
     return raus
 
 
-def _gruppen() -> list[tuple[str, list]]:
+def arten_je_gruppe() -> list[tuple[str, list]]:
     """(Gruppe, Arten) in der Reihenfolge der Übersicht, leere Gruppen fallen weg."""
     gruppen = [(g, [a for a in rechnen.ARTEN.values() if a.gruppe == g]) for g in rechnen.GRUPPEN]
     return [(g, arten) for g, arten in gruppen if arten]
 
 
-def _art_oder_404(art: str) -> rechnen.Art:
+def art_oder_404(art: str) -> rechnen.Art:
     if art not in rechnen.ARTEN:
         abort(404)
     return rechnen.ARTEN[art]
@@ -84,7 +84,7 @@ def _kontext(art: str, seed: int, gemischt: bool, eingaben: dict | None = None, 
 @bp.get("/")
 def index():
     con = db()
-    return render_template("rechnen/index.html", gruppen=_gruppen(), stand=stand(con), heute=heute_gerechnet(con),
+    return render_template("rechnen/index.html", gruppen=arten_je_gruppe(), stand=stand(con), heute=heute_gerechnet(con),
                            ziel=tagesziel(con), faellige_arten=faellige(con),  # „faellig“ ist schon die Zahl in der Seitenleiste
                            in_pruefungen=in_pruefungen(con))
 
@@ -92,7 +92,7 @@ def index():
 @bp.get("/formeln")
 def formeln():
     """Formelsammlung aller Arten, gruppiert wie die Übersicht; druckbar als Spickzettel."""
-    return render_template("rechnen/formeln.html", gruppen=_gruppen())
+    return render_template("rechnen/formeln.html", gruppen=arten_je_gruppe())
 
 
 def _quoten(con) -> dict[str, float]:
@@ -262,7 +262,7 @@ def probe_abgeben(pp_id):
 
 @bp.get("/<art>")
 def aufgabe(art):
-    _art_oder_404(art)
+    art_oder_404(art)
     gemischt = request.args.get("gemischt") == "1"
     seed = request.args.get("seed", type=int)
     if seed is None:  # jede Aufgabe hat eine feste Adresse: derselbe Seed, dieselbe Aufgabe
@@ -306,7 +306,7 @@ def versuch(con, aufgabe: rechnen.Aufgabe, seed: int, eingaben: dict[str, str], 
 @bp.post("/<art>/pruefen")
 def pruefen(art):
     """Prüft alle Felder und speichert den Versuch; „Rechenweg zeigen“ (aufgeben=1) zählt als nicht gelöst."""
-    _art_oder_404(art)
+    art_oder_404(art)
     seed = request.form.get("seed", type=int)
     if seed is None:
         abort(400)
@@ -323,9 +323,9 @@ def pruefen(art):
                            vergleich=ergebnis["vergleich"])
 
 
-def aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Aufgabe:
+def _aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Aufgabe:
     """Die Aufgabe, wenn sie das Merkmal hat (sandbox: SQL, testfaelle: Pseudocode)."""
-    _art_oder_404(art)
+    art_oder_404(art)
     if seed is None:
         abort(400)
     aufgabe = rechnen.erzeugen(art, seed)
@@ -335,7 +335,7 @@ def aufgabe_mit_oder_404(art: str, seed: int | None, merkmal: str) -> rechnen.Au
 @bp.post("/<art>/sql")
 def sql_ausfuehren(art):
     """SQL-Aufgabe: die eigene Anweisung in der Sandbox ausführen, wie in Üben (Ergebnis oder die Meldung von SQLite)."""
-    aufgabe = aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "sandbox")
+    aufgabe = _aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "sandbox")
     return sql_lauf(aufgabe, request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, ""))
 
 
@@ -353,13 +353,13 @@ def sql_daten(aufgabe: rechnen.Aufgabe) -> str:
 @bp.get("/<art>/tabellen")
 def sql_tabellen(art):
     """Die erfundenen Beispieldaten einer SQL-Aufgabe."""
-    return sql_daten(aufgabe_mit_oder_404(art, request.args.get("seed", type=int), "sandbox"))
+    return sql_daten(_aufgabe_mit_oder_404(art, request.args.get("seed", type=int), "sandbox"))
 
 
 @bp.post("/<art>/code")
 def code_ausfuehren(art):
     """Pseudocode-Aufgabe: den eigenen Code mit dem Beispiel der Frage ausführen (Ausgabe oder die Meldung mit Zeilennummer)."""
-    aufgabe = aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "testfaelle")
+    aufgabe = _aufgabe_mit_oder_404(art, request.form.get("seed", type=int), "testfaelle")
     return code_lauf(aufgabe, request.form.get(request.form.get("praefix", "feld-") + aufgabe.felder[0].name, ""))
 
 
