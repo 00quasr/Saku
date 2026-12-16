@@ -24,6 +24,12 @@ def domains() -> list[str]:
 
 
 API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+# Reihenfolge bei Limit (429): das nächste Modell übernimmt
+GROQ_MODELLE = [m.strip() for m in os.getenv(
+    "SAKU_GROQ_MODELLE", "openai/gpt-oss-120b,qwen/qwen3.8-27b,openai/gpt-oss-20b").split(",") if m.strip()]
+# claude oder groq; leer: Claude, wenn ein Anthropic-Schlüssel da ist, sonst Groq, wenn ein Groq-Schlüssel da ist
+KI_ANBIETER = os.getenv("SAKU_KI_ANBIETER", "") or ("groq" if GROQ_API_KEY and not API_KEY else "claude")
 MODELLE = {
     "schnell": os.getenv("SAKU_MODELL_SCHNELL", "claude-haiku-5-5"),
     "stark": os.getenv("SAKU_MODELL_STARK", "claude-sonnet-5-5"),

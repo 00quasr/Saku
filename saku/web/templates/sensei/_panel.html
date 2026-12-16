@@ -28,7 +28,7 @@
       </div>
     </form>
     {% else %}
-    <p class="hinweis">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
+    <p class="hinweis">Sensei ist aus: Es fehlt der API-Schlüssel. Trag ANTHROPIC_API_KEY (Claude) oder GROQ_API_KEY (Groq, kostenlos) in die Datei <code>.env</code> ein und starte Saku neu. <a href="{{ url_for('kern.einstellungen') }}">Einstellungen</a></p>
     {% endif %}
   </div>
 

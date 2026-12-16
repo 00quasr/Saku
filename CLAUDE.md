@@ -6,9 +6,9 @@ Aufbau und Routen: `docs/ARCHITEKTUR.md`, iOS-App und JSON-Schnittstelle: `docs/
 ## Befehle
 
 ```bash
-ANTHROPIC_API_KEY= python -m pytest -q                 # alle Tests, Demo-Daten, keine KI
+ANTHROPIC_API_KEY= GROQ_API_KEY= python -m pytest -q                 # alle Tests, Demo-Daten, keine KI
 python -m tests.demo_daten /tmp/saku-demo               # erfundene Demo-Datenbank
-ANTHROPIC_API_KEY= SAKU_DATENORDNER=/tmp/saku-demo SAKU_PORT=5071 python -m saku start --browser
+ANTHROPIC_API_KEY= GROQ_API_KEY= SAKU_DATENORDNER=/tmp/saku-demo SAKU_PORT=5071 python -m saku start --browser
 ```
 
 Frischer Worktree: `saku/web/static/vendor/` und `saku/web/static/fonts/*.woff2` fehlen (gitignored). Aus einem
@@ -30,8 +30,8 @@ xcodebuild -project ios/Saku.xcodeproj -scheme Saku -destination 'generic/platfo
 
 ## Regeln
 
-- **Keine KI-Aufrufe.** Nie `claude -p`, nie die Claude-API, kein `python -m saku analyse` mit KI-Schritten. Tests,
-  Testserver und Skripte immer mit leerem `ANTHROPIC_API_KEY`; `saku/config.py` lädt sonst `.env` mit echtem Schlüssel.
+- **Keine KI-Aufrufe.** Nie `claude -p`, nie die Claude- oder Groq-API, kein `python -m saku analyse` mit KI-Schritten. Tests,
+  Testserver und Skripte immer mit leerem `ANTHROPIC_API_KEY` und leerem `GROQ_API_KEY`; `saku/config.py` lädt sonst `.env` mit echten Schlüsseln.
 - **Urheberrecht.** Keine echten Prüfungstexte ins Repo, auch nicht in Tests, Kommentare oder Commit-Texte. Tests
   nutzen nur erfundene Aufgaben (`tests/demo_daten.py`). `data/` ist privat und bleibt ignoriert.
 - **Lernstand geht nie verloren.** Bewertungen, FSRS-Daten, Stationstests und Einstellungen überstehen jeden

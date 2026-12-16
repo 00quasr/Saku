@@ -13,6 +13,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from saku import config
 from saku.db import einstellung, taeglich_sichern, verbinden
+from saku.sensei import client as ki
 
 BERUFE = {"1201": "Anwendungsentwicklung", "1202": "Systemintegration"}
 
@@ -159,7 +160,7 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
     app = Flask(__name__)
     app.config["DATEN"] = daten or config.DATEN
     app.config["DB_PFAD"] = config.db_pfad(app.config["DATEN"])
-    app.config["SENSEI_BEREIT"] = bool(config.API_KEY)
+    app.config["SENSEI_BEREIT"] = ki.verfuegbar()
     app.config["FENSTER"] = False  # True im eigenen App-Fenster (python -m saku start)
     app.config["SERVER"] = server
     # Zeichnungen kommen als data-URL im Formular (bis 5 MB, base64 ein Drittel mehr); Flask nimmt sonst nur 500 kB.
