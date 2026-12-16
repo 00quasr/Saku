@@ -1,0 +1,309 @@
+{
+  "bereiche": [
+    {
+      "art": "bereich",
+      "aufgeblueht": false,
+      "gewicht": "34 Punkte · 35,4 % aller Punkte",
+      "id": 1,
+      "kinder": [
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "18 Punkte · 18,8 % aller Punkte",
+          "id": 2,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "10 Punkte · 10,4 % aller Punkte",
+              "id": 3,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Netzplan",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "8 Punkte · 8,3 % aller Punkte",
+              "id": 4,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Wirtschaftlichkeit",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Projektmanagement",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        },
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "16 Punkte · 16,7 % aller Punkte",
+          "id": 5,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "10 Punkte · 10,4 % aller Punkte",
+              "id": 6,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Klassendiagramm",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "6 Punkte · 6,2 % aller Punkte",
+              "id": 7,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Sequenzdiagramm",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Modellierung mit UML",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        },
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "Kam in den Prüfungen noch nicht dran.",
+          "id": 8,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "Kam in den Prüfungen noch nicht dran.",
+              "id": 9,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Lastenheft und Pflichtenheft",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "Kam in den Prüfungen noch nicht dran.",
+              "id": 10,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Use-Case-Diagramm",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Anforderungen",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        }
+      ],
+      "lernstand": "0 % sicher",
+      "name": "Planen eines Softwareproduktes",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種"
+    },
+    {
+      "art": "bereich",
+      "aufgeblueht": false,
+      "gewicht": "62 Punkte · 64,6 % aller Punkte",
+      "id": 11,
+      "kinder": [
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "24 Punkte · 25 % aller Punkte",
+          "id": 12,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "4 Punkte · 4,2 % aller Punkte",
+              "id": 13,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Pseudocode",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "14 Punkte · 14,6 % aller Punkte",
+              "id": 14,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Sortieren und Suchen",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "6 Punkte · 6,2 % aller Punkte",
+              "id": 15,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Rekursion",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Algorithmen",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        },
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "32 Punkte · 33,3 % aller Punkte",
+          "id": 16,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "14 Punkte · 14,6 % aller Punkte",
+              "id": 17,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "SQL",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "10 Punkte · 10,4 % aller Punkte",
+              "id": 18,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Normalisierung",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            },
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "8 Punkte · 8,3 % aller Punkte",
+              "id": 19,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "ER-Modell",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Datenbanken",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        },
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "6 Punkte · 6,2 % aller Punkte",
+          "id": 20,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "6 Punkte · 6,2 % aller Punkte",
+              "id": 21,
+              "kinder": [],
+              "lernstand": "100 % sicher",
+              "name": "Testverfahren",
+              "stufe": "bluete",
+              "stufe_wort": "Blüte",
+              "stufe_zeichen": "花"
+            }
+          ],
+          "lernstand": "100 % sicher",
+          "name": "Qualitätssicherung",
+          "stufe": "bluete",
+          "stufe_wort": "Blüte",
+          "stufe_zeichen": "花"
+        }
+      ],
+      "lernstand": "10 % sicher",
+      "name": "Entwicklung und Umsetzung von Algorithmen",
+      "stufe": "keim",
+      "stufe_wort": "Keim",
+      "stufe_zeichen": "芽"
+    },
+    {
+      "art": "bereich",
+      "aufgeblueht": false,
+      "gewicht": "Kam in den Prüfungen noch nicht dran.",
+      "id": 22,
+      "kinder": [
+        {
+          "art": "thema",
+          "aufgeblueht": false,
+          "gewicht": "Kam in den Prüfungen noch nicht dran.",
+          "id": 23,
+          "kinder": [
+            {
+              "art": "unterthema",
+              "aufgeblueht": false,
+              "gewicht": "Kam in den Prüfungen noch nicht dran.",
+              "id": 24,
+              "kinder": [],
+              "lernstand": "0 % sicher",
+              "name": "Kündigung und Kündigungsschutz",
+              "stufe": "samen",
+              "stufe_wort": "Samen",
+              "stufe_zeichen": "種"
+            }
+          ],
+          "lernstand": "0 % sicher",
+          "name": "Arbeitsrecht",
+          "stufe": "samen",
+          "stufe_wort": "Samen",
+          "stufe_zeichen": "種"
+        }
+      ],
+      "lernstand": "0 % sicher",
+      "name": "Wirtschafts- und Sozialkunde",
+      "stufe": "samen",
+      "stufe_wort": "Samen",
+      "stufe_zeichen": "種"
+    }
+  ],
+  "lernfelder": [
+    {
+      "id": 1,
+      "name": "LF5 Daten verwalten",
+      "untertitel": "2. Jahr · 1 Thema · 4 Teilaufgaben"
+    }
+  ]
+}
