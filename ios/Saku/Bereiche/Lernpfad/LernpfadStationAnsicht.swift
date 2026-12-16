@@ -7,7 +7,6 @@ struct LernpfadStationAnsicht: View {
 
     var body: some View {
         Laden { try await sitzung.hole("michi/\(station)") as LernpfadStationInhalt } inhalt: { LernpfadStationSeite(inhalt: $0) }
-            .background(Color.washi)
             .navigationTitle("Station")
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -20,81 +19,73 @@ private struct LernpfadStationSeite: View {
     private var station: LernpfadStation { inhalt.station }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                kopf
-                if let hinweis = inhalt.gesperrtHinweis { Text(hinweis).font(.subheadline).karte() }
-                if let html = inhalt.einfuehrungHtml {
-                    LernpfadAbschnitt(titel: "Einführung") { InhaltAnsicht(html: html) }
-                }
-                if !inhalt.themen.isEmpty { themen }
-                if inhalt.ueben != nil || !inhalt.rechentraining.isEmpty { uebungen }
-                miniTest
+        SakuSeite(titel: station.titel) {
+            SakuKopf(bild: "michi", kanji: "道", wort: station.ort, titel: station.titel, schmal: true)
+            stand
+            if let hinweis = inhalt.gesperrtHinweis { SakuHinweis(hinweis) }
+            if let html = inhalt.einfuehrungHtml {
+                SakuAbschnitt("Einführung") { InhaltAnsicht(html: html) }.padding(.top, 8)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            if !inhalt.themen.isEmpty { themen }
+            if inhalt.ueben != nil || !inhalt.rechentraining.isEmpty { uebungen }
+            miniTest
         }
     }
 
-    private var kopf: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("道").font(.system(.title3, design: .serif)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                Text(station.ort).etikett()
-            }
-            Text(station.titel).font(.titel).foregroundStyle(Color.sumi)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(station.stufeZeichen).font(.system(.footnote, design: .serif)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                Text("\(station.stufeWort) · \(station.fortschritt) · \(station.standText)").monospacedDigit()
-            }
-            .font(.footnote)
-            .foregroundStyle(Color.sumiMittel)
+    /// Wachstumsstufe, Fortschritt und Stand in den Worten des Servers; die aktuelle Station in Zinnoberrot wie im Pfad.
+    private var stand: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(station.stufeZeichen).font(.mincho(13, relativeTo: .footnote)).foregroundStyle(Color.sumi).accessibilityHidden(true)
+            Text("\(station.stufeWort) · \(station.fortschritt) · \(Text(station.standText).foregroundStyle(station.aktuell ? Color.shu : Color.sumiMittel))")
+                .kleinGedaempft()
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 
     /// Die Themen der Station; ein Tipp öffnet die Notiz im Bereich Themen.
     private var themen: some View {
-        LernpfadAbschnitt(titel: "Themen") {
-            VStack(alignment: .leading, spacing: 0) {
+        SakuAbschnitt("Themen") {
+            SakuGruppe {
                 ForEach(inhalt.themen) { thema in
-                    Button { wegweiser.oeffne(thema.ziel) } label: {
-                        Label(thema.name, systemImage: "leaf").frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
-                    }
+                    Button { wegweiser.oeffne(thema.ziel) } label: { SakuZeile(thema.name) }
+                        .buttonStyle(.zeile)
+                        .accessibilityHint("Öffnet die Notiz in Themen.")
                 }
             }
         }
+        .padding(.top, 8)
     }
 
     private var uebungen: some View {
-        LernpfadAbschnitt(titel: "Übungen") {
-            if let ueben = inhalt.ueben {
-                Button("Jetzt üben") { wegweiser.oeffne(ueben) }.buttonStyle(SakuKnopf())
-            }
-            ForEach(inhalt.rechentraining, id: \.ziel) { art in
-                Button { wegweiser.oeffne(art.ziel) } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("算").font(.system(.body, design: .serif)).foregroundStyle(Color.shu).accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Rechentraining: \(art.titel)").multilineTextAlignment(.leading)
-                            Text(art.stand).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                        }
+        SakuAbschnitt("Übungen") {
+            SakuGruppe {
+                if let ueben = inhalt.ueben {
+                    Button { wegweiser.oeffne(ueben) } label: {
+                        SakuZeile("Jetzt üben", text: "Die Teilaufgaben dieser Station.") { zeichen("稽") }
                     }
-                    .frame(minHeight: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.zeile)
+                }
+                ForEach(inhalt.rechentraining, id: \.ziel) { art in
+                    Button { wegweiser.oeffne(art.ziel) } label: {
+                        SakuZeile("Rechentraining: \(art.titel)", text: art.stand) { zeichen("算") }
+                    }
+                    .buttonStyle(.zeile)
                 }
             }
         }
+        .padding(.top, 8)
+    }
+
+    /// Das Kanji des Bereichs, in den die Zeile führt; das deutsche Wort steht daneben.
+    private func zeichen(_ kanji: String) -> some View {
+        Text(kanji).font(.kanji).foregroundStyle(Color.sumi).frame(width: 24).accessibilityHidden(true)
     }
 
     private var miniTest: some View {
         let test = inhalt.miniTest
-        return LernpfadAbschnitt(titel: "Mini-Test") {
+        return SakuAbschnitt("Mini-Test", fuss: test.hinweis) {
             Text(test.text)
-            if let zuletzt = test.zuletzt { Text(zuletzt).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel) }
-            Text(test.hinweis).font(.footnote).foregroundStyle(Color.sumiMittel)
+            if let zuletzt = test.zuletzt { Text(zuletzt).kleinGedaempft() }
             // gesperrt: der Hinweis oben auf der Seite sagt, warum
             NavigationLink(value: LernpfadOrt.test(station.id)) {
                 Text(test.laeuft ? "Mini-Test fortsetzen" : "Mini-Test starten").frame(maxWidth: .infinity)
@@ -102,18 +93,7 @@ private struct LernpfadStationSeite: View {
             .buttonStyle(SakuKnopf(gefuellt: true))
             .disabled(!test.offen)
         }
-    }
-}
-
-/// Abschnitt einer Seite im Lernpfad: Überschrift, darunter der Inhalt.
-struct LernpfadAbschnitt<Inhalt: View>: View {
-    let titel: String
-    @ViewBuilder let inhalt: Inhalt
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(titel).font(.ueberschrift).foregroundStyle(Color.sumi).accessibilityAddTraits(.isHeader)
-            inhalt
-        }
+        .karte()
+        .padding(.top, 8)
     }
 }

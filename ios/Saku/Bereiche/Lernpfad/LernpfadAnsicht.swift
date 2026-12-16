@@ -10,7 +10,6 @@ struct LernpfadAnsicht: View {
     var body: some View {
         NavigationStack(path: $weg) {
             Laden { try await sitzung.hole("michi") as Lernpfad } inhalt: { LernpfadTrittsteine(pfad: $0) }
-                .background(Color.washi)
                 .navigationTitle("Lernpfad")
                 .navigationBarTitleDisplayMode(.inline)
                 .navigationDestination(for: LernpfadOrt.self) { ort in
@@ -33,37 +32,19 @@ private struct LernpfadTrittsteine: View {
 
     var body: some View {
         if let leer = pfad.leer {
-            ContentUnavailableView {
-                Label("Noch kein Lernpfad", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
-            } description: {
-                Text(leer)
-            }
+            SakuLeer("Noch kein Lernpfad.", text: leer, kanji: "道")
         } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            // das Kanji nie allein: das deutsche Wort steht daneben
-                            Text("道").font(.system(.title3, design: .serif)).foregroundStyle(Color.sumi).accessibilityHidden(true)
-                            Text("Lernpfad").etikett()
+            SakuSeite(titel: "Lernpfad") {
+                SakuKopf(bild: "michi", kanji: "道", wort: "Lernpfad", titel: pfad.stand ?? "Dein Weg")
+                VStack(spacing: 0) {
+                    ForEach(Array(pfad.stationen.enumerated()), id: \.element.id) { nr, station in
+                        NavigationLink(value: LernpfadOrt.station(station.id)) {
+                            LernpfadTrittstein(station: station, nr: nr, davor: nr > 0 ? pfad.stationen[nr - 1] : nil,
+                                               letzte: nr == pfad.stationen.count - 1)
                         }
-                        if let stand = pfad.stand { Text(stand).font(.titel).foregroundStyle(Color.sumi) }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                    VStack(spacing: 0) {
-                        ForEach(Array(pfad.stationen.enumerated()), id: \.element.id) { nr, station in
-                            NavigationLink(value: LernpfadOrt.station(station.id)) {
-                                LernpfadTrittstein(station: station, nr: nr, davor: nr > 0 ? pfad.stationen[nr - 1] : nil,
-                                                   letzte: nr == pfad.stationen.count - 1)
-                            }
-                            .buttonStyle(.plain)
-                        }
+                        .buttonStyle(.zeile)
                     }
                 }
-                .padding(16)
-                .frame(maxWidth: 760, alignment: .leading)
-                .frame(maxWidth: .infinity)
             }
         }
     }
