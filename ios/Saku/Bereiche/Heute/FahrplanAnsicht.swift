@@ -37,7 +37,7 @@ struct FahrplanAnsicht: View {
             Text(fahrplan.titel).font(.titel)
             if let hinweis = fahrplan.hinweis {
                 Text(hinweis)
-                Button("Termin eintragen") { wegweiser.oeffne("/einstellungen") }.buttonStyle(.bordered).tint(Color.sumi)
+                Button("Termin eintragen") { wegweiser.oeffne("/einstellungen") }.buttonStyle(SakuKnopf())
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), alignment: .topLeading)], alignment: .leading, spacing: 12) {
                     ForEach(fahrplan.kennzahlen, id: \.etikett) { kennzahl in

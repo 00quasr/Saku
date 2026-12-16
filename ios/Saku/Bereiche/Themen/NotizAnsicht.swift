@@ -44,7 +44,7 @@ private struct ThemaNotizInhalt: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Button("Dieses Thema üben") { wegweiser.oeffne(thema.ueben) }
-                    .buttonStyle(TuscheKnopf())
+                    .buttonStyle(SakuKnopf(gefuellt: true))
                 if let rechnen = thema.rechnen {
                     Button("Ähnliches rechnen: \(rechnen.titel)") { wegweiser.oeffne(rechnen.ziel) }
                         .font(.footnote)
@@ -316,14 +316,3 @@ private struct LernstandBalken: View {
 }
 
 /// Der eine primäre Knopf einer Notiz, in Tusche (docs/DESIGN.md).
-private struct TuscheKnopf: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.body.weight(.medium))
-            .foregroundStyle(Color.washi)
-            .padding(.horizontal, 20)
-            .frame(minHeight: 44)
-            .background(Color.sumi, in: RoundedRectangle(cornerRadius: 6))
-            .opacity(configuration.isPressed ? 0.7 : 1)
-    }
-}

@@ -83,14 +83,14 @@ private struct Rechenkarte: View {
         VStack(alignment: .leading, spacing: 12) {
             if aufgabe.ausfuehren {
                 Button { ausfuehren() } label: { Label("Ausführen", systemImage: "play").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(SakuKnopf())
                 if let lauf { InhaltAnsicht(html: lauf) }
             }
             fehlerzeile
             Button { pruefen() } label: { Text("Prüfen").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SakuKnopf(gefuellt: true))
             Button { pruefen(aufgeben: true) } label: { Text("Rechenweg zeigen").frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
+                .buttonStyle(SakuKnopf())
             Text(aufgabe.ausfuehren ? "„Rechenweg zeigen“ zählt als nicht gelöst."
                  : "Komma oder Punkt, die Einheit darf dahinter stehen. „Rechenweg zeigen“ zählt als nicht gelöst.")
                 .font(.footnote).foregroundStyle(Color.sumiMittel)
@@ -139,7 +139,7 @@ private struct Rechenkarte: View {
             }
             fehlerzeile
             Button { naechste() } label: { Text("Nächste Aufgabe").frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SakuKnopf(gefuellt: true))
                 .controlSize(.large)
                 .disabled(laeuft)
         }

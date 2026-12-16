@@ -52,7 +52,7 @@ struct UebenAbschlussAnsicht: View {
 
         var body: some View {
             Button { wegweiser.oeffne(verweis.pfad) } label: { Text(verweis.titel).frame(maxWidth: .infinity) }
-                .buttonStyle(UebenKnopf(gefuellt: gefuellt))
+                .buttonStyle(SakuKnopf(gefuellt: gefuellt))
         }
     }
 }

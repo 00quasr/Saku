@@ -156,7 +156,7 @@ struct RechensprintAnsicht: View {
         Button(action: aktion) {
             Group { if laeuft { ProgressView() } else { Text(titel) } }.frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(SakuKnopf(gefuellt: true))
         .controlSize(.large)
         .disabled(laeuft)
     }

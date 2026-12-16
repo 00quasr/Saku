@@ -45,7 +45,7 @@ struct FormelkarteAnsicht: View {
                 NavigationLink(value: RechnenSeite.aufgabe(art: karte.art, seed: nil)) {
                     Label("Aufgabe dazu rechnen", systemImage: "function").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SakuKnopf(gefuellt: true))
                 .controlSize(.large)
             }
             .padding(16)

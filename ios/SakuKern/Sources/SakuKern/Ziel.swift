@@ -11,7 +11,10 @@ struct Ziel: Equatable, Sendable {
     let reiter: Reiter
     /// Pfad nach dem Bereich: `["subnetz"]`, `["grundwissen"]`, `["3", "test"]`; der Bereich deutet ihn selbst.
     let rest: [String]
+    /// Je Name der erste Wert; alle Werte in `abfrage`.
     let parameter: [String: String]
+    /// Die Abfrage vollständig und in ihrer Reihenfolge, auch mehrfache Namen (`thema=3&thema=7`): so reicht Üben sie weiter.
+    let abfrage: [URLQueryItem]
 
     /// Erster Teil der Web-Adresse → Bereich; alles andere (Analyse, Bilder, Dateien) gibt es in der App nicht.
     private static let bereiche: [String: Reiter] = [
@@ -26,7 +29,8 @@ struct Ziel: Equatable, Sendable {
         self.reiter = reiter
         // „fahrplan“ gehört zu Heute und bleibt als Rest stehen, sonst fällt der Name des Bereichs weg
         rest = stuecke.first == "fahrplan" ? stuecke : Array(stuecke.dropFirst())
-        parameter = Dictionary((teile.queryItems ?? []).compactMap { eintrag in eintrag.value.map { (eintrag.name, $0) } }, uniquingKeysWith: { erster, _ in erster })
+        abfrage = teile.queryItems ?? []
+        parameter = Dictionary(abfrage.compactMap { eintrag in eintrag.value.map { (eintrag.name, $0) } }, uniquingKeysWith: { erster, _ in erster })
     }
 
     /// Link aus einem Inhalts-Dokument: nur Adressen des eigenen Servers sind Ziele.

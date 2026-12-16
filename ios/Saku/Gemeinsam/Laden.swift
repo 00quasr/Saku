@@ -28,6 +28,10 @@ struct Laden<Wert, Kennung: Equatable, Inhalt: View>: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .onChange(of: kennung) {
+            wert = nil
+            fehler = nil
+        }
         .task(id: kennung) { await laden() }
         .refreshable { await laden() }
     }

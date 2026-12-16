@@ -94,14 +94,12 @@ private struct HeuteInhalt: View {
             Button { wegweiser.oeffne(heute.weiter.pfad) } label: {
                 Text(heute.weiter.titel).font(.headline).foregroundStyle(Color.washi).frame(maxWidth: .infinity, minHeight: 32)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Color.sumi)
+            .buttonStyle(SakuKnopf(gefuellt: true))
             ForEach(heute.knoepfe, id: \.pfad) { knopf in
                 Button { wegweiser.oeffne(knopf.pfad) } label: {
                     Text(knopf.titel).monospacedDigit().frame(maxWidth: .infinity, minHeight: 28)
                 }
-                .buttonStyle(.bordered)
-                .tint(Color.sumi)
+                .buttonStyle(SakuKnopf())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -344,7 +342,7 @@ private struct HeuteTermin: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(termin.text).etikett()
                     DatePicker("Prüfungstermin", selection: $wahl, in: Date()..., displayedComponents: .date)
-                    Button("Eintragen") { eintragen(Tagesdatum.text(wahl)) }.buttonStyle(.bordered).tint(Color.sumi)
+                    Button("Eintragen") { eintragen(Tagesdatum.text(wahl)) }.buttonStyle(SakuKnopf())
                     ForEach(termin.vorschlaege) { vorschlag in
                         Button("\(vorschlag.name) · \(vorschlag.anzeige)") { eintragen(vorschlag.datum) }
                             .font(.footnote)

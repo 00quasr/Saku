@@ -23,6 +23,8 @@ final class KernTests: XCTestCase {
         let api = Schnittstelle(server: URL(string: "https://saku.example.org")!)
         XCTAssertEqual(api.adresse("keiko/karte", ["thema": "3", "modus": nil]).absoluteString, "https://saku.example.org/api/keiko/karte?thema=3")
         XCTAssertEqual(api.adresse("heute").absoluteString, "https://saku.example.org/api/heute")
+        let themen = [URLQueryItem(name: "thema", value: "3"), URLQueryItem(name: "thema", value: "7")]
+        XCTAssertEqual(api.adresse("keiko/karte", abfrage: themen).absoluteString, "https://saku.example.org/api/keiko/karte?thema=3&thema=7")
     }
 
     func testServerAdresseAusDerEingabe() {

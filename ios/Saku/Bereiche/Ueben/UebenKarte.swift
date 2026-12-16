@@ -135,7 +135,7 @@ struct UebenKarteAnsicht: View {
     @ViewBuilder private var sandbox: some View {
         HStack(spacing: 12) {
             Button { tun { await uebung.sqlAusfuehren() } } label: { Label("Ausführen", systemImage: "play") }
-                .buttonStyle(UebenKnopf())
+                .buttonStyle(SakuKnopf())
             Button { tun { await uebung.sqlTabellen() } } label: { Label("Tabellen ansehen", systemImage: "tablecells") }
                 .frame(minHeight: 44)
         }
@@ -149,10 +149,10 @@ struct UebenKarteAnsicht: View {
         if !uebung.aufgedeckt {
             HStack(spacing: 12) {
                 if t.pruefbar {
-                    Button("Prüfen") { tun { await uebung.pruefen() } }.buttonStyle(UebenKnopf(gefuellt: true))
-                    Button("Nur Lösung zeigen") { tun { await uebung.loesungZeigen() } }.buttonStyle(UebenKnopf())
+                    Button("Prüfen") { tun { await uebung.pruefen() } }.buttonStyle(SakuKnopf(gefuellt: true))
+                    Button("Nur Lösung zeigen") { tun { await uebung.loesungZeigen() } }.buttonStyle(SakuKnopf())
                 } else {
-                    Button("Lösung zeigen") { tun { await uebung.loesungZeigen() } }.buttonStyle(UebenKnopf(gefuellt: true))
+                    Button("Lösung zeigen") { tun { await uebung.loesungZeigen() } }.buttonStyle(SakuKnopf(gefuellt: true))
                 }
                 if uebung.laeuft { ProgressView() }
             }

@@ -31,10 +31,22 @@ def dokument(fragment) -> str | None:
     return render_template("api/_inhalt.html", inhalt=fragment) if fragment and str(fragment).strip() else None
 
 
-def prosa(markdown: str | None, formeln: bool = False) -> str | None:
-    """Markdown (Wissensseite, Rechenweg, Antwort von Sensei) als Dokument, gesetzt wie Fließtext der Web-Oberfläche."""
-    from saku.web import markdown_zu_html
-    return dokument(Markup('<div class="prosa">%s</div>') % markdown_zu_html(markdown, formeln)) if (markdown or "").strip() else None
+def prosa(markdown: str | None, formeln: bool = False, quellen: bool = False) -> str | None:
+    """Markdown (Wissensseite, Rechenweg, Antwort von Sensei) als Dokument, gesetzt wie Fließtext der Web-Oberfläche.
+    quellen: [T123] wird zum Link auf die Teilaufgabe, den die App im Bereich Üben öffnet."""
+    from saku.web import db, markdown_zu_html
+    if not (markdown or "").strip():
+        return None
+    html = markdown_zu_html(markdown, formeln)
+    if quellen:
+        from saku.sensei.suche import quellen_links
+        html = quellen_links(db(), html)
+    return dokument(Markup('<div class="prosa">%s</div>') % html)
+
+
+def anzahl(n: int, ein: str, mehrere: str) -> str:
+    """„1 Thema“, „3 Themen“."""
+    return f"{n} {ein if n == 1 else mehrere}"
 
 
 def baustein(vorlage: str, makro: str, *args, **kwargs) -> str | None:

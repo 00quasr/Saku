@@ -74,6 +74,10 @@ final class Sitzung {
         try await aufruf { try await $0.hole(pfad, parameter) }
     }
 
+    func hole<T: Decodable & Sendable>(_ pfad: String, abfrage: [URLQueryItem]) async throws -> T {
+        try await aufruf { try await $0.hole(pfad, abfrage: abfrage) }
+    }
+
     func sende<T: Decodable & Sendable>(_ pfad: String, _ rumpf: some Encodable & Sendable) async throws -> T {
         try await aufruf { try await $0.sende(pfad, rumpf) }
     }

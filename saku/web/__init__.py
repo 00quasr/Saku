@@ -251,7 +251,7 @@ def create_app(daten: Path | None = None, server: bool = False) -> Flask:
         Teilaufgabe oder Startzeit darüber ist eine ungültige Eingabe, kein Absturz. Andere Überläufe bleiben Fehler."""
         if "SQLite INTEGER" not in str(fehler):
             raise fehler
-        return "Zahl zu groß", 400
+        return ({"fehler": "Die Zahl ist zu groß."} if request.path.startswith("/api/") else "Zahl zu groß"), 400
 
     @app.teardown_appcontext
     def schliessen(_fehler):

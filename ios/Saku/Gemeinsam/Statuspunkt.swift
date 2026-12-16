@@ -8,7 +8,12 @@ struct Statuspunkt: View {
 
     private var zeichen: String { ["rot": "✕", "gelb": "◐", "gruen": "✓"][status] ?? "○" }
     private var wort: String { ["rot": "wackelig", "gelb": "im Aufbau", "gruen": "sicher"][status] ?? "neu" }
-    private var farbe: Color { ["rot": Color.beni, "gelb": .yamabuki, "gruen": .matcha][status] ?? .sumiMittel }
+    private var farbe: Color { Self.farbe(status) }
+
+    /// Farbe eines Status für Punkte, Balken und Zeichen (Füllung; als Schrift bei „gelb“ `Color.yamabukiText`).
+    static func farbe(_ status: String) -> Color {
+        ["rot": Color.beni, "gelb": .yamabuki, "gruen": .matcha][status] ?? .sumiMittel
+    }
 
     var body: some View {
         HStack(spacing: 4) {

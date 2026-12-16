@@ -33,6 +33,9 @@ flowchart LR
 | Inhalt | Felder auf `_html`: ganzes Dokument (`api.dokument`, `api.baustein`, `api.prosa`) oder `null` |
 | Verweise | Sprünge in andere Bereiche als Web-Pfad (`url_for`), z. B. `"/keiko/?thema=12"`; die App öffnet ihn mit `wegweiser.oeffne` |
 | Status | Fahrschul-Status als `"neu"`, `"rot"`, `"gelb"`, `"gruen"` (`Statuspunkt`) |
+| Keine Daten als Schlüssel | Die Übersetzung `snake_case` ↔ `camelCase` schreibt auch Schlüssel von Wörterbüchern um (`"A"` → `"a"`). Feldnamen, Positionen und Ähnliches deshalb als Liste von Paaren (`[{"name": "A", "wert": "5"}]`) |
+| Zustand einer Runde | Was die Web-Oberfläche in versteckten Formularfeldern trägt (Runde in Üben, Sprint), kommt als Objekt `zustand` und geht bei jedem POST unverändert zurück |
+| Dateinamen | Swift-Dateien und Typen heißen im ganzen App-Target eindeutig, am einfachsten mit dem Bereich vorn (`UebenKarte`, `RechnenAnsicht`) |
 
 ## Aufbau
 
@@ -65,7 +68,9 @@ swift test --package-path ios/SakuKern
 | `Laden { … } inhalt: { … }` | lädt beim Erscheinen, zeigt Fortschritt, Fehler mit „Noch einmal“ oder den Inhalt |
 | `InhaltAnsicht(html:)` | zeigt ein `_html`-Dokument, so hoch wie sein Inhalt; Links auf Saku-Seiten öffnen den Bereich |
 | `Wegweiser` | `wegweiser.oeffne("/rechnen/subnetz")`; der Bereich holt sein Ziel mit `wegweiser.abholen(.rechnen)` |
-| `Statuspunkt`, `.karte()`, `.etikett()`, `Color.shu` … | Aussehen nach [DESIGN.md](DESIGN.md) |
+| `Ziel` | `ziel.rest`, `ziel.parameter["seed"]`, `ziel.abfrage` (alle Werte, auch `thema=3&thema=7`) |
+| `AntwortEingabe(antwort:wert:marken:)`, `TeilaufgabeAnsicht` | Eingabe für alle Antwortarten und Kontext plus Aufgabe einer Teilaufgabe (`Bereiche/Ueben/Antwort/`), für Üben, Mini-Test und Simulation |
+| `SakuKnopf(gefuellt:)`, `Statuspunkt`, `.karte()`, `.etikett()`, `Color.shu` … | Aussehen nach [DESIGN.md](DESIGN.md) |
 
 ## Endpunkte
 
@@ -74,3 +79,51 @@ swift test --package-path ios/SakuKern
 | `/api/server` | GET | frei: Name, `api`-Version, ob ein Passwort nötig ist und ob die Sitzung gilt; angemeldet dazu `sensei`, `farbschema` |
 | `/api/anmelden` | POST | `{"passwort": …}`; dieselbe Prüfung und Sperre wie die Anmeldeseite |
 | `/api/abmelden` | POST | Sitzung beenden |
+
+### Heute, Fahrplan, Einstellungen
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/heute` | GET | alles für Heute: Gruß, Satz zum Tag, `weiter` und `knoepfe` als Web-Pfad, Termin, Tagesziel, Rechnen, Prüfungsreife, nächste Station, Lernserie, Themen, Lücken, Rückblick |
+| `/api/heute/termin` | POST | `{"datum": "JJJJ-MM-TT"}` trägt den Termin des gewählten Prüfungsteils ein; Antwort ist Heute mit dem neuen Stand |
+| `/api/fahrplan` | GET | `?tage=30` für die lange Prognose, sonst 14: Kennzahlen, Prognose je Tag, Tempo in Sätzen, Abdeckung, Gewinn je Thema, Meilensteine |
+| `/api/einstellungen` | GET | Werte und Optionen: Beruf, Prüfungsteil, Termine, Puffer, Schwelle des Mini-Tests, Rechen-Tagesziel, Farbschema |
+| `/api/einstellungen/<schluessel>` | POST | `{"wert": …}` mit denselben Prüfern wie `kern.FELDER` (auch `beruf` und `teil`); Antwort sind alle Einstellungen |
+
+### Üben
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/keiko/karte` | GET | nächste Karte oder Abschluss; Filter wie `/keiko/` (`thema` mehrfach, `muster`, `modus`, `extra`, `teilaufgabe`); liefert `zustand` |
+| `/api/keiko/<id>/loesung` | GET, POST | `loesung_html`; mit `antwort` bei Freitext dazu der Stichpunkt-Abgleich (POST, weil lange Antworten in keine Adresse passen) |
+| `/api/keiko/<id>/pruefen` | POST | `{"eingabe": …}` → Urteil, Marken je Option, Punkte; bei SQL Hinweise und `vergleich_html` |
+| `/api/keiko/<id>/sql` | POST | SQL in der Sandbox ausführen → `ergebnis_html` |
+| `/api/keiko/<id>/tabellen` | GET | Beispieldaten der Sandbox |
+| `/api/keiko/<id>/bewerten` | POST | `{"zustand", "ergebnis": 1\|2\|3}` → nächste Karte oder Abschluss mit Rückmeldung |
+| `/api/keiko/<id>/ueberspringen`, `/api/keiko/zurueck` | POST | nächste Karte; vorige Karte, ihre Bewertung ist zurückgenommen |
+| `/api/keiko/<id>/markieren` | POST | markieren oder entmarkieren |
+
+Für andere Bereiche: `from saku.web.routen.api.keiko import teilaufgabe, eingabe, marken` (JSON einer Teilaufgabe aus `karten.lade`,
+Eingabe der App in der Gestalt von `antwort.eingabe`, Marken je Option).
+
+### Rechnen
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/rechnen` | GET | Übersicht: Gruppen mit Arten und Stand, fällige Arten, Tagesziel, Eckdaten des Sprints |
+| `/api/rechnen/<art>` | GET | eine Aufgabe ohne Lösung (`?seed=`): `frage_html`, Felder, Tabelle, bei SQL und Pseudocode Beispieldaten und Merkblatt |
+| `/api/rechnen/gemischt` | GET | die nächste Aufgabe von „Gemischt üben“ |
+| `/api/rechnen/<art>/pruefen` | POST | prüft und speichert wie im Web: Urteil, je Feld richtig/Lösung/Denkfehler, `rechenweg_html` |
+| `/api/rechnen/<art>/ausfuehren` | POST | SQL oder Pseudocode ausprobieren, zählt nicht |
+| `/api/rechnen/sprint`, `/api/rechnen/sprint/neu` | GET | Eckdaten; neuer Sprint mit fünf Aufgaben |
+| `/api/rechnen/sprint/abgeben` | POST | Punkte, Note und Rechenwege; doppelte Abgabe zählt einmal |
+| `/api/rechnen/formeln` | GET | Formelsammlung: Gruppen mit Karten als `formeln_html` |
+
+### Themen und Suche
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/themen` | GET | Gliederung als Baum (Bereiche → Themen → Unterthemen) mit Wachstumsstufe, Lernstand, Gewicht; dazu die Lernfelder |
+| `/api/themen/<id>` | GET | Notiz zum Thema: Kennzahlen, Lernstand, `beschreibung_html`, Unterthemen, Voraussetzungen, Begriffe, Teilaufgaben |
+| `/api/begriffe/<id>`, `/api/lernfelder/<id>` | GET | Notiz zum Fachbegriff und zum Lernfeld |
+| `/api/suche` | GET | `?q=`: Treffer in Gruppen (Themen, Fachbegriffe, Teilaufgaben, Befehle, Seiten), jeder mit `ziel` als Web-Pfad |

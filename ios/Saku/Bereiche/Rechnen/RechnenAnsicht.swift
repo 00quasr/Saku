@@ -96,7 +96,7 @@ private struct RechnenUebersichtAnsicht: View {
                 Text(uebersicht.faellig > 0 ? "Gemischt üben · \(uebersicht.faellig) fällig" : "Gemischt üben")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(SakuKnopf(gefuellt: true))
             .controlSize(.large)
 
             if heute.ziel > 0 {
@@ -117,12 +117,12 @@ private struct RechnenUebersichtAnsicht: View {
                 Label("Sprint: \(uebersicht.sprint.anzahl) Aufgaben, \(uebersicht.sprint.minuten) Minuten", systemImage: "timer")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(SakuKnopf())
             .controlSize(.large)
             NavigationLink(value: RechnenSeite.formeln) {
                 Label("Formelsammlung", systemImage: "sum").frame(maxWidth: .infinity)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(SakuKnopf())
             .controlSize(.large)
 
             Text("Fällig ist, was zu deiner Prüfung gehört und noch nie, zuletzt unsicher oder seit über einer Woche nicht gerechnet wurde. „Gemischt üben“ nimmt das zuerst.")

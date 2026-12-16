@@ -11,6 +11,7 @@ extension Color {
     static let ai = Color(hell: 0x2F4A63, dunkel: 0x8FA9C4)          // alles von Sensei
     static let beni = Color(hell: 0xA63A3A, dunkel: 0xD46A5E)        // wackelig, Fehler
     static let yamabuki = Color(hell: 0xA97A22, dunkel: 0xD9AE4F)    // im Aufbau
+    static let yamabukiText = Color(hell: 0x88621B, dunkel: 0xD9AE4F) // dasselbe Gelb als Schrift (4,5 : 1)
     static let matcha = Color(hell: 0x547147, dunkel: 0x8DAA7A)      // sicher
 
     init(hell: UInt32, dunkel: UInt32) {

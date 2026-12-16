@@ -7,8 +7,7 @@ from markupsafe import Markup
 
 from saku import niwa
 from saku.sensei.prompts import zahl
-from saku.sensei.suche import quellen_links
-from saku.web import db, klartext, markdown_zu_html
+from saku.web import db, klartext
 from saku.web.routen import api
 from saku.web.routen import niwa as seite
 
@@ -16,10 +15,6 @@ bp = Blueprint("themen", __name__)
 
 # Reihenfolge des Balkens wie in der Notiz der Web-Oberfläche
 STATUS = ("gruen", "gelb", "rot", "neu")
-
-
-def anzahl(n: int, ein: str, mehrere: str) -> str:
-    return f"{n} {ein if n == 1 else mehrere}"
 
 
 def _sicher(t) -> str:
@@ -65,8 +60,8 @@ def themen():
     return {
         "bereiche": [knoten[t["id"]] for t in zeilen if t["ebene"] == 1],
         "lernfelder": [{"id": lf["id"], "name": f"LF{lf['nummer']} {lf['titel']}",
-                        "untertitel": f"{lf['jahr']}. Jahr · {anzahl(len(lf['themen']), 'Thema', 'Themen')} · "
-                                      f"{anzahl(lf['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')}"} for lf in niwa.lehrplan(con)],
+                        "untertitel": f"{lf['jahr']}. Jahr · {api.anzahl(len(lf['themen']), 'Thema', 'Themen')} · "
+                                      f"{api.anzahl(lf['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')}"} for lf in niwa.lehrplan(con)],
     }
 
 
@@ -82,8 +77,7 @@ def thema(thema_id):
         "lernstand": [{"status": s, "anteil": t[f"punkte_{s}"] / gesamt, "text": f"{zahl(t[f'punkte_{s}'])} Punkte"} for s in STATUS],
         "ueben": url_for("keiko.index", thema=thema_id),
         "rechnen": {"titel": rechenart.titel, "ziel": url_for("rechnen.aufgabe", art=rechenart.slug)} if rechenart else None,
-        "beschreibung_html": api.dokument(Markup('<div class="prosa">%s</div>') % quellen_links(con, markdown_zu_html(wissen)))
-                             if (wissen or "").strip() else None,
+        "beschreibung_html": api.prosa(wissen, quellen=True),
         "lernfelder": [{"id": lf["id"], "name": f"LF{lf['nummer']} {lf['titel']}"} for lf in notiz["lernfelder"]],
         "unterthemen": [_knoten(u) for u in niwa._im_umfang(con) if u["eltern_id"] == thema_id],
         "voraussetzungen": _verweise(notiz["voraussetzungen"]),
@@ -101,7 +95,7 @@ def begriff(begriff_id):
     b = notiz["begriff"]
     return {
         "id": b["id"], "name": b["name"],
-        "kennzahlen": f"{anzahl(len(notiz['fundstellen']), 'Fundstelle', 'Fundstellen')} in den Prüfungen",
+        "kennzahlen": f"{api.anzahl(len(notiz['fundstellen']), 'Fundstelle', 'Fundstellen')} in den Prüfungen",
         "erklaerung_html": api.dokument(Markup(render_template("niwa/_erklaerung.html", begriff=b))) if b["erklaerung"] else None,
         "themen": _verweise(notiz["themen"]), "verwandt": _verweise(notiz["verwandt"]),
         "fundstellen": _fundstellen(notiz["fundstellen"]),
@@ -115,8 +109,8 @@ def lernfeld(lernfeld_id):
     stunden = f"{feld['stunden']} Unterrichtsstunden · " if feld["stunden"] else ""
     return {
         "id": feld["id"], "name": feld["titel"], "etikett": f"Lernfeld {feld['nummer']} · {feld['jahr']}. Ausbildungsjahr",
-        "kennzahlen": f"{stunden}{anzahl(feld['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')} in den Prüfungen",
+        "kennzahlen": f"{stunden}{api.anzahl(feld['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')} in den Prüfungen",
         "themen": [{"id": t["id"], "name": t["name"],
-                    "untertitel": f"{anzahl(t['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')} · {anzahl(t['termine'], 'Termin', 'Termine')}"}
+                    "untertitel": f"{api.anzahl(t['teilaufgaben'], 'Teilaufgabe', 'Teilaufgaben')} · {api.anzahl(t['termine'], 'Termin', 'Termine')}"}
                    for t in feld["themen"]],
     }

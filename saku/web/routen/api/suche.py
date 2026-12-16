@@ -8,7 +8,7 @@ from jinja2.filters import do_truncate
 
 from saku.web import db, klartext
 from saku.web.routen import suche
-from saku.web.routen.api.themen import anzahl
+from saku.web.routen.api import anzahl
 
 bp = Blueprint("suche", __name__)
 

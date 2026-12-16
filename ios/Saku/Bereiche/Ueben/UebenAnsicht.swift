@@ -9,7 +9,7 @@ struct UebenAnsicht: View {
 
     /// Filter der Runde, geschrieben wie in der Adresse der Web-Oberfläche; `nr` lädt auch dasselbe Ziel noch einmal.
     private struct Anlauf: Equatable {
-        var filter: [String: String?] = [:]
+        var filter: [URLQueryItem] = []
         var nr = 0
     }
 
@@ -23,7 +23,7 @@ struct UebenAnsicht: View {
     var body: some View {
         NavigationStack {
             Laden(kennung: anlauf) { [anlauf] in
-                Geladen(anlauf: anlauf.nr, runde: try await sitzung.hole("keiko/karte", anlauf.filter))
+                Geladen(anlauf: anlauf.nr, runde: try await sitzung.hole("keiko/karte", abfrage: anlauf.filter))
             } inhalt: { geladen in
                 // ein neues Ziel beginnt frisch; dasselbe noch einmal geladen (Laden lädt bei jedem Öffnen des Reiters) nicht
                 UebenRundeAnsicht(sitzung: sitzung, geladen: geladen.runde, ladung: geladen.id).id(geladen.anlauf)
@@ -35,7 +35,7 @@ struct UebenAnsicht: View {
         .onChange(of: wegweiser.ziel, initial: true) {
             // Grundwissen und Verlauf (Ziele mit Rest) zeigt die App noch nicht
             if let ziel = wegweiser.abholen(.ueben), ziel.rest.isEmpty {
-                anlauf = Anlauf(filter: ziel.parameter.mapValues { $0 }, nr: anlauf.nr + 1)
+                anlauf = Anlauf(filter: ziel.abfrage, nr: anlauf.nr + 1)
             }
         }
     }

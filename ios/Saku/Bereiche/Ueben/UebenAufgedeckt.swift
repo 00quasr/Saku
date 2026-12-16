@@ -89,7 +89,7 @@ private extension UebenAufgedeckt {
                         }
                         .frame(maxWidth: .infinity, minHeight: 48)
                     }
-                    .buttonStyle(UebenKnopf(gefuellt: ergebnis == vorschlag))
+                    .buttonStyle(SakuKnopf(gefuellt: ergebnis == vorschlag))
                     .accessibilityLabel(text)
                     .accessibilityValue(ergebnis == vorschlag ? "vorgeschlagen" : "")
                 }

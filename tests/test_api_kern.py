@@ -64,6 +64,8 @@ def test_fehler_in_der_schnittstelle_sind_json(client):
     antwort = client.get("/api/gibt-es-nicht")
     assert antwort.status_code == 404 and antwort.get_json() == {"fehler": "Das gibt es nicht."}
     assert client.get("/gibt-es-nicht").mimetype == "text/html"  # außerhalb der Schnittstelle bleibt es die Seite von Flask
+    zu_gross = client.get(f"/api/themen/{2 ** 70}")
+    assert zu_gross.status_code == 400 and zu_gross.get_json() == {"fehler": "Die Zahl ist zu groß."}
     antwort = client.post("/api/server")
     assert antwort.status_code == 405 and antwort.get_json() == {"fehler": "So geht das hier nicht."}
 

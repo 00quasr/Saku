@@ -43,15 +43,23 @@ final class Schnittstelle: @unchecked Sendable {
     }
 
     func adresse(_ pfad: String, _ parameter: [String: String?] = [:]) -> URL {
+        adresse(pfad, abfrage: parameter.compactMap { name, wert in wert.map { URLQueryItem(name: name, value: $0) } }.sorted { $0.name < $1.name })
+    }
+
+    func adresse(_ pfad: String, abfrage: [URLQueryItem]) -> URL {
         var teile = URLComponents(url: server.appendingPathComponent("api/" + pfad), resolvingAgainstBaseURL: false)!
-        let werte = parameter.compactMap { name, wert in wert.map { URLQueryItem(name: name, value: $0) } }.sorted { $0.name < $1.name }
-        if !werte.isEmpty { teile.queryItems = werte }
+        if !abfrage.isEmpty { teile.queryItems = abfrage }
         return teile.url!
     }
 
     /// GET /api/<pfad>; Parameter mit nil fallen weg.
     func hole<T: Decodable>(_ pfad: String, _ parameter: [String: String?] = [:]) async throws -> T {
         try await anfrage("GET", adresse(pfad, parameter), rumpf: nil)
+    }
+
+    /// GET /api/<pfad> mit einer Abfrage, die Namen mehrfach nennen darf (`Ziel.abfrage`).
+    func hole<T: Decodable>(_ pfad: String, abfrage: [URLQueryItem]) async throws -> T {
+        try await anfrage("GET", adresse(pfad, abfrage: abfrage), rumpf: nil)
     }
 
     /// POST /api/<pfad> mit JSON-Rumpf.
