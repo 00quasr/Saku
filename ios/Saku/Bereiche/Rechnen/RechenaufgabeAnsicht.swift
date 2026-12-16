@@ -87,7 +87,8 @@ private struct Rechenkarte: View {
                 if let meldung { SakuHinweis(meldung, art: .fehler) }
                 if ergebnis == nil {
                     HStack(spacing: 8) {
-                        SakuTastaturFertig()  // der Editor für SQL und Pseudocode hat kein „Fertig“
+                        // der Editor für SQL und Pseudocode hat kein „Fertig“; die anderen Felder schließen mit ihrer Eingabetaste
+                        if aufgabe.ausfuehren { SakuTastaturFertig() }
                         Button("Rechenweg zeigen") { pruefen(aufgeben: true) }.buttonStyle(SakuKnopf()).disabled(laeuft)
                         RechenKnopf(titel: "Prüfen", laeuft: laeuft) { pruefen() }
                     }

@@ -71,17 +71,23 @@ struct RechenprobeAnsicht: View {
     }
 
     private func zeile(_ eintrag: Rechnen.Probestart.Eintrag) -> some View {
-        let zahlen = [eintrag.punkteText.map { "\($0) Punkte" }, eintrag.noteText.map { "Note \($0)" }].compactMap { $0 }
+        let zahlen = [eintrag.datum, eintrag.punkteText.map { "\($0) Punkte" }, eintrag.noteText.map { "Note \($0)" }].compactMap { $0 }
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(eintrag.datum) · \(eintrag.umfang)").monospacedDigit().foregroundStyle(Color.sumi)
-                if !zahlen.isEmpty { Text(zahlen.joined(separator: " · ")).kleinGedaempft() }
-                Text(eintrag.ergebnis).kleinGedaempft()
+                Text(eintrag.umfang).foregroundStyle(Color.sumi)
+                Text(zahlen.joined(separator: " · ")).kleinGedaempft()
+                // läuft oder nicht abgegeben: der Satz des Servers statt eines Stempels
+                if eintrag.bestanden == nil { Text(eintrag.ergebnis).kleinGedaempft() }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            // der Stempel nur mit dem Satz daneben; nicht abgegeben: kein Stempel
-            if let bestanden = eintrag.bestanden { SakuStempel(bestanden: bestanden, klein: true).accessibilityHidden(true) }
+            // der Stempel nur mit dem deutschen Wort darunter
+            if let bestanden = eintrag.bestanden {
+                VStack(spacing: 2) {
+                    SakuStempel(bestanden: bestanden, klein: true).accessibilityHidden(true)
+                    Text(eintrag.ergebnis).font(.caption).foregroundStyle(Color.sumi)
+                }
+            }
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
         }
         .zeile()

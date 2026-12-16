@@ -129,6 +129,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
                 Text("Leere Felder zählen null Punkte. Läuft die Zeit ab, gibt Saku selbst ab.").kleinGedaempft()
             }
         }
+        .id(ergebnis != nil)  // nach der Abgabe von oben: dort stehen Punkte, Note und Stempel
         .rechenZurueckNachfrage(aktiv: ergebnis == nil, zurueck)
     }
 
@@ -180,7 +181,8 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
             set: { if eingaben.indices.contains(nummer) { eingaben[nummer] = $0 } })
         return SakuSeite(titel: titel) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(eintrag.kopf) · \(aufgabe.gruppe)").etikett()
+                // schon großgeschrieben: `etikett()` misst sonst den kleinen Text und kürzt, wenn die Versalien eine Zeile mehr brauchen
+                Text("\(eintrag.kopf) · \(aufgabe.gruppe)".uppercased()).etikett().accessibilityLabel("\(eintrag.kopf), \(aufgabe.gruppe)")
                 Text(aufgabe.artTitel).font(.ueberschrift).accessibilityAddTraits(.isHeader)
                 Text(teil?.punkteText ?? eintrag.zeile).kleinGedaempft()
             }

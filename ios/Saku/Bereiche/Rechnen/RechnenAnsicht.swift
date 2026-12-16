@@ -98,6 +98,7 @@ private struct RechnenUebersichtAnsicht: View {
                     .frame(width: 32, height: 32)
                     .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
                     .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.linie, lineWidth: 1))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // das Zeichen bleibt im Kasten, der Text daneben wächst
                     .accessibilityHidden(true)
             }
         }
