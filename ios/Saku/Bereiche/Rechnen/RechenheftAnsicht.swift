@@ -68,7 +68,7 @@ struct RechenheftAnsicht<Deckblatt: View, Danach: View>: View {
                 uebersicht
             }
         }
-        .safeAreaInset(edge: .top, spacing: SakuMass.rand) {
+        .safeAreaInset(edge: .top, spacing: ergebnis == nil ? SakuMass.rand : 0) {
             if ergebnis == nil { SakuUhr(ende: ende, dauer: Double(minuten * 60), stand: stand) }
         }
         // ein neues Heft (auch „Neuer Sprint“ aus dem Ergebnis) hat eine neue Uhr

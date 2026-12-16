@@ -18,6 +18,10 @@ struct RechenfelderAnsicht: View {
     @ScaledMetric(relativeTo: .body) private var mass: CGFloat = 1
     /// Der Editor, in dem gerade getippt wird: UITextView kennt den Fokus von SwiftUI nicht.
     @State private var editorFokus: String?
+    /// Rechts von der Eingabetabelle liegen noch Spalten außerhalb des Bildschirms.
+    @State private var mehrSpalten = false
+    /// Wie weit die Eingabetabelle seitlich geschoben ist.
+    @State private var versatz: CGFloat = 0
 
     private typealias Feld = Rechnen.Aufgabe.Feld
 
@@ -177,18 +181,23 @@ struct RechenfelderAnsicht: View {
 
     private func tabelle(_ tabelle: Rechnen.Aufgabe.Tabelle) -> some View {
         let felder = Dictionary(aufgabe.felder.map { ($0.name, $0) }, uniquingKeysWith: { erstes, _ in erstes })
+        // die erste Spalte benennt die Zeilen (Abteilung, Durchlauf): sie bleibt beim seitlichen Schieben stehen
+        let benannt = tabelle.zeilen.allSatisfy { $0.first?.feld == nil }
         return ScrollView(.horizontal) {
             Grid(alignment: .topLeading, horizontalSpacing: 8, verticalSpacing: 8) {
                 GridRow {
-                    ForEach(Array(tabelle.kopf.enumerated()), id: \.offset) { _, titel in Text(titel).etikett() }
+                    ForEach(Array(tabelle.kopf.enumerated()), id: \.offset) { spalte, titel in
+                        Text(titel).etikett().modifier(RechenSpalte(steht: benannt && spalte == 0, versatz: versatz))
+                    }
                 }
                 ForEach(Array(tabelle.zeilen.enumerated()), id: \.offset) { _, zeile in
                     GridRow {
-                        ForEach(Array(zeile.enumerated()), id: \.offset) { _, zelle in
+                        ForEach(Array(zeile.enumerated()), id: \.offset) { spalte, zelle in
                             if let feld = zelle.feld.flatMap({ felder[$0] }) {
                                 self.zelle(feld, eng: tabelle.kopf.count > 5)
                             } else {
                                 Text(zelle.text ?? "").font(.subheadline).frame(minHeight: SakuMass.tippflaeche)
+                                    .modifier(RechenSpalte(steht: benannt && spalte == 0, versatz: versatz))
                             }
                         }
                     }
@@ -197,6 +206,18 @@ struct RechenfelderAnsicht: View {
             .padding(2)  // der Fokusring liegt auf dem Rand der Zelle
             .padding(.bottom, 8)  // Platz für den Rollbalken
         }
+        // wie im Web: der Rand blendet aus, hinter dem noch Spalten kommen (VLSM, Sortieren)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.x + $0.containerSize.width < $0.contentSize.width - 1 } action: { _, neu in
+            mehrSpalten = neu
+        }
+        .onScrollGeometryChange(for: CGFloat.self) { max(0, $0.contentOffset.x) } action: { _, neu in versatz = neu }
+        .mask {
+            HStack(spacing: 0) {
+                Color.black
+                LinearGradient(colors: [.black, .black.opacity(mehrSpalten ? 0 : 1)], startPoint: .leading, endPoint: .trailing).frame(width: 32)
+            }
+        }
+        .bewegung(.sakuKurz, value: mehrSpalten)
     }
 
     /// Zelle mit Eingabe; unter einer falschen steht der richtige Wert. Viele Spalten (Array beim Sortieren, Hashtabelle)
@@ -239,6 +260,24 @@ struct RechenfelderAnsicht: View {
                 .background(rahmen(r))
                 .overlay { if tippt { RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.shu, lineWidth: 2) } }
             if let r, !r.richtig { loesung(r) }
+        }
+    }
+}
+
+/// Zelle der ersten Spalte einer Eingabetabelle: wandert mit dem seitlichen Schieben mit und deckt, was unter ihr durchläuft.
+private struct RechenSpalte: ViewModifier {
+    let steht: Bool
+    let versatz: CGFloat
+
+    func body(content: Content) -> some View {
+        if steht {
+            // so breit und hoch wie Spalte und Zeile, dazu der Abstand zur nächsten Spalte und der Rand für den Fokusring
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .padding(.trailing, 8).padding(.leading, 2).background(Color.washi).padding(.trailing, -8).padding(.leading, -2)
+                .gridCellUnsizedAxes([.horizontal, .vertical])
+                .offset(x: versatz).zIndex(1)
+        } else {
+            content
         }
     }
 }

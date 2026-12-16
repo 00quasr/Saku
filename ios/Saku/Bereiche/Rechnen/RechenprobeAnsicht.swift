@@ -22,8 +22,6 @@ struct RechenprobeAnsicht: View {
     /// Zählt hoch, wenn man aus einem Heft zur Startseite kommt: der Verlauf hat sich geändert.
     @State private var stand = 0
 
-    private var offen: Bool { probe != nil && probe?.ergebnis == nil }
-
     var body: some View {
         Group {
             if let probe {

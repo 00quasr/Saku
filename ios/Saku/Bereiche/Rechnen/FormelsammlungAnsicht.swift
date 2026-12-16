@@ -28,7 +28,8 @@ struct FormelsammlungAnsicht: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
-        .searchable(text: $suche, prompt: "Formel suchen")
+        // immer zu sehen wie in Themen: sonst erscheint das Suchfeld erst beim Herunterziehen
+        .searchable(text: $suche, placement: .navigationBarDrawer(displayMode: .always), prompt: "Formel suchen")
         .autocorrectionDisabled()
         .navigationTitle("Formelsammlung")
         .navigationBarTitleDisplayMode(.inline)
