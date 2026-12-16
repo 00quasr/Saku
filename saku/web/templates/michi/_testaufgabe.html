@@ -4,9 +4,9 @@
 {% import "_makros.html" as m %}
 {% import "keiko/_bausteine.html" as k %}
 {% import "keiko/_stichpunkte.html" as sp %}
-{% set klick = pruefbar(t.antwort) %}
+{% set klick, art = pruefbar(t.antwort), testart(t) %}
 <div id="test-{{ t.id }}" class="stapel">
-  {% if (klick or (t.loesung_sql and t.sandbox)) and not v %}
+  {% if art == 'pruefen' and not v %}
   {% if klick %}{{ k.antwortfeld(t, praefix='antwort-' ~ t.id ~ '-') }}
   {% else %}
   <label class="etikett" for="antwort-{{ t.id }}">Deine SQL-Anweisung<span class="nur-tastatur"> · Tab rückt ein, ⇧Tab aus, Esc verlässt das Feld</span></label>
@@ -21,21 +21,21 @@
     <button type="button" class="btn" data-variant="ghost" hx-get="{{ url_for('keiko.sql_tabellen', t_id=t.id) }}"
             hx-target="#sql-{{ t.id }}">{{ m.icon('table') }} Tabellen ansehen</button>
     {% endif %}
-    <span class="klein gedaempft">Ohne Prüfen wertet Saku die Antwort beim Auswerten selbst aus.</span>
+    <span class="klein gedaempft">{{ satz.ohne_pruefen }}</span>
   </p>
   {% if not klick %}<div id="sql-{{ t.id }}" class="sql-ergebnis" aria-live="polite"></div>{% endif %}
   {% else %}
   {% if v and v.werte is not none %}{{ k.antwortfeld(t, eingabe, v.werte, praefix='antwort-' ~ t.id ~ '-') }}
   {% elif v %}<p class="etikett">Deine SQL-Anweisung</p><pre class="shiken-antwort">{{ eigene or '–' }}</pre>
   {% elif verglichen %}<p class="etikett">Deine Antwort</p><p class="shiken-antwort">{{ eigene or '–' }}</p>
-  {% elif not t.antwort or t.antwort.art == 'frei' %}
+  {% elif art == 'vergleichen' %}
   <label class="etikett" for="antwort-{{ t.id }}">Deine Antwort, wenn du willst<span class="nur-tastatur"> · Esc verlässt das Feld</span></label>
   <textarea class="textarea" id="antwort-{{ t.id }}" name="antwort-{{ t.id }}" rows="3"
             placeholder="Stichpunkte reichen." onkeydown="if (event.key === 'Escape') this.blur()"></textarea>
   <p class="zeile">
     <button type="button" class="btn" data-variant="outline" hx-post="{{ url_for('michi.test_pruefen', station_id=station.id, t_id=t.id) }}"
             hx-target="#test-{{ t.id }}" hx-swap="outerHTML">Mit der Lösung vergleichen</button>
-    <span class="klein gedaempft">Saku gleicht Stichpunkte ab, die Punkte vergibst du.</span>
+    <span class="klein gedaempft">{{ satz.nur_abgleich }}</span>
   </p>
   {% endif %}
   <details class="michi-loesung" {{ 'open' if v or verglichen }}>
