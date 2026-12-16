@@ -7,6 +7,7 @@ struct UebenKarteAnsicht: View {
     let karte: UebenKarte
     @State private var flaeche = CGSize.zero
     @Environment(\.dynamicTypeSize) private var schriftgroesse
+    @Environment(\.horizontalSizeClass) private var klasse
 
     private var t: Teilaufgabe { karte.teilaufgabe }
     private static let aufgedeckt = "aufgedeckt"
@@ -18,7 +19,7 @@ struct UebenKarteAnsicht: View {
         ScrollViewReader { rolle in
             if flaeche.width >= 1000, let kontext = t.kontextHtml {
                 HStack(alignment: .top, spacing: 0) {
-                    ScrollView { InhaltAnsicht(html: kontext).padding(SakuMass.rand) }
+                    ScrollView { InhaltAnsicht(html: kontext).padding([.horizontal, .bottom], SakuMass.rand) }
                         .frame(width: flaeche.width * 0.42)
                     Color.linie.frame(width: 1).ignoresSafeArea(edges: .bottom)
                     SakuSeite(titel: uebung.runde.rundenname) { arbeit(mitKontext: false, rolle) }
@@ -137,7 +138,12 @@ struct UebenKarteAnsicht: View {
                 tun { await uebung.markieren() }
             }
             .accessibilityAddTraits(uebung.markiert ? .isSelected : [])
-            Button("Überspringen") { tun { await uebung.ueberspringen() } }
+            // breit teilt sich die Leiste den Platz mit den Bereichen: als Wort verschwände der Knopf hinter „…“
+            if klasse == .compact {
+                Button("Überspringen") { tun { await uebung.ueberspringen() } }
+            } else {
+                Button("Überspringen", systemImage: "forward.end") { tun { await uebung.ueberspringen() } }
+            }
         }
     }
 
