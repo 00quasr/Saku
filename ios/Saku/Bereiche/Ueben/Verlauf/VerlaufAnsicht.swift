@@ -120,8 +120,9 @@ private struct VerlaufZeile: View {
                 .accessibilityLabel(bewertung.wort)
             VStack(alignment: .leading, spacing: 2) {
                 Text(bewertung.kennung).foregroundStyle(Color.sumi)
-                Text([bewertung.uhrzeit, bewertung.bereich, bewertung.punkte.map { "\($0) Punkte" }, bewertung.quelle]
-                    .compactMap { $0 }.joined(separator: " · "))
+                // umbrechen darf die Zeile nur nach einem Trennpunkt: nicht mitten in „5 / 6 Punkte“ und nie mit dem Punkt vorn
+                Text([bewertung.uhrzeit, bewertung.bereich, bewertung.punkte.map { "\($0) Punkte".replacingOccurrences(of: " ", with: "\u{00A0}") },
+                      bewertung.quelle].compactMap { $0 }.joined(separator: "\u{00A0}· "))
                     .kleinGedaempft()
             }
             .multilineTextAlignment(.leading)

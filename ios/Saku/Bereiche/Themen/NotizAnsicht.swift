@@ -75,7 +75,8 @@ private struct BegriffNotizInhalt: View {
             SakuKopf(bild: "niwa", kanji: "庭", wort: "Fachbegriff", titel: begriff.name, schmal: true)
             Text(begriff.kennzahlen).kleinGedaempft()
             if let html = begriff.erklaerungHtml ?? erklaert {
-                InhaltAnsicht(html: html).karte().transition(.tusche)
+                // das Dokument bringt Senseis Linie und Etikett selbst mit
+                InhaltAnsicht(html: html).transition(.tusche)
             } else if sitzung.senseiBereit {
                 // Sensei schreibt die Erklärung nur auf diesen Tipp hin, nie beim Öffnen der Notiz
                 VStack(alignment: .leading, spacing: 8) {

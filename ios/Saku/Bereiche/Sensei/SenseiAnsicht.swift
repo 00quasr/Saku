@@ -104,7 +104,8 @@ private struct SenseiGespraech: View {
         SakuSeite(titel: "Sensei") {
             SakuKopf(bild: "sensei", kanji: "先生", wort: "Sensei", titel: "Frag Sensei")
             if chat.beitraege.isEmpty, chat.stand.bereit {
-                Text(chat.stand.einleitung).font(.subheadline).foregroundStyle(Color.sumiMittel)
+                // U+2060: das schließende Anführungszeichen bleibt am Satz, iOS bräche sonst davor um
+                Text(chat.stand.einleitung.replacingOccurrences(of: "“", with: "\u{2060}“")).font(.subheadline).foregroundStyle(Color.sumiMittel)
             }
             ForEach(Array(chat.beitraege.enumerated()), id: \.offset) { _, beitrag in
                 Group {
@@ -115,7 +116,7 @@ private struct SenseiGespraech: View {
                             Text(text).foregroundStyle(Color.sumi).textSelection(.enabled)
                         }
                     case .sensei(let antwort):
-                        SenseiAntwortAnsicht(antwort: antwort)
+                        SenseiAntwortAnsicht(antwort: antwort, mitTitel: false)
                     }
                 }
                 .padding(.top, 8)

@@ -30,12 +30,14 @@ struct SenseiAntwortAnsicht: View {
     let antwort: SenseiAntwort
     /// Nur an der Karte in Üben: den Vorschlag von „Prüfen“ als Bewertung übernehmen.
     var uebernehmen: ((SenseiBewertung) -> Void)?
+    /// „Tipp“, „Erklären“ hinter dem Etikett; im Gespräch wiederholte der Titel nur den Namen der Seite.
+    var mitTitel = true
     /// Das Dokument kennt seine Höhe (die InhaltAnsicht beginnt mit 1 pt).
     @State private var gesetzt = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SenseiEtikett(titel: antwort.kopf?.titel)
+            SenseiEtikett(titel: mitTitel ? antwort.kopf?.titel : nil)
             if let kennzeichen = antwort.kopf?.kennzeichen {
                 Text(kennzeichen).font(.footnote.weight(.medium)).foregroundStyle(Color.sumi)
                     .padding(.horizontal, 8).padding(.vertical, 4)
