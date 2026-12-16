@@ -5,25 +5,33 @@ struct SenseiEtikett: View {
     var titel: String?
 
     var body: some View {
-        HStack(spacing: 4) {
-            Text("先生").accessibilityHidden(true)
-            Text(titel.map { "Sensei · \($0)" } ?? "Sensei")
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text("先生").font(.mincho(13, relativeTo: .caption2)).accessibilityHidden(true)
+            Text(titel.map { "Sensei · \($0)" } ?? "Sensei").font(.etikett).textCase(.uppercase).tracking(1.3)
         }
-        .font(.etikett)
-        .textCase(.uppercase)
-        .tracking(1.3)
         .foregroundStyle(Color.ai)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Was Sensei sagt, mit der Linie in Indigo links (docs/DESIGN.md): solange er schreibt der Text, wie er kommt, am Ende
-/// das Dokument mit Tabellen, Code und Quellen, die in den Bereich Üben führen.
+extension View {
+    /// Was Sensei sagt, steht an einer 2 pt feinen Linie in Indigo (docs/DESIGN.md).
+    func senseiLinie() -> some View {
+        padding(.leading, SakuMass.rand)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) { Color.ai.frame(width: 2) }
+    }
+}
+
+/// Was Sensei sagt, mit der Linie in Indigo links: solange er schreibt der Text, wie er kommt, am Ende das Dokument mit
+/// Tabellen, Code und Quellen, die in den Bereich Üben führen.
 struct SenseiAntwortAnsicht: View {
     let antwort: SenseiAntwort
     /// Nur an der Karte in Üben: den Vorschlag von „Prüfen“ als Bewertung übernehmen.
     var uebernehmen: ((SenseiBewertung) -> Void)?
+    /// Das Dokument kennt seine Höhe (die InhaltAnsicht beginnt mit 1 pt).
+    @State private var gesetzt = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -31,33 +39,38 @@ struct SenseiAntwortAnsicht: View {
             if let kennzeichen = antwort.kopf?.kennzeichen {
                 Text(kennzeichen).font(.footnote.weight(.medium)).foregroundStyle(Color.sumi)
                     .padding(.horizontal, 8).padding(.vertical, 4)
-                    .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
+                    .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.linie, lineWidth: 1))
             }
-            if let hinweis = antwort.kopf?.hinweis { Text(hinweis).font(.footnote).foregroundStyle(Color.sumiMittel) }
+            if let hinweis = antwort.kopf?.hinweis { Text(hinweis).kleinGedaempft() }
             if let html = antwort.html, !html.isEmpty {
-                InhaltAnsicht(html: html)
+                // bis das Dokument gesetzt ist, bleibt der geschriebene Text stehen: sonst fiele die Antwort kurz in sich zusammen
+                ZStack(alignment: .topLeading) {
+                    if !gesetzt, !antwort.text.isEmpty { geschrieben }
+                    InhaltAnsicht(html: html)
+                        .onGeometryChange(for: Bool.self) { $0.size.height > 8 } action: { gesetzt = $0 }
+                        .opacity(gesetzt ? 1 : 0)
+                }
             } else if !antwort.text.isEmpty {
-                Text(geschrieben).foregroundStyle(Color.sumi).textSelection(.enabled)
-                    .accessibilityAddTraits(antwort.laeuft ? .updatesFrequently : [])
+                geschrieben.accessibilityAddTraits(antwort.laeuft ? .updatesFrequently : [])
             }
             if let bewertung = antwort.kopf?.bewertung { SenseiBewertungAnsicht(bewertung: bewertung, uebernehmen: uebernehmen) }
-            if let meldung = antwort.meldung { Text(meldung).font(.footnote).foregroundStyle(Color.sumiMittel) }
+            if let meldung = antwort.meldung { Text(meldung).kleinGedaempft() }
             if antwort.laeuft {
                 HStack(spacing: 12) {
-                    ProgressView()
-                    Button("Abbrechen") { antwort.abbrechen() }.frame(minHeight: 44)
+                    ProgressView().tint(Color.ai)
+                    Button("Abbrechen") { antwort.abbrechen() }.buttonStyle(.verweis).font(.footnote)
                 }
             }
         }
-        .padding(.leading, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .leading) { Rectangle().fill(Color.ai).frame(width: 2) }
+        .senseiLinie()
+        .onChange(of: antwort.html) { gesetzt = false }  // eine neue Frage an derselben Stelle: wieder von vorn
     }
 
     /// Fett, kursiv und Code schon beim Schreiben gesetzt; Überschriften, Listen und Tabellen setzt erst das Dokument.
-    private var geschrieben: AttributedString {
-        (try? AttributedString(markdown: antwort.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(antwort.text)
+    private var geschrieben: some View {
+        Text((try? AttributedString(markdown: antwort.text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+             ?? AttributedString(antwort.text))
+            .foregroundStyle(Color.sumi).textSelection(.enabled)
     }
 }
 
@@ -70,15 +83,16 @@ struct SenseiBewertungAnsicht: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(bewertung.punkteText).font(.ueberschrift).monospacedDigit().foregroundStyle(Color.sumi)
-                Text(bewertung.note).font(.footnote).foregroundStyle(Color.sumiMittel)
+                Text(bewertung.note).kleinGedaempft()
             }
             .accessibilityElement(children: .combine)
             liste("Richtig", bewertung.richtig, zeichen: "✓", farbe: .matcha)
             liste("Fehlt", bewertung.fehlt, zeichen: "–", farbe: .beni)
-            Text(bewertung.hinweis).foregroundStyle(Color.sumi)
-            Text(bewertung.vorschlagText).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sumi)
+            Text(bewertung.hinweis).font(.subheadline).foregroundStyle(Color.sumi)
+            Text(bewertung.vorschlagText).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.sumi)
             if let uebernehmen {
-                Button("Übernehmen") { uebernehmen(bewertung) }.buttonStyle(SakuKnopf(gefuellt: true))
+                Button { uebernehmen(bewertung) } label: { Text("Übernehmen").frame(maxWidth: .infinity) }
+                    .buttonStyle(SakuKnopf(gefuellt: true)).frame(maxWidth: 420)
             }
         }
     }
