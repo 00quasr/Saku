@@ -1,0 +1,23 @@
+{
+  "abschluss": {
+    "text": "Die Definitionen entstehen mit python -m saku analyse --schritt wissen.",
+    "titel": "Noch keine Begriffs-Karten.",
+    "weiter": [
+      {
+        "pfad": "/",
+        "titel": "Zu Heute"
+      },
+      {
+        "pfad": "/keiko/",
+        "titel": "Aufgaben üben"
+      }
+    ]
+  },
+  "etikett": "Grundwissen · 0 fällig · 0 neu",
+  "karte": null,
+  "rueckmeldung": null,
+  "umgekehrt": false,
+  "zustand": {
+    "runde": []
+  }
+}

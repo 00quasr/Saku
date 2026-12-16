@@ -1,11 +1,19 @@
 import SwiftUI
 
+/// Was im Bereich Üben über der Runde liegen kann.
+enum UebenSeite: Hashable {
+    case grundwissen(umgekehrt: Bool)
+    case verlauf
+}
+
 /// Einstieg in den Bereich Üben (Reiter in Bereiche.swift): lädt die Runde zu den Filtern, die der Wegweiser bringt
 /// (`/keiko/?thema=12`, `?modus=fehler`, `?muster=3`, `?teilaufgabe=7`), und zeigt Karte für Karte bis zum Abschluss.
+/// Der Titel in der Leiste ist das Menü: Grundwissen, Verlauf und die anderen Runden.
 struct UebenAnsicht: View {
     @Environment(Sitzung.self) private var sitzung
     @Environment(Wegweiser.self) private var wegweiser
     @State private var anlauf = Anlauf()
+    @State private var pfad: [UebenSeite] = []
 
     /// Filter der Runde, geschrieben wie in der Adresse der Web-Oberfläche; `nr` lädt auch dasselbe Ziel noch einmal.
     private struct Anlauf: Equatable {
@@ -21,7 +29,7 @@ struct UebenAnsicht: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $pfad) {
             Laden(kennung: anlauf) { [anlauf] in
                 Geladen(anlauf: anlauf.nr, runde: try await sitzung.hole("keiko/karte", abfrage: anlauf.filter))
             } inhalt: { geladen in
@@ -31,12 +39,37 @@ struct UebenAnsicht: View {
             .background(Color.washi)
             .navigationTitle("Üben")
             .navigationBarTitleDisplayMode(.inline)
-        }
-        .onChange(of: wegweiser.ziel, initial: true) {
-            // Grundwissen und Verlauf (Ziele mit Rest) zeigt die App noch nicht
-            if let ziel = wegweiser.abholen(.ueben), ziel.rest.isEmpty {
-                anlauf = Anlauf(filter: ziel.abfrage, nr: anlauf.nr + 1)
+            .toolbarTitleMenu {
+                Button("Grundwissen", systemImage: "character.book.closed") { pfad = [.grundwissen(umgekehrt: false)] }
+                Button("Verlauf", systemImage: "clock.arrow.circlepath") { pfad = [.verlauf] }
+                Section("Runde") {
+                    Button("Weiterlernen", systemImage: "play") { wegweiser.oeffne("/keiko/") }
+                    Button("Fehlerkorb", systemImage: "tray") { wegweiser.oeffne("/keiko/?modus=fehler") }
+                    Button("Markierte", systemImage: "star") { wegweiser.oeffne("/keiko/?modus=markiert") }
+                    Button("Neue", systemImage: "sparkles") { wegweiser.oeffne("/keiko/?modus=neu") }
+                }
             }
+            .navigationDestination(for: UebenSeite.self) { seite in
+                switch seite {
+                case .grundwissen(let umgekehrt): GrundwissenAnsicht(umgekehrt: umgekehrt)
+                case .verlauf: VerlaufAnsicht()
+                }
+            }
+        }
+        .onChange(of: wegweiser.ziel, initial: true) { oeffnen() }
+    }
+
+    /// Ziel aus einem anderen Bereich, dem Menü oder einem Link: eine Runde (`/keiko/?modus=fehler`), `/keiko/grundwissen`
+    /// (`?modus=umgekehrt`) oder `/keiko/verlauf`.
+    private func oeffnen() {
+        guard let ziel = wegweiser.abholen(.ueben) else { return }
+        switch ziel.rest.first {
+        case nil:
+            pfad = []
+            anlauf = Anlauf(filter: ziel.abfrage, nr: anlauf.nr + 1)
+        case "grundwissen": pfad = [.grundwissen(umgekehrt: ziel.parameter["modus"] == "umgekehrt")]
+        case "verlauf": pfad = [.verlauf]
+        default: break  // andere Seiten unter /keiko/ gibt es in der App nicht
         }
     }
 }
