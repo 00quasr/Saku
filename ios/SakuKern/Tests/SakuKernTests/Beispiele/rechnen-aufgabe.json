@@ -1,0 +1,47 @@
+{
+  "art": "subnetz",
+  "art_titel": "Subnetting",
+  "ausfuehren": false,
+  "beispieldaten_html": null,
+  "felder": [
+    {
+      "einheit": "Bit",
+      "label": "Neues Präfix",
+      "name": "praefix",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Hosts je Subnetz",
+      "name": "hosts",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "zahl"
+    },
+    {
+      "einheit": "",
+      "label": "Netz-ID des 2. Subnetzes",
+      "name": "netz",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    },
+    {
+      "einheit": "",
+      "label": "Broadcast des 2. Subnetzes",
+      "name": "broadcast",
+      "optionen": [],
+      "platzhalter": null,
+      "typ": "ip"
+    }
+  ],
+  "frage_html": "<!doctype html>\n\n<html lang=\"de\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <meta name=\"color-scheme\" content=\"light dark\">\n  \n  <script>\n    const dunkel = matchMedia(\"(prefers-color-scheme: dark)\");\n    const schema = () => document.documentElement.classList.toggle(\"dark\", dunkel.matches);\n    schema(); dunkel.addEventListener(\"change\", schema);\n  </script>\n  <link rel=\"stylesheet\" href=\"/static/vendor/basecoat.cdn.min.css\">\n  <link rel=\"stylesheet\" href=\"/static/css/saku.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/keiko.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/rechnen.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/michi.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/shiken.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/niwa.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/sensei.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/bunseki.css\">\n  \n  <link rel=\"stylesheet\" href=\"/static/css/bereiche/heute.css\">\n  \n  <style>\n    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */\n    html { font: -apple-system-body; background: transparent; }\n    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }\n    .prosa { max-width: none; }\n    /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */\n    .prosa table { display: block; max-width: 100%; overflow-x: auto; }\n  </style>\n</head>\n<body>\n<div class=\"prosa aufgabe-inhalt rechnen-frage\"><p>Die Probe &amp; Partner OHG verwendet das Netz <code>192.168.0.0/18</code>. Es soll in <strong>16 gleich große Subnetze</strong> aufgeteilt werden, eines je Abteilung.</p>\n<p>Ermitteln Sie das neue Präfix, die Anzahl der nutzbaren Hosts je Subnetz sowie Netz-ID und Broadcast-Adresse des <strong>2. Subnetzes</strong>.</p>\n</div>\n<script>\n  // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar\n  const formeln = [...document.querySelectorAll(\".formel\")];\n  if (formeln.length) {\n    document.head.append(Object.assign(document.createElement(\"link\"), { rel: \"stylesheet\", href: \"/static/vendor/katex/katex.min.css\" }));\n    const skript = Object.assign(document.createElement(\"script\"), { src: \"/static/vendor/katex/katex.min.js\" });\n    skript.onload = () => formeln.forEach((el) => katex.render(el.textContent, el, { displayMode: el.classList.contains(\"formel--block\"), throwOnError: false, strict: \"ignore\" }));\n    document.head.append(skript);\n  }\n</script>\n</body>\n</html>",
+  "gruppe": "Netzwerk",
+  "merkblatt_html": null,
+  "seed": 7,
+  "start": 1797416583,
+  "tabelle": null,
+  "titel": "Netz teilen"
+}

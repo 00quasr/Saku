@@ -1,0 +1,483 @@
+{
+  "faellig": 32,
+  "gruppen": [
+    {
+      "arten": [
+        {
+          "art": "subnetz",
+          "beschreibung": "IPv4: Netz-ID, Broadcast, Hosts, Maske ↔ Präfix, Netze teilen",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Subnetting"
+        },
+        {
+          "art": "uebertragung",
+          "beschreibung": "Datenmenge und Datenrate: Bit vs. Byte, MB vs. MiB, Overhead",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Übertragungszeit"
+        },
+        {
+          "art": "ipv6",
+          "beschreibung": "Adressen kürzen und ausschreiben, /64-Netze in einem Präfix zählen",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "IPv6"
+        },
+        {
+          "art": "vlsm",
+          "beschreibung": "Ein Netz nach Hostbedarf aufteilen: größte zuerst, lückenlos, je Abteilung Netz-ID, Präfix, Broadcast",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "VLSM"
+        },
+        {
+          "art": "routing",
+          "beschreibung": "Welcher Eintrag greift? Longest Prefix Match mit überlappenden Präfixen und Default-Route",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Routing-Tabelle"
+        },
+        {
+          "art": "eui64",
+          "beschreibung": "Interface-ID aus der MAC-Adresse, globale und Link-Local-Adresse",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "IPv6 mit EUI-64"
+        },
+        {
+          "art": "ports",
+          "beschreibung": "Standardports nach IANA: Port ↔ Protokoll, TCP oder UDP, von Anfang an verschlüsselt?",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Ports und Protokolle"
+        },
+        {
+          "art": "osi",
+          "beschreibung": "Geräte, Protokolle, Adressen und Dateneinheiten der richtigen Schicht zuordnen",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "OSI- und TCP/IP-Modell"
+        }
+      ],
+      "name": "Netzwerk"
+    },
+    {
+      "arten": [
+        {
+          "art": "datenmenge",
+          "beschreibung": "Bilder, Scans, Audio und Video: wie groß wird die Datei?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Datenmenge"
+        },
+        {
+          "art": "speicher",
+          "beschreibung": "kB/KiB, GB/GiB, TB/TiB umrechnen: was zeigt das Betriebssystem?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Speichereinheiten"
+        },
+        {
+          "art": "zahlensystem",
+          "beschreibung": "Dezimal, binär, hexadezimal und Zweierkomplement",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Zahlensysteme"
+        },
+        {
+          "art": "backup",
+          "beschreibung": "Voll, inkrementell, differenziell: Datenmenge, Wiederherstellung, Großvater-Vater-Sohn",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Datensicherung"
+        }
+      ],
+      "name": "Daten & Medien"
+    },
+    {
+      "arten": [
+        {
+          "art": "energie",
+          "beschreibung": "Stromkosten, Einsparung und Amortisation, P = U · I, USV",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Energie und Strom"
+        },
+        {
+          "art": "raid",
+          "beschreibung": "Nutzkapazität und verkraftbare Plattenausfälle für RAID 0, 1, 5, 6 und 10",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "RAID"
+        },
+        {
+          "art": "verfuegbarkeit",
+          "beschreibung": "Ausfallzeit aus Prozent, seriell und redundant, MTBF und MTTR",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Verfügbarkeit"
+        },
+        {
+          "art": "monitor",
+          "beschreibung": "Pixeldichte, Seitenverhältnis, Bildschirmmaße, Pixel aus dpi",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Monitor und Druck"
+        },
+        {
+          "art": "bandbreite",
+          "beschreibung": "RAM: Takt × Busbreite, DDR und Kanäle; PCIe-Lanes; SATA gegen NVMe",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Bandbreite von Bus und Speicher"
+        }
+      ],
+      "name": "Strom & Hardware"
+    },
+    {
+      "arten": [
+        {
+          "art": "passwort",
+          "beschreibung": "Zeichenvorrat, Kombinationen, Brute-Force-Dauer und Entropie; zwei Passwortregeln vergleichen",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Passwortstärke"
+        },
+        {
+          "art": "schluessel",
+          "beschreibung": "Schlüsselanzahl symmetrisch n · (n − 1) : 2 und asymmetrisch 2n; welcher Schlüssel verschlüsselt, signiert, prüft?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Schlüssel und Verschlüsselung"
+        },
+        {
+          "art": "schutzbedarf",
+          "beschreibung": "BSI-Standard 200-2: Grundwerte erkennen, Schutzbedarf nach dem Maximumprinzip auf Server und Räume vererben",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Schutzbedarf"
+        },
+        {
+          "art": "risiko",
+          "beschreibung": "Eintrittshäufigkeit · Schaden = Risiko pro Jahr, Rangfolge, Risikomatrix, lohnt sich die Maßnahme?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Risikobewertung"
+        },
+        {
+          "art": "pruefziffer",
+          "beschreibung": "Paritätsbit, EAN-13- und ISBN-13-Prüfziffer, XOR bitweise",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Prüfziffern und Parität"
+        },
+        {
+          "art": "dsgvo",
+          "beschreibung": "Bußgeldrahmen nach Art. 83 und Meldefrist von 72 Stunden nach Art. 33",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "DSGVO in Zahlen"
+        }
+      ],
+      "name": "IT-Sicherheit"
+    },
+    {
+      "arten": [
+        {
+          "art": "kalkulation",
+          "beschreibung": "Bezugs-, Angebots-, Differenz- und Rückwärtskalkulation, Angebotsvergleich",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Kalkulation"
+        },
+        {
+          "art": "vergleich",
+          "beschreibung": "Gesamtkosten über die Laufzeit und ab wann sich der Kauf lohnt",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Kauf, Leasing, Miete"
+        },
+        {
+          "art": "nutzwert",
+          "beschreibung": "Gewichtete Punkte je Anbieter, der Sieger",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Nutzwertanalyse"
+        }
+      ],
+      "name": "Wirtschaft"
+    },
+    {
+      "arten": [
+        {
+          "art": "vertragsart",
+          "beschreibung": "Kauf, Werk, Dienst, Werklieferung, Miete oder Leasing? Und wer schuldet was im Vertrag?",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Vertragsarten"
+        },
+        {
+          "art": "angebot",
+          "beschreibung": "Antrag, Annahme, Annahmefrist und § 150 BGB: Ist ein Vertrag zustande gekommen?",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Angebot und Annahme"
+        },
+        {
+          "art": "gewaehrleistung",
+          "beschreibung": "Fristende ab Ablieferung (§ 438 BGB), Garantie, Beweislastumkehr (§ 477) und abweichende Vereinbarungen (§ 476)",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Gewährleistung und Garantie"
+        },
+        {
+          "art": "maengel",
+          "beschreibung": "Mangelart erkennen, Nacherfüllung vor Rücktritt und Minderung, Minderung berechnen (§§ 434 bis 441 BGB)",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Mängelrechte"
+        },
+        {
+          "art": "verzug",
+          "beschreibung": "Verzugsbeginn nach § 286 BGB (Mahnung, Termin, 30 Tage), Verzugszinsen und Pauschale nach § 288 tagesgenau",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Zahlungsverzug"
+        },
+        {
+          "art": "lizenz",
+          "beschreibung": "OEM, Einzelplatz, Volumen, Abo, Freeware, Open Source; was erlauben GPL und MIT? Kauf oder Abo über mehrere Jahre",
+          "faellig": false,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Softwarelizenzen"
+        }
+      ],
+      "name": "Recht & Verträge"
+    },
+    {
+      "arten": [
+        {
+          "art": "kuendigung",
+          "beschreibung": "Kündigungstermin nach § 622 BGB und § 22 BBiG, mit Kalenderlogik",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Kündigungsfristen"
+        },
+        {
+          "art": "urlaub",
+          "beschreibung": "BUrlG und JArbSchG: Werktage umrechnen, anteiliger Urlaub bei Ein- und Austritt",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Urlaubsanspruch"
+        }
+      ],
+      "name": "WiSo"
+    },
+    {
+      "arten": [
+        {
+          "art": "netzplan",
+          "beschreibung": "Vorgänge mit Dauer und Vorgängern: Projektdauer, Puffer, kritischer Pfad",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Netzplan"
+        }
+      ],
+      "name": "Projekt"
+    },
+    {
+      "arten": [
+        {
+          "art": "schreibtisch",
+          "beschreibung": "Pseudocode von Hand ausführen: Wertetabelle, Ausgabe, Fehlersuche",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Schreibtischtest"
+        },
+        {
+          "art": "algorithmus",
+          "beschreibung": "Eigenen Pseudocode schreiben, ausführen und gegen Testfälle prüfen; Musterlösung mit Struktogramm",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Algorithmus schreiben"
+        }
+      ],
+      "name": "Programmieren"
+    },
+    {
+      "arten": [
+        {
+          "art": "select",
+          "beschreibung": "SELECT mit WHERE, LIKE, BETWEEN, IN, IS NULL, ORDER BY und DISTINCT, ausgeführt in der Sandbox",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "SQL: Abfragen"
+        },
+        {
+          "art": "join",
+          "beschreibung": "JOIN über zwei und drei Tabellen, LEFT JOIN, GROUP BY mit COUNT, SUM, AVG, HAVING und Unterabfragen",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "SQL: Verknüpfen und Gruppieren"
+        },
+        {
+          "art": "aendern",
+          "beschreibung": "INSERT, UPDATE (auch mit Berechnung), DELETE und CREATE TABLE mit Schlüsseln, geprüft am Tabellenstand",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "SQL: Daten ändern"
+        },
+        {
+          "art": "ermodell",
+          "beschreibung": "Kardinalitäten erkennen, Fremdschlüssel setzen, Zwischentabellen für n:m",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "ER-Modell → Tabellen"
+        },
+        {
+          "art": "normalform",
+          "beschreibung": "Normalform bestimmen, in die 3. NF zerlegen, Anomalien erkennen",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Normalisierung"
+        }
+      ],
+      "name": "Datenbanken"
+    },
+    {
+      "arten": [
+        {
+          "art": "sortieren",
+          "beschreibung": "Bubblesort, Selectionsort, Insertionsort: das Array nach jedem Durchlauf",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Sortieren"
+        },
+        {
+          "art": "binaersuche",
+          "beschreibung": "Welche Elemente werden verglichen, wie viele Vergleiche?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Binäre Suche"
+        },
+        {
+          "art": "hashing",
+          "beschreibung": "h(k) = k MOD m mit linearem Sondieren: wo landet welcher Schlüssel?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Hashing"
+        },
+        {
+          "art": "baum",
+          "beschreibung": "Einfügen, Preorder, Inorder, Postorder und Höhe",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Binärer Suchbaum"
+        },
+        {
+          "art": "stapel",
+          "beschreibung": "push/pop und enqueue/dequeue: was wird ausgegeben, was bleibt?",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Stack und Queue"
+        }
+      ],
+      "name": "Algorithmen"
+    },
+    {
+      "arten": [
+        {
+          "art": "zustand",
+          "beschreibung": "Zustandsautomaten nachspielen: Ereignisse, Wächter, Zähler, verfallende Ereignisse",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Zustandsdiagramm"
+        },
+        {
+          "art": "klassen",
+          "beschreibung": "Klassendiagramme lesen: Multiplizitäten, Beziehungen, Vererbung, Sichtbarkeit",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Klassendiagramm"
+        },
+        {
+          "art": "usecase",
+          "beschreibung": "Anwendungsfälle lesen und modellieren: «include» oder «extend», Akteure mit Generalisierung",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Use-Case-Diagramm"
+        },
+        {
+          "art": "sequenz",
+          "beschreibung": "Sequenzdiagramme lesen: synchron, asynchron, Antworten und Reihenfolge",
+          "faellig": true,
+          "letzte": [],
+          "stand": "Noch nicht gerechnet",
+          "titel": "Sequenzdiagramm"
+        }
+      ],
+      "name": "UML"
+    }
+  ],
+  "heute": {
+    "gerechnet": 0,
+    "richtig": 0,
+    "ziel": 5
+  },
+  "sprint": {
+    "anzahl": 5,
+    "minuten": 15,
+    "punkte": 20
+  }
+}
