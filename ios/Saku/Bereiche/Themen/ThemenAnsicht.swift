@@ -13,20 +13,28 @@ struct ThemenAnsicht: View {
     @State private var spalten = NavigationSplitViewVisibility.all
     @State private var vorn = NavigationSplitViewColumn.sidebar
 
+    /// Eine Zeile der Gliederung oder ein Treffer öffnet die Notiz; schmal (iPhone) kommt sie dafür nach vorn.
+    private var wahl: Binding<Notiz?> {
+        Binding { auswahl } set: { neu in
+            auswahl = neu
+            if neu != nil { vorn = .detail }
+        }
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: $spalten, preferredCompactColumn: $vorn) {
             Group {
                 if frage.trimmingCharacters(in: .whitespaces).isEmpty {
                     Laden { try await sitzung.hole("themen") as ThemenGliederung } inhalt: { gliederung in
-                        ThemenGliederungListe(gliederung: gliederung, auswahl: $auswahl)
+                        ThemenGliederungListe(gliederung: gliederung, auswahl: wahl, daneben: breite != .compact)
                     }
                 } else {
-                    ThemenSuche(frage: frage, auswahl: $auswahl)
+                    ThemenSuche(frage: frage, auswahl: wahl)
                 }
             }
-            .background(Color.washi)
             // breit schwebt die Leiste der Bereiche über dem Kopf der Spalte: dort kein Titel und kein eigener Schalter
             .navigationTitle(breite == .compact ? "Themen" : "")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(min: 300, ideal: 360)
             // immer sichtbar: Im Stapel des iPhones läge das Suchfeld sonst versteckt über der Liste
@@ -37,9 +45,7 @@ struct ThemenAnsicht: View {
                     if let auswahl {
                         NotizAnsicht(notiz: auswahl)
                     } else {
-                        ContentUnavailableView("Wähle ein Thema", systemImage: "leaf",
-                                               description: Text("Die Notiz zeigt, was du dazu wissen musst und wo es in den Prüfungen drankam."))
-                            .background(Color.washi)
+                        SakuLeer("Wähle ein Thema.", text: "Die Notiz zeigt, was du dazu wissen musst und wo es in den Prüfungen drankam.", kanji: "庭")
                     }
                 }
                 .navigationDestination(for: Notiz.self) { NotizAnsicht(notiz: $0) }

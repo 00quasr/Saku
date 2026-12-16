@@ -11,34 +11,30 @@ struct ThemenSuche: View {
     @State private var fehler: String?
 
     var body: some View {
-        List(selection: $auswahl) {
+        SakuSeite {
             if let fehler {
-                Text(fehler).foregroundStyle(Color.sumiMittel).listRowBackground(Color.washiHell)
+                SakuHinweis(fehler, art: .fehler)
             } else if let ergebnis {
-                if let hinweis = ergebnis.hinweis {
-                    Text(hinweis).foregroundStyle(Color.sumiMittel).listRowBackground(Color.washiHell)
-                }
+                if let hinweis = ergebnis.hinweis { SakuHinweis(hinweis) }
                 ForEach(ergebnis.gruppen) { gruppe in
-                    Section {
-                        ForEach(gruppe.treffer) { treffer in
-                            if let notiz = Notiz(pfad: treffer.ziel) {
-                                NavigationLink(value: notiz) { zeile(treffer) }
-                                    .listRowBackground(auswahl == notiz ? Color.linie : Color.washiHell)
-                            } else {
-                                Button { wegweiser.oeffne(treffer.ziel) } label: { zeile(treffer) }
-                                    .listRowBackground(Color.washiHell)
+                    SakuAbschnitt(gruppe.titel) {
+                        SakuGruppe {
+                            ForEach(gruppe.treffer) { treffer in
+                                Button {
+                                    if let notiz = Notiz(pfad: treffer.ziel) { auswahl = notiz } else { wegweiser.oeffne(treffer.ziel) }
+                                } label: {
+                                    SakuZeile(treffer.titel, text: treffer.untertitel) { zeichen(treffer) }
+                                }
+                                .buttonStyle(.zeile)
                             }
                         }
-                    } header: {
-                        Text(gruppe.titel).etikett()
                     }
+                    .padding(.top, 8)
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity).listRowBackground(Color.clear)
+                ProgressView().tint(Color.sumiMittel).frame(maxWidth: .infinity).padding(.top, SakuMass.abschnitt)
             }
         }
-        .listStyle(.insetGrouped)
-        .scrollContentBackground(.hidden)
         .task(id: frage) {
             // Entprellen: erst suchen, wenn kurz nichts getippt wurde. Jede neue Eingabe bricht diese Aufgabe ab,
             // die Wartezeit ebenso wie eine laufende Anfrage.
@@ -53,23 +49,15 @@ struct ThemenSuche: View {
         }
     }
 
-    private func zeile(_ treffer: Suchtreffer) -> some View {
-        Label {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(treffer.titel).foregroundStyle(Color.sumi)
-                if let untertitel = treffer.untertitel {
-                    Text(untertitel).font(.footnote).foregroundStyle(Color.sumiMittel).lineLimit(2)
-                }
-            }
-        } icon: {
-            if let status = treffer.status {
-                Statuspunkt(status: status)
-            } else {
-                Image(systemName: Self.zeichen[treffer.art] ?? "arrow.right").foregroundStyle(Color.sumiMittel)
-            }
+    /// Vor dem Treffer: der Status einer Teilaufgabe, sonst ein schlichtes Symbol für die Art.
+    @ViewBuilder private func zeichen(_ treffer: Suchtreffer) -> some View {
+        if let status = treffer.status {
+            Statuspunkt(status: status).frame(width: 32)
+        } else {
+            Image(systemName: Self.symbole[treffer.art] ?? "arrow.right")
+                .foregroundStyle(Color.sumiMittel).frame(width: 32).accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
     }
 
-    private static let zeichen = ["thema": "leaf", "begriff": "character.book.closed", "befehl": "arrow.right.circle", "seite": "doc.text"]
+    private static let symbole = ["thema": "leaf", "begriff": "character.book.closed", "befehl": "arrow.right.circle", "seite": "doc.text"]
 }

@@ -17,14 +17,13 @@ struct HeuteAnsicht: View {
             } inhalt: { _ in
                 if let heute {
                     if heute.leer {
-                        ContentUnavailableView("Noch ist der Garten leer.", systemImage: "leaf",
-                                               description: Text("Auf diesem Server gibt es noch keine Teilaufgaben. Lege dort deine Prüfungen in data/pdfs und starte die Analyse."))
+                        SakuLeer("Noch ist der Garten leer.", text: "Auf diesem Server gibt es noch keine Teilaufgaben. Lege dort deine Prüfungen in data/pdfs und starte die Analyse.",
+                                 kanji: "庭")
                     } else {
                         HeuteInhalt(heute: heute, fahrplanOffen: $fahrplanOffen) { self.heute = $0 }
                     }
                 }
             }
-            .background(Color.washi)
             .navigationTitle("Heute")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $fahrplanOffen) { FahrplanAnsicht() }
@@ -43,34 +42,28 @@ private struct HeuteInhalt: View {
     @State private var zweispaltig = false
 
     var body: some View {
-        ScrollView {
-            Group {
-                if zweispaltig {
-                    HStack(alignment: .top, spacing: 16) {
-                        VStack(spacing: 16) { links }
-                        VStack(spacing: 16) { rechts }
-                    }
-                } else {
-                    VStack(spacing: 16) {
-                        links
-                        rechts
-                    }
+        SakuSeite(titel: "Heute", breite: zweispaltig ? SakuMass.weit : SakuMass.lesebreite) {
+            kopf
+            if zweispaltig {
+                HStack(alignment: .top, spacing: SakuMass.rand) {
+                    VStack(spacing: SakuMass.rand) { links }
+                    VStack(spacing: SakuMass.rand) { rechts }
                 }
+            } else {
+                links
+                rechts
             }
-            .frame(maxWidth: zweispaltig ? 1100 : 760)
-            .padding(16)
-            .frame(maxWidth: .infinity)
         }
-        .foregroundStyle(Color.sumi)
         // zwei Spalten erst, wenn jede noch Lesebreite hat: iPad mini quer, nicht hochkant
         .onGeometryChange(for: Bool.self) { $0.size.width >= 900 } action: { zweispaltig = $0 }
     }
 
     @ViewBuilder private var links: some View {
-        kopf
-        HeuteTermin(termin: heute.termin, fahrplanOffen: $fahrplanOffen, geaendert: geaendert)
+        if heute.termin.tage ?? -1 < 0 {
+            HeuteTermin(termin: heute.termin, geaendert: geaendert)
+        }
         if let simulation = heute.simulation {
-            HeuteZeile(titel: "Eine Simulation läuft noch.", text: "Weiter zur Simulation") { wegweiser.oeffne(simulation) }.karte()
+            verweis("Eine Simulation läuft noch.", "Weiter zur Simulation") { wegweiser.oeffne(simulation) }
         }
         plan
         if let station = heute.station { naechste(station) }
@@ -82,149 +75,204 @@ private struct HeuteInhalt: View {
         if !heute.themen.isEmpty { themen }
         if !heute.luecken.isEmpty { luecken }
         if let rueckblick = heute.rueckblick { woche(rueckblick) }
-        HeuteZeile(titel: "Fahrplan", text: "Prognose, Tempo und Abdeckung bis zur Prüfung") { fahrplanOffen = true }.karte()
+        verweis("Fahrplan", "Prognose, Tempo und Abdeckung bis zur Prüfung") { fahrplanOffen = true }
     }
 
+    /// Das Cockpit wie im Bildband der Web-Oberfläche: Gruß, Satz zum Tag, Start und der Countdown.
     private var kopf: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HeuteEtikett(kanji: "今日", text: heute.datum)
-            Text("\(heute.grussJapanisch) \(heute.gruss)").font(.titel).accessibilityLabel(heute.gruss)
-            // お疲れ様: der Dank für getane Arbeit, nur zum Ansehen
-            Text(heute.ziel.erreicht ? "\(heute.satz) お疲れ様." : heute.satz).accessibilityLabel(heute.satz)
-            Button { wegweiser.oeffne(heute.weiter.pfad) } label: {
-                Text(heute.weiter.titel).font(.headline).foregroundStyle(Color.washi).frame(maxWidth: .infinity, minHeight: 32)
-            }
-            .buttonStyle(SakuKnopf(gefuellt: true))
-            ForEach(heute.knoepfe, id: \.pfad) { knopf in
-                Button { wegweiser.oeffne(knopf.pfad) } label: {
-                    Text(knopf.titel).monospacedDigit().frame(maxWidth: .infinity, minHeight: 28)
+        SakuKopf(bild: "heute", kanji: "今日", wort: heute.datum, gross: true) {
+            // breit steht der Countdown rechts im Band wie in der Web-Oberfläche, schmal unter dem Start
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: SakuMass.abschnitt) {
+                    start
+                    Spacer(minLength: 0)
+                    countdown(rechts: true)
                 }
-                .buttonStyle(SakuKnopf())
+                VStack(alignment: .leading, spacing: 12) {
+                    start
+                    countdown(rechts: false)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Gruß, Satz zum Tag und die Knöpfe zum Loslegen.
+    private var start: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("\(heute.grussJapanisch) \(heute.gruss)").font(.titel).accessibilityLabel(heute.gruss).accessibilityAddTraits(.isHeader)
+            // お疲れ様: der Dank für getane Arbeit, nur zum Ansehen
+            Text(heute.ziel.erreicht ? "\(heute.satz) お疲れ様." : heute.satz).opacity(0.85).accessibilityLabel(heute.satz)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { knoepfe }
+                VStack(spacing: 8) { knoepfe }
+            }
+            .frame(maxWidth: 420)
+            .padding(.top, 12)
+        }
+    }
+
+    /// Tage bis zur Prüfung, führt zum Fahrplan; ohne Termin oder danach übernimmt die Karte `HeuteTermin`.
+    @ViewBuilder private func countdown(rechts: Bool) -> some View {
+        if let tage = heute.termin.tage, tage >= 0 {
+            let zahl = Text("\(tage)").font(.zahlGross)
+            let worte = VStack(alignment: rechts ? .trailing : .leading, spacing: 2) {
+                Text(heute.termin.text)
+                if let datum = heute.termin.datum { Text("\(datum) · Fahrplan").kleinGedaempft() }
+            }
+            Button { fahrplanOffen = true } label: {
+                if rechts {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        zahl
+                        worte
+                    }
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        zahl
+                        worte
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).opacity(0.7).accessibilityHidden(true)
+                    }
+                }
+            }
+            .buttonStyle(.zeile)
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("Öffnet den Fahrplan.")
+        }
+    }
+
+    @ViewBuilder private var knoepfe: some View {
+        Button { wegweiser.oeffne(heute.weiter.pfad) } label: {
+            Text(heute.weiter.titel).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(SakuKnopf(gefuellt: true))
+        ForEach(heute.knoepfe, id: \.pfad) { knopf in
+            Button { wegweiser.oeffne(knopf.pfad) } label: {
+                Text(knopf.titel).monospacedDigit().lineLimit(1).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(SakuKnopf())
+        }
     }
 
     private var plan: some View {
         let ziel = heute.ziel
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("Tagesplan").etikett()
-                Spacer()
-                Text("\(ziel.erledigt) von \(ziel.ziel) erledigt").kleinGedaempft()
+        return SakuAbschnitt("Tagesplan", zusatz: "\(ziel.erledigt) von \(ziel.ziel) erledigt") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 112), alignment: .leading)], alignment: .leading, spacing: 16) {
+                SakuKennzahl(ziel.neuOffen, "Neu")
+                SakuKennzahl(ziel.wdhOffen, "Wiederholen")
+                SakuKennzahl(ziel.fehlerkorb, "Fehlerkorb")
+                SakuKennzahl(ziel.minuten, "Minuten")
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), alignment: .leading)], alignment: .leading, spacing: 12) {
-                zahl(ziel.neuOffen, "Neu")
-                zahl(ziel.wdhOffen, "Wiederholen")
-                zahl(ziel.fehlerkorb, "Fehlerkorb")
-                zahl(ziel.minuten, "Minuten")
-            }
-            ProgressView(value: ziel.ziel > 0 ? Double(min(ziel.erledigt, ziel.ziel)) : 1, total: Double(max(ziel.ziel, 1)))  // nichts zu tun heißt geschafft
-                .tint(Color.sumi)
+            SakuFortschritt(anteil: ziel.ziel > 0 ? Double(ziel.erledigt) / Double(ziel.ziel) : 1)  // nichts zu tun heißt geschafft
                 .accessibilityLabel("Tagesziel")
                 .accessibilityValue("\(ziel.erledigt) von \(ziel.ziel) erledigt")
             Text("Neue Teilaufgaben kommen in der Reihenfolge deines Lernpfads, fällige Wiederholungen zuerst.").kleinGedaempft()
             if let rechnen = heute.rechnen {
                 Button { wegweiser.oeffne(rechnen.pfad) } label: {
                     HStack(spacing: 8) {
-                        Text("算").accessibilityHidden(true)
-                        Text(rechnen.text).monospacedDigit()
+                        Text("算").font(.kanji).foregroundStyle(Color.shu).accessibilityHidden(true)
+                        Text(rechnen.text).font(.subheadline).monospacedDigit().layoutPriority(1)  // bei großer Schrift weicht die Linie
                         if rechnen.ziel > 0 {
-                            ProgressView(value: Double(min(rechnen.gerechnet, rechnen.ziel)), total: Double(rechnen.ziel)).tint(Color.sumi)
-                        } else {
-                            Spacer()
+                            SakuFortschritt(anteil: Double(rechnen.gerechnet) / Double(rechnen.ziel)).frame(maxWidth: 96).accessibilityHidden(true)
                         }
+                        Spacer(minLength: 0)
                         Image(systemName: rechnen.ziel > 0 && rechnen.gerechnet >= rechnen.ziel ? "checkmark" : "chevron.right")
+                            .font(.footnote.weight(.semibold))
                             .foregroundStyle(Color.sumiMittel)
                             .accessibilityHidden(true)
                     }
-                    .font(.subheadline)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .frame(minHeight: SakuMass.tippflaeche)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.zeile)
+                .padding(.vertical, -8)  // die Tippfläche ist höher als die Zeile
             }
         }
         .karte()
     }
 
-    private func zahl(_ zahl: Int, _ wort: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("\(zahl)").font(.title.weight(.light)).monospacedDigit()
-            Text(wort).etikett()
-        }
-        .accessibilityElement(children: .combine)
-    }
-
     private var reife: some View {
         let reife = heute.reife
         return Button { fahrplanOffen = true } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Prüfungsreife").etikett()
-                HStack(spacing: 24) {
-                    Enso(prozent: reife.prozent, mankai: reife.mankai).frame(width: 112, height: 112)
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach([("gruen", reife.gruen), ("gelb", reife.gelb), ("rot", reife.rot), ("neu", reife.neu)], id: \.0) { status, anzahl in
-                            HStack {
-                                Statuspunkt(status: status, mitWort: true)
-                                Spacer()
-                                Text("\(anzahl)").font(.footnote).monospacedDigit()
-                            }
-                            .accessibilityElement(children: .combine)
+            SakuAbschnitt("Prüfungsreife", fuss: reife.satz) {
+                let enso = Enso(prozent: reife.prozent, mankai: reife.mankai).frame(width: 112, height: 112)
+                let legende = VStack(alignment: .leading, spacing: 8) {
+                    ForEach([("gruen", reife.gruen), ("gelb", reife.gelb), ("rot", reife.rot), ("neu", reife.neu)], id: \.0) { status, anzahl in
+                        HStack {
+                            Statuspunkt(status: status, mitWort: true)
+                            Spacer(minLength: 12)
+                            Text("\(anzahl)").font(.footnote).monospacedDigit()
                         }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                // bei großer Schrift rutscht die Liste unter das Ensō statt aus der Karte
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 24) {
+                        enso
+                        legende
+                    }
+                    VStack(alignment: .leading, spacing: 16) {
+                        enso
+                        legende
                     }
                 }
                 // 満開: volle Blüte, nur zum Ansehen
-                Text(reife.mankai ? "満開 \(reife.satz)" : reife.satz).kleinGedaempft().accessibilityLabel(reife.satz)
+                if reife.mankai { Text("満開").font(.kanji).foregroundStyle(Color.shu).accessibilityHidden(true) }
             }
             .karte()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.zeile)
         .accessibilityHint("Öffnet den Fahrplan.")
     }
 
     private func naechste(_ station: Heute.Station) -> some View {
         Button { wegweiser.oeffne(station.pfad) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    HeuteEtikett(kanji: "道", text: "Nächste Station")
-                    Spacer()
-                    Text("\(station.position) / \(station.anzahl)").kleinGedaempft()
-                }
+            SakuAbschnitt("Nächste Station", kanji: "道", zusatz: "\(station.position) / \(station.anzahl)", fuss: station.text) {
                 Text(station.titel).font(.ueberschrift).multilineTextAlignment(.leading)
-                // Trittsteine: leicht unregelmäßig, die aktuelle Station größer und in Zinnoberrot
-                HStack(spacing: 14) {
+                // Trittsteine: leicht unregelmäßig, die aktuelle Station größer und in Zinnoberrot; der Weg dazwischen
+                // ist durchgezogen, wo er schon gegangen ist
+                HStack(spacing: 4) {
                     ForEach(Array(station.steine.enumerated()), id: \.offset) { stelle, stein in
+                        if stelle > 0 {
+                            Path { weg in
+                                weg.move(to: CGPoint(x: 0, y: 0.5))
+                                weg.addLine(to: CGPoint(x: 12, y: 0.5))
+                            }
+                            .stroke(Color.sumiMittel, style: StrokeStyle(lineWidth: 1, dash: station.steine[stelle - 1] == "fertig" ? [] : [1, 3]))
+                            .frame(width: 12, height: 1)
+                        }
                         Ellipse()
                             .fill(stein == "aktuell" ? Color.shu : stein == "fertig" ? Color.sumi : Color.clear)
-                            .overlay(Ellipse().stroke(stein == "aktuell" ? Color.shu : stein == "fertig" ? Color.sumi : Color.sumiMittel, lineWidth: 1.5))
+                            .overlay(Ellipse().strokeBorder(stein == "aktuell" ? Color.shu : stein == "fertig" ? Color.sumi : Color.sumiMittel, lineWidth: 1.5))
                             .frame(width: (stein == "aktuell" ? 18 : 14) + CGFloat(stelle % 3) - 1, height: stein == "aktuell" ? 18 : 14)
+                            .rotationEffect(.degrees(Double(stelle % 3) * 9 - 9))
+                            .frame(height: 20)
                     }
                 }
-                .frame(minHeight: 20)
                 .accessibilityHidden(true)
-                Text(station.text).kleinGedaempft()
             }
             .karte()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.zeile)
     }
 
     private var lernserie: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HeuteEtikett(kanji: "連", text: "Lernserie")
-            Text(heute.lernserie.text).font(.ueberschrift).monospacedDigit()
-            HStack(spacing: 6) {
-                ForEach(Array(heute.lernserie.woche.enumerated()), id: \.offset) { stelle, tag in
-                    let heuteOffen = stelle == heute.lernserie.woche.count - 1 && tag.uebungen == 0
-                    Text(tag.buchstabe)
-                        .font(.caption2)
-                        .foregroundStyle(tag.uebungen > 0 ? Color.washiHell : heuteOffen ? Color.shu : Color.sumiMittel)
-                        .frame(width: 28, height: 28)
-                        .background(Circle().fill(tag.uebungen > 0 ? Color.shu : Color.clear))
-                        .overlay(Circle().stroke(tag.uebungen > 0 || heuteOffen ? Color.shu : Color.linie,
-                                                 style: StrokeStyle(lineWidth: 1, dash: heuteOffen ? [3, 3] : [])))
-                        .accessibilityLabel(tag.text)
+        let serie = heute.lernserie
+        // „3 Tage in Folge“: die Zahl groß und leicht, der Rest daneben
+        let rest = serie.text.hasPrefix("\(serie.tage) ") ? String(serie.text.dropFirst("\(serie.tage) ".count)) : nil
+        return SakuAbschnitt("Lernserie", kanji: "連") {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let rest {
+                    Text("\(serie.tage)").font(.zahl)
+                    Text(rest)
+                } else {
+                    Text(serie.text).font(.ueberschrift)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(serie.text)
+            SakuFluss(abstand: 8, zeilenabstand: 8) {
+                ForEach(Array(serie.woche.enumerated()), id: \.offset) { stelle, tag in
+                    HeuteTag(tag: tag, heuteOffen: stelle == serie.woche.count - 1 && tag.uebungen == 0)
                 }
             }
         }
@@ -233,85 +281,109 @@ private struct HeuteInhalt: View {
 
     private var themen: some View {
         let groesst = max(heute.themen.map(\.punkte).max() ?? 1, 1)
-        return VStack(alignment: .leading, spacing: 4) {
-            HeuteEtikett(kanji: "庭", text: "Hier liegen die Punkte")
+        return VStack(alignment: .leading, spacing: 0) {
+            SakuEtikett(kanji: "庭", text: "Hier liegen die Punkte").accessibilityAddTraits(.isHeader)
+                .padding([.horizontal, .top], SakuMass.rand).padding(.bottom, 4)
             ForEach(heute.themen, id: \.pfad) { thema in
                 Button { wegweiser.oeffne(thema.pfad) } label: {
-                    VStack(spacing: 6) {
-                        HStack {
+                    VStack(spacing: 8) {
+                        HStack(alignment: .firstTextBaseline) {
                             Text(thema.name).multilineTextAlignment(.leading)
-                            Spacer()
+                            Spacer(minLength: 12)
                             Text("\(Int(thema.punkte.rounded())) P.").kleinGedaempft()
                         }
-                        HeuteBalken(teile: [(thema.gruen / groesst, .matcha), (thema.gelb / groesst, .yamabuki), (thema.rot / groesst, .beni),
-                                            ((thema.punkte - thema.gruen - thema.gelb - thema.rot) / groesst, .linie)])
+                        SakuBalken(teile: [(thema.gruen / groesst, .matcha), (thema.gelb / groesst, .yamabuki), (thema.rot / groesst, .beni),
+                                           ((thema.punkte - thema.gruen - thema.gelb - thema.rot) / groesst, .linie)])
                     }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .zeile()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.zeile)
                 .accessibilityHint("Öffnet das Thema in Üben.")
             }
         }
-        .karte()
+        .padding(.bottom, 4)
+        .flaeche()
     }
 
     private var luecken: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                HeuteEtikett(kanji: "隙", text: "Deine typischen Lücken")
-                Spacer()
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                SakuEtikett(kanji: "隙", text: "Deine typischen Lücken").accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 12)
                 Text("aus Senseis Bewertungen").kleinGedaempft()
             }
+            .padding([.horizontal, .top], SakuMass.rand).padding(.bottom, 4)
             ForEach(Array(heute.luecken.enumerated()), id: \.offset) { _, luecke in
                 Button { wegweiser.oeffne(luecke.pfad) } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack {
-                            Text("\(Text(luecke.operator).bold()) · \(luecke.thema)").multilineTextAlignment(.leading)
-                            Spacer()
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("\(Text(luecke.operator).fontWeight(.medium)) · \(luecke.thema)").multilineTextAlignment(.leading)
+                            Spacer(minLength: 12)
                             Text("\(luecke.anzahl)×").kleinGedaempft()
                         }
-                        Text("z. B. \(luecke.beispiel)").kleinGedaempft().multilineTextAlignment(.leading)
+                        Text("z. B. \(luecke.beispiel)").kleinGedaempft().multilineTextAlignment(.leading).lineLimit(2)
                     }
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
+                    .zeile()
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.zeile)
             }
         }
-        .karte()
+        .padding(.bottom, 4)
+        .flaeche()
     }
 
     private func woche(_ rueckblick: Heute.Rueckblick) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                HeuteEtikett(kanji: "週", text: "Diese Woche")
-                Spacer()
-                Text("letzte 7 Tage").kleinGedaempft()
-            }
-            ForEach(rueckblick.zahlen, id: \.text) { zahl in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(zahl.zahl).font(.title3).monospacedDigit()
-                    Text(zahl.text)
-                    if let zusatz = zahl.zusatz { Text(zusatz).kleinGedaempft() }
+        VStack(alignment: .leading, spacing: 0) {
+            SakuAbschnitt("Diese Woche", kanji: "週", zusatz: "letzte 7 Tage") {
+                ForEach(rueckblick.zahlen, id: \.text) { zahl in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(zahl.zahl).font(.system(.title2, weight: .light)).monospacedDigit()
+                        Text(zahl.text)
+                        if let zusatz = zahl.zusatz { Text(zusatz).kleinGedaempft() }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .padding(SakuMass.rand)
             if let thema = rueckblick.staerkstes {
-                HeuteZeile(titel: "Stärkstes Thema: \(thema.name)", text: thema.text) { wegweiser.oeffne(thema.pfad) }
+                Color.linie.frame(height: 1)
+                Button { wegweiser.oeffne(thema.pfad) } label: { SakuZeile("Stärkstes Thema: \(thema.name)", text: thema.text) }.buttonStyle(.zeile)
             }
             if let thema = rueckblick.schwaechstes {
-                HeuteZeile(titel: "Schwächstes Thema: \(thema.name)", text: thema.text) { wegweiser.oeffne(thema.pfad) }
+                Color.linie.frame(height: 1)
+                Button { wegweiser.oeffne(thema.pfad) } label: { SakuZeile("Schwächstes Thema: \(thema.name)", text: thema.text) }.buttonStyle(.zeile)
             }
         }
-        .karte()
+        .flaeche()
+    }
+
+    private func verweis(_ titel: String, _ text: String, aktion: @escaping () -> Void) -> some View {
+        Button(action: aktion) { SakuZeile(titel, text: text) }.buttonStyle(.zeile).flaeche()
     }
 }
 
-/// Countdown bis zur Prüfung; ohne Termin die Frage danach mit den offiziellen IHK-Terminen als Vorschlag.
+/// Ein Tag der Lernserie: gelernt gefüllt in Zinnoberrot, heute noch offen gestrichelt.
+private struct HeuteTag: View {
+    let tag: Heute.Lernserie.Tag
+    let heuteOffen: Bool
+    @ScaledMetric(relativeTo: .caption2) private var kante: CGFloat = 28
+
+    var body: some View {
+        Text(tag.buchstabe)
+            .font(.caption2)
+            .foregroundStyle(tag.uebungen > 0 ? Color.washiHell : heuteOffen ? Color.shu : Color.sumiMittel)
+            .frame(width: kante, height: kante)
+            .background(Circle().fill(tag.uebungen > 0 ? Color.shu : Color.clear))
+            .overlay(Circle().strokeBorder(tag.uebungen > 0 || heuteOffen ? Color.shu : Color.linie,
+                                           style: StrokeStyle(lineWidth: 1, dash: heuteOffen ? [3, 3] : [])))
+            .accessibilityLabel(tag.text)
+    }
+}
+
+/// Ohne Termin die Frage danach mit den offiziellen IHK-Terminen als Vorschlag; liegt er zurück, der Weg zu den Einstellungen.
+/// Den Countdown selbst trägt der Kopf.
 private struct HeuteTermin: View {
     let termin: Heute.Termin
-    @Binding var fahrplanOffen: Bool
     let geaendert: (Heute) -> Void
     @Environment(Sitzung.self) private var sitzung
     @Environment(Wegweiser.self) private var wegweiser
@@ -319,40 +391,27 @@ private struct HeuteTermin: View {
     @State private var fehler: String?
 
     var body: some View {
-        Group {
-            if let tage = termin.tage, tage >= 0 {
-                Button { fahrplanOffen = true } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(tage)").font(.zahlGross)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(termin.text)
-                            if let datum = termin.datum { Text("\(datum) · Fahrplan").kleinGedaempft() }
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right").foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Öffnet den Fahrplan.")
-            } else if termin.tage != nil {
-                HeuteZeile(titel: termin.text, text: "Neuen Termin eintragen") { wegweiser.oeffne("/einstellungen") }
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(termin.text).etikett()
+        if termin.tage != nil {
+            Button { wegweiser.oeffne("/einstellungen") } label: { SakuZeile(termin.text, text: "Neuen Termin eintragen") }
+                .buttonStyle(.zeile)
+                .flaeche()
+        } else {
+            SakuAbschnitt(termin.text) {
+                HStack {
                     DatePicker("Prüfungstermin", selection: $wahl, in: Date()..., displayedComponents: .date)
                     Button("Eintragen") { eintragen(Tagesdatum.text(wahl)) }.buttonStyle(SakuKnopf())
-                    ForEach(termin.vorschlaege) { vorschlag in
-                        Button("\(vorschlag.name) · \(vorschlag.anzeige)") { eintragen(vorschlag.datum) }
-                            .font(.footnote)
-                            .frame(minHeight: 44)
-                    }
-                    if let fehler { Text(fehler).font(.footnote).foregroundStyle(Color.beni) }
                 }
+                if !termin.vorschlaege.isEmpty {
+                    SakuFluss(abstand: 8, zeilenabstand: 0) {
+                        ForEach(termin.vorschlaege) { vorschlag in
+                            SakuChip(titel: "\(vorschlag.name) · \(vorschlag.anzeige)") { eintragen(vorschlag.datum) }
+                        }
+                    }
+                }
+                if let fehler { SakuHinweis(fehler, art: .fehler) }
             }
+            .karte()
         }
-        .karte()
     }
 
     private func eintragen(_ datum: String) {
@@ -363,67 +422,5 @@ private struct HeuteTermin: View {
                 if !abgebrochen(error) { fehler = fehlertext(error) }
             }
         }
-    }
-}
-
-/// Etikett mit Kanji davor: das Kanji schmückt nur, das deutsche Wort trägt die Bedeutung.
-struct HeuteEtikett: View {
-    let kanji: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(kanji).font(.system(.footnote, design: .serif)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
-            Text(text).etikett()
-        }
-    }
-}
-
-/// Gestapelter Balken aus Anteilen (0 bis 1) der Breite; die Zahlen dazu stehen als Text daneben.
-struct HeuteBalken: View {
-    let teile: [(anteil: Double, farbe: Color)]
-    var hoehe: CGFloat = 6
-
-    var body: some View {
-        GeometryReader { flaeche in
-            HStack(spacing: 0) {
-                ForEach(Array(teile.enumerated()), id: \.offset) { _, teil in
-                    teil.farbe.frame(width: flaeche.size.width * min(max(teil.anteil, 0), 1))
-                }
-            }
-            .clipShape(Capsule())
-        }
-        .frame(height: hoehe)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Zeile zum Antippen mit Pfeil, mindestens 44 pt hoch.
-private struct HeuteZeile: View {
-    let titel: String
-    let text: String
-    let aktion: () -> Void
-
-    var body: some View {
-        Button(action: aktion) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titel).multilineTextAlignment(.leading)
-                    Text(text).kleinGedaempft().multilineTextAlignment(.leading)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-extension Text {
-    /// Metadaten: klein, gedämpft, Ziffern tabellarisch.
-    func kleinGedaempft() -> some View {
-        font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
     }
 }

@@ -1,0 +1,26 @@
+{
+  "images": [
+    {
+      "filename": "rechnen-aktiv.svg",
+      "idiom": "universal"
+    },
+    {
+      "filename": "rechnen-aktiv-dunkel.svg",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true,
+    "template-rendering-intent": "original"
+  }
+}

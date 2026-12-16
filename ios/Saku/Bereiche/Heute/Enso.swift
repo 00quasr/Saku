@@ -11,11 +11,14 @@ struct Enso: View {
         ZStack {
             Circle().stroke(Color.linie, lineWidth: 6).scaleEffect(0.8)  // derselbe Radius wie der Strich
             Pinselstrich(anteil: gezeichnet).fill(mankai ? Color.shu : Color.sumi)
-            Text(verbatim: "\(Int(prozent.rounded())) %").font(.title2.weight(.light)).monospacedDigit()
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(verbatim: "\(Int(prozent.rounded()))").font(.system(.title, weight: .light)).monospacedDigit()
+                Text(verbatim: "%").font(.footnote).foregroundStyle(Color.sumiMittel)
+            }
         }
         .aspectRatio(1, contentMode: .fit)
         .task(id: prozent) {
-            withAnimation(ohneBewegung ? nil : .easeInOut(duration: 1.4)) { gezeichnet = mankai ? 1 : min(max(prozent / 100, 0), 1) }
+            withAnimation(ohneBewegung ? nil : .sakuEnso) { gezeichnet = mankai ? 1 : min(max(prozent / 100, 0), 1) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Prüfungsreife \(Int(prozent.rounded())) Prozent")

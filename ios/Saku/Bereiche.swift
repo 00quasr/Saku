@@ -29,7 +29,12 @@ struct Bereiche: View {
     var body: some View {
         TabView(selection: wahl) {
             ForEach(Reiter.allCases.filter { !schmal || !Self.unterMehr.contains($0) }, id: \.self) { reiter in
-                Tab(reiter.titel, systemImage: reiter.symbol, value: Wahl.bereich(reiter)) { reiter.ansicht }
+                Tab(value: Wahl.bereich(reiter)) {
+                    reiter.ansicht
+                } label: {
+                    // der gewählte Bereich trägt sein Zeichen als Stempel in Zinnoberrot, wie in der Seitenleiste der Web-Oberfläche
+                    Label { Text(reiter.titel) } icon: { reiter.zeichen(gewaehlt: wahl.wrappedValue == .bereich(reiter)) }
+                }
             }
             if schmal {
                 Tab("Mehr", systemImage: "ellipsis", value: Wahl.mehr) { Mehr() }
@@ -48,27 +53,28 @@ private struct Mehr: View {
     var body: some View {
         if wegweiser.mehrListe || !Bereiche.unterMehr.contains(wegweiser.reiter) {
             NavigationStack {
-                List(Bereiche.unterMehr, id: \.self) { reiter in
-                    Button {
-                        wegweiser.reiter = reiter
-                        wegweiser.mehrListe = false
-                    } label: {
-                        Label {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(reiter.titel).foregroundStyle(Color.sumi)
-                                Text(reiter.satz).font(.footnote).foregroundStyle(Color.sumiMittel)
+                SakuSeite(titel: "Mehr") {
+                    SakuKopf(bild: "willkommen", kanji: "咲", wort: "Saku", titel: "Mehr", schmal: true)
+                    SakuGruppe {
+                        ForEach(Bereiche.unterMehr, id: \.self) { reiter in
+                            Button {
+                                wegweiser.reiter = reiter
+                                wegweiser.mehrListe = false
+                            } label: {
+                                SakuZeile(reiter.titel, text: reiter.satz) {
+                                    reiter.zeichen().resizable().scaledToFit()
+                                        .foregroundStyle(Color.sumi)
+                                        .frame(width: 20, height: 20)
+                                        .frame(width: 32, height: 32)
+                                        .background(Color.washi, in: RoundedRectangle(cornerRadius: SakuMass.radius))
+                                        .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(Color.linie, lineWidth: 1))
+                                        .accessibilityHidden(true)
+                                }
                             }
-                        } icon: {
-                            Image(systemName: reiter.symbol)
+                            .buttonStyle(.zeile)
                         }
-                        .frame(minHeight: 44)
                     }
-                }
-                .scrollContentBackground(.hidden)
-                .background(Color.washi)
-                .navigationTitle("Mehr")
-                .safeAreaInset(edge: .bottom) {
-                    Text("Ein zweiter Tipp auf „Mehr“ bringt dich hierher zurück.").font(.footnote).foregroundStyle(Color.sumiMittel).padding()
+                    Text("Ein zweiter Tipp auf „Mehr“ bringt dich hierher zurück.").kleinGedaempft()
                 }
             }
         } else {
@@ -91,17 +97,10 @@ extension Reiter {
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .heute: "sun.max"
-        case .ueben: "rectangle.stack"
-        case .rechnen: "function"
-        case .pruefung: "timer"
-        case .lernpfad: "point.topleft.down.to.point.bottomright.curvepath"
-        case .themen: "leaf"
-        case .sensei: "bubble.left.and.text.bubble.right"
-        case .einstellungen: "gearshape"
-        }
+    /// Das Kanji des Bereichs (今 稽 算 試 道 庭 先) als Vorlagenbild aus den Umrissen der Titelschrift, gewählt als Stempel;
+    /// Einstellungen behalten ein schlichtes Symbol. Das deutsche Wort steht immer daneben oder darunter.
+    func zeichen(gewaehlt: Bool = false) -> Image {
+        self == .einstellungen ? Image(systemName: "gearshape") : Image("zeichen-\(rawValue)\(gewaehlt ? "-aktiv" : "")")
     }
 
     /// Ein Satz für die Liste unter „Mehr“.

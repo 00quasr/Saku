@@ -5,91 +5,92 @@ import SwiftUI
 struct ThemenGliederungListe: View {
     let gliederung: ThemenGliederung
     @Binding var auswahl: Notiz?
+    /// Breit steht die Notiz neben der Gliederung: ihre Zeile bleibt über die Fläche erkennbar, und die Spalte trägt
+    /// keinen Titel, weil die Leiste der Bereiche über ihr schwebt.
+    var daneben = false
     /// Themen, deren Unterthemen zu sehen sind.
     @State private var offen: Set<Int> = []
 
     var body: some View {
         if gliederung.bereiche.isEmpty && gliederung.lernfelder.isEmpty {
-            ContentUnavailableView("Noch ist der Garten leer", systemImage: "leaf",
-                                   description: Text("Lege deine Prüfungen auf dem Server ab und starte die Analyse."))
+            SakuLeer("Noch ist der Garten leer.", text: "Lege deine Prüfungen auf dem Server ab und starte die Analyse.", kanji: "庭")
         } else {
-            List(selection: $auswahl) {
+            SakuSeite(titel: daneben ? nil : "Themen") {
+                SakuKopf(bild: "niwa", kanji: "庭", wort: "Themen", titel: "Dein Garten", schmal: true)
                 ForEach(gliederung.bereiche) { bereich in
-                    Section {
-                        ForEach(bereich.kinder) { thema in
-                            zeile(thema)
-                            if offen.contains(thema.id) {
-                                ForEach(thema.kinder) { unterthema in
-                                    NavigationLink(value: Notiz.thema(unterthema.id)) { ThemaZeile(knoten: unterthema) }
-                                        .padding(.leading, 28)
-                                        .listRowBackground(flaeche(.thema(unterthema.id)))
+                    SakuAbschnitt(bereich.name, zusatz: "\(bereich.stufeWort) · \(bereich.lernstand)") {
+                        SakuGruppe {
+                            ForEach(bereich.kinder) { thema in
+                                zeile(thema)
+                                if offen.contains(thema.id) {
+                                    ForEach(thema.kinder) { unterthema in
+                                        verweis(.thema(unterthema.id)) { ThemaZeile(knoten: unterthema).padding(.leading, 32) }
+                                            .transition(.opacity)
+                                    }
                                 }
                             }
                         }
-                    } header: {
-                        kopf(bereich)
                     }
+                    .padding(.top, 8)
                 }
                 if !gliederung.lernfelder.isEmpty {
-                    Section {
-                        ForEach(gliederung.lernfelder) { feld in
-                            NavigationLink(value: Notiz.lernfeld(feld.id)) { NotizVerweisZeile(verweis: feld) }
-                                .listRowBackground(flaeche(.lernfeld(feld.id)))
+                    SakuAbschnitt("Lernfelder") {
+                        SakuGruppe {
+                            ForEach(gliederung.lernfelder) { feld in
+                                verweis(.lernfeld(feld.id)) { NotizVerweisZeile(verweis: feld) }
+                            }
                         }
-                    } header: {
-                        Text("Lernfelder").etikett()
                     }
+                    .padding(.top, 8)
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
         }
     }
 
-    /// Thema mit dem Knopf für seine Unterthemen. Der Knopf braucht einen eigenen Stil, sonst öffnete er wie die Zeile die Notiz.
+    /// Thema mit dem Knopf für seine Unterthemen: die Zeile öffnet die Notiz, der Pfeil klappt auf.
     private func zeile(_ thema: ThemaKnoten) -> some View {
         HStack(spacing: 0) {
-            // kein NavigationLink: der brächte seinen eigenen Pfeil neben den für die Unterthemen; die Auswahl der Liste öffnet die Notiz
-            ThemaZeile(knoten: thema).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            verweis(.thema(thema.id), pfeil: thema.kinder.isEmpty) { ThemaZeile(knoten: thema) }
             if !thema.kinder.isEmpty {
                 let auf = offen.contains(thema.id)
                 Button {
-                    withAnimation {
+                    bewegt {
                         if auf { offen.remove(thema.id) } else { offen.insert(thema.id) }
                     }
                 } label: {
                     Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Color.sumiMittel)
                         .rotationEffect(.degrees(auf ? 180 : 0))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                        .frame(minWidth: 48, minHeight: SakuMass.tippflaeche)
+                        .frame(maxHeight: .infinity)
                 }
-                .buttonStyle(.borderless)
-                .foregroundStyle(Color.sumiMittel)
+                .buttonStyle(.zeile)
                 .accessibilityLabel("Unterthemen von \(thema.name)")
                 .accessibilityValue(auf ? "eingeblendet" : "ausgeblendet")
             }
         }
-        .tag(Notiz.thema(thema.id))
-        .listRowBackground(flaeche(.thema(thema.id)))
+        .background(offenDaneben(.thema(thema.id)) ? Color.flaeche : Color.clear)
     }
 
-    /// Eigene Flächen überdecken die Markierung der Liste: die offene Notiz bleibt deshalb über die Fläche erkennbar.
-    private func flaeche(_ notiz: Notiz) -> Color {
-        auswahl == notiz ? Color.linie : Color.washiHell
+    private func offenDaneben(_ notiz: Notiz) -> Bool {
+        daneben && auswahl == notiz
     }
 
-    private func kopf(_ bereich: ThemaKnoten) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(bereich.name).etikett()
-            HStack(spacing: 6) {
-                Text(bereich.stufeZeichen).font(.system(.footnote, design: .serif)).accessibilityHidden(true)
-                Text("\(bereich.stufeWort) · \(bereich.lernstand)")
+    /// Zeile, die eine Notiz öffnet.
+    private func verweis(_ notiz: Notiz, pfeil: Bool = true, @ViewBuilder inhalt: () -> some View) -> some View {
+        Button { auswahl = notiz } label: {
+            HStack(spacing: 12) {
+                inhalt().frame(maxWidth: .infinity, alignment: .leading)
+                if pfeil {
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
+                }
             }
-            .font(.footnote)
-            .foregroundStyle(Color.sumiMittel)
-            .textCase(nil)
+            .zeile()
         }
-        .padding(.bottom, 4)
+        .buttonStyle(.zeile)
+        .background(offenDaneben(notiz) && pfeil ? Color.flaeche : Color.clear)
+        .accessibilityAddTraits(offenDaneben(notiz) ? .isSelected : [])
     }
 }
 
@@ -102,19 +103,17 @@ struct ThemaZeile: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(knoten.stufeZeichen)
-                .font(.system(.title3, design: .serif))
+                .font(.mincho(20, relativeTo: .title3))
                 .foregroundStyle(Color.sumi)
                 .scaleEffect(gross ? 1.4 : 1)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(knoten.name).foregroundStyle(Color.sumi)
-                Text("\(knoten.stufeWort) · \(knoten.lernstand)")
-                    .font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                Text(knoten.gewicht)
-                    .font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
+                Text("\(knoten.stufeWort) · \(knoten.lernstand)").kleinGedaempft()
+                Text(knoten.gewicht).kleinGedaempft()
             }
+            .multilineTextAlignment(.leading)
         }
-        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
         .task {
             // Der Garten blüht: eine Stufe aufgestiegen, das Zeichen pulsiert einmal sanft
@@ -133,10 +132,8 @@ struct NotizVerweisZeile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verweis.name).foregroundStyle(Color.sumi)
-            if let untertitel = verweis.untertitel {
-                Text(untertitel).font(.footnote).monospacedDigit().foregroundStyle(Color.sumiMittel)
-            }
+            if let untertitel = verweis.untertitel { Text(untertitel).kleinGedaempft() }
         }
-        .padding(.vertical, 2)
+        .multilineTextAlignment(.leading)
     }
 }
