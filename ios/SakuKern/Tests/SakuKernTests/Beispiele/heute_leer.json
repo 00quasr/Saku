@@ -1,0 +1,101 @@
+{
+  "datum": "Mittwoch, 16. Dezember",
+  "gruss": "Hallo",
+  "gruss_japanisch": "こんにちは",
+  "knoepfe": [],
+  "leer": true,
+  "lernserie": {
+    "tage": 0,
+    "text": "0 Tage in Folge",
+    "woche": [
+      {
+        "buchstabe": "D",
+        "text": "10.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "F",
+        "text": "11.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "S",
+        "text": "12.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "S",
+        "text": "13.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "M",
+        "text": "14.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "D",
+        "text": "15.12.: 0 Übungen",
+        "uebungen": 0
+      },
+      {
+        "buchstabe": "M",
+        "text": "16.12.: 0 Übungen",
+        "uebungen": 0
+      }
+    ]
+  },
+  "luecken": [],
+  "rechnen": {
+    "gerechnet": 0,
+    "pfad": "/rechnen/gemischt",
+    "text": "Rechnen 0 / 5",
+    "ziel": 5
+  },
+  "reife": {
+    "gelb": 0,
+    "gruen": 0,
+    "mankai": false,
+    "neu": 0,
+    "prozent": 0,
+    "rot": 0,
+    "satz": "Zählt die Punkte, die bei dir sicher sitzen."
+  },
+  "rueckblick": null,
+  "satz": "Für heute ist alles geschafft.",
+  "simulation": null,
+  "station": null,
+  "termin": {
+    "datum": null,
+    "tage": null,
+    "text": "Wann ist deine AP2?",
+    "vorschlaege": [
+      {
+        "anzeige": "28.04.2027",
+        "datum": "2027-04-28",
+        "name": "Sommer 2027"
+      },
+      {
+        "anzeige": "24.11.2027",
+        "datum": "2027-11-24",
+        "name": "Winter 2027/28, voraussichtlich"
+      }
+    ]
+  },
+  "themen": [],
+  "weiter": {
+    "pfad": "/keiko/?extra=1",
+    "titel": "Weiter üben"
+  },
+  "ziel": {
+    "erledigt": 0,
+    "erreicht": true,
+    "fehlerkorb": 0,
+    "minuten": 0,
+    "neu": 0,
+    "neu_offen": 0,
+    "wdh_offen": 0,
+    "wiederholungen": 0,
+    "ziel": 0
+  }
+}
