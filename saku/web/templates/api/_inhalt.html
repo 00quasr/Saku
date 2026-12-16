@@ -18,9 +18,15 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/bereiche/' ~ b ~ '.css') }}">
   {% endfor %}
   <style>
-    /* Schriftgröße folgt der Textgröße von iOS; der Hintergrund kommt von der App */
+    /* Fließtext und Code in den Systemschriften, damit sie zum nativen Text daneben passen; Überschriften bleiben Mincho.
+       Die Schriftgröße folgt der Textgröße von iOS, der Hintergrund kommt von der App */
+    :root { --schrift: -apple-system, system-ui, sans-serif; --schrift-code: ui-monospace, "SF Mono", Menlo, monospace; }
     html { font: -apple-system-body; background: transparent; }
-    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root; }
+    /* font-feature-settings: die Schalter von saku.css gelten Inter und stellen in der Systemschrift andere Ziffern */
+    body { background: transparent; min-height: 0; margin: 0; padding: 0; overflow-wrap: anywhere; display: flow-root;
+           line-height: 1.4; font-feature-settings: normal; }
+    /* Aufgabentext so groß und so dicht wie der native Text daneben (im Web etwas größer und luftiger) */
+    .aufgabe-inhalt { font-size: 1rem; line-height: inherit; }
     .prosa { max-width: none; }
     /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */
     .prosa table { display: block; max-width: 100%; overflow-x: auto; }

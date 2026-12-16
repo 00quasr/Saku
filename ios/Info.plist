@@ -8,5 +8,18 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Titelschrift aus ios/Saku/Schriften -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>ShipporiMincho-SemiBold.ttf</string>
+	</array>
+	<!-- Startbildschirm: Papier und 咲, hell und dunkel aus Assets.xcassets -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>Papier</string>
+		<key>UIImageName</key>
+		<string>Start</string>
+	</dict>
 </dict>
 </plist>

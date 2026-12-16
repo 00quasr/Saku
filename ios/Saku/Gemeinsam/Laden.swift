@@ -15,19 +15,18 @@ struct Laden<Wert, Kennung: Equatable, Inhalt: View>: View {
     var body: some View {
         Group {
             if let wert {
-                inhalt(wert)
+                inhalt(wert).transition(.opacity)
             } else if let fehler {
-                ContentUnavailableView {
-                    Label("Das hat nicht geklappt", systemImage: "wifi.exclamationmark")
-                } description: {
-                    Text(fehler)
-                } actions: {
-                    Button("Noch einmal") { Task { await laden() } }
+                SakuLeer("Das hat nicht geklappt.", text: fehler) {
+                    Button("Noch einmal") { Task { await laden() } }.buttonStyle(SakuKnopf())
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().tint(Color.sumiMittel).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .background(Color.washi.ignoresSafeArea())
+        // der Inhalt blendet kurz ein, nur über die Deckkraft, wie beim Bereichswechsel der Web-Oberfläche
+        .bewegung(.sakuKurz, value: wert != nil)
         .onChange(of: kennung) {
             wert = nil
             fehler = nil
@@ -69,8 +68,9 @@ struct Platzhalter: View {
 
     var body: some View {
         NavigationStack {
-            ContentUnavailableView(titel, systemImage: "hammer", description: Text("Dieser Bereich wird gerade gebaut."))
+            SakuLeer(titel, text: "Dieser Bereich wird gerade gebaut.")
                 .navigationTitle(titel)
+                .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
