@@ -107,8 +107,13 @@ saku/
 │   └── web/
 │       ├── __init__.py         Flask-App-Factory, CSRF-Schutz, Anmeldung, Fehler für zu große Zahlen
 │       ├── routen/             ein Blueprint je Bereich, kern.py für Bilder und Einstellungen, anmeldung.py
+│       │   └── api/            JSON-Schnittstelle für die iOS-App, ein Modul je Bereich (docs/API.md)
 │       ├── templates/
 │       └── static/             css/saku.css und css/bereiche/, js/saku.js, vendor/, fonts/
+├── ios/                        native App für iPhone und iPad (SwiftUI), siehe docs/API.md
+│   ├── Saku.xcodeproj
+│   ├── Saku/                   Oberfläche: Sitzung, Wegweiser, Gemeinsam/, Bereiche/
+│   └── SakuKern/               Schnittstelle und Modelle als Swift-Paket, testet ohne Simulator
 └── tests/
 ```
 

@@ -195,6 +195,7 @@ Die KI-Schritte der Analyse (Deckblätter, Aufgaben neu aufbauen, SQL-Sandboxen,
 | [Sensei](docs/SENSEI.md) | KI-Tutor: Modi, Prompts, Chat mit Quellen, Kosten |
 | [Roadmap](docs/ROADMAP.md) | Phasen, Demo-Ablauf, Risiken |
 | [Deploy](docs/DEPLOY.md) | Saku privat im Netz (Railway): Login, Paket hochladen, Lernstand, Kosten |
+| [iOS-App und Schnittstelle](docs/API.md) | Native App für iPhone und iPad (`ios/`), JSON unter `/api`, Vertrag zwischen Server und App |
 | [Schema](db/schema.sql) | SQLite-Datenbank mit Sichten und Volltextsuche |
 
 ## Technik
