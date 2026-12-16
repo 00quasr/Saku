@@ -110,7 +110,6 @@ struct PruefungLaufAnsicht: View {
         } inhalt: { stand in
             Inhalt(sitzung: sitzung, geladen: stand)
         }
-        .background(Color.washi)
         .navigationTitle("Simulation")
         .navigationBarTitleDisplayMode(.inline)
     }

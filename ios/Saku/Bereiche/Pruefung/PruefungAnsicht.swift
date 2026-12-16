@@ -24,8 +24,8 @@ struct PruefungAnsicht: View {
             } inhalt: { uebersicht in
                 PruefungUebersicht(geladen: uebersicht)
             }
-            .background(Color.washi)
             .navigationTitle("Prüfung")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: PruefungSeite.self) { seite in
                 switch seite {
                 case .start(let bereich, let motto): PruefungStart(bereich: bereich, motto: motto) { pfad = [.simulation($0)] }
@@ -56,35 +56,25 @@ struct PruefungStart: View {
     @State private var meldung: String?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(bereich.etikett).etikett()
-                Text(bereich.name).font(.titel).accessibilityAddTraits(.isHeader)
-                Text(bereich.eckdaten).font(.subheadline).monospacedDigit().foregroundStyle(Color.sumiMittel)
-                if let hinweis = bereich.hinweis { Text(hinweis) }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    // das Japanische steht nie allein: die Übersetzung folgt im selben Satz
-                    Text("頑張って").font(.ueberschrift).foregroundStyle(Color.shu).accessibilityHidden(true)
-                    Text(motto)
-                }
-                .padding(.top, 8)
-                if let meldung {
-                    Label(meldung, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(Color.beni)
-                }
+        SakuSeite(titel: bereich.etikett) {
+            // das Deckblatt vor der Prüfung: der große Kopf, nicht der Streifen einer Unterseite
+            SakuKopf(bild: "shiken", kanji: "試", wort: bereich.etikett, titel: bereich.name) {
+                Text(bereich.eckdaten).font(.subheadline).monospacedDigit().opacity(0.85)
+            }
+            if let hinweis = bereich.hinweis { Text(hinweis) }
+            // das Japanische steht nie allein: die Übersetzung folgt im selben Satz
+            Text("\(Text("頑張って").font(.ueberschrift)) · \(motto)").accessibilityLabel(motto).padding(.top, 8)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SakuLeiste {
+                if let meldung { SakuHinweis(meldung, art: .fehler) }
                 Button(action: starten) {
-                    Group { if laeuft { ProgressView() } else { Text("Simulation starten") } }.frame(maxWidth: .infinity)
+                    Group { if laeuft { ProgressView().tint(Color.sumiMittel) } else { Text("Simulation starten") } }.frame(maxWidth: .infinity)
                 }
                 .buttonStyle(SakuKnopf(gefuellt: true))
-                .controlSize(.large)
                 .disabled(laeuft)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .background(Color.washi)
-        .navigationTitle(bereich.etikett)
-        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func starten() {
