@@ -9,6 +9,10 @@ struct AntwortEingabe: View {
     @Binding var wert: AntwortWert
     var marken: [AntwortMarke]? = nil
     @ScaledMetric private var codeHoehe: CGFloat = 200
+    @FocusState private var fokus: Feld?
+    @State private var codeFokus = false
+
+    private enum Feld: Hashable { case zahl, text, zelle(Int, Int) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -46,7 +50,7 @@ struct AntwortEingabe: View {
                     EmptyView()
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.zeile)
             .accessibilityAddTraits(gewaehlt ? .isSelected : [])
         }
     }
@@ -61,7 +65,7 @@ struct AntwortEingabe: View {
                     Text("–").tag("")
                     ForEach(antwort.optionen.indices, id: \.self) { Text("\($0 + 1)").tag("\($0 + 1)") }
                 }
-                .pickerStyle(.menu).labelsHidden().frame(minHeight: 44)
+                .pickerStyle(.menu).labelsHidden().frame(minHeight: SakuMass.tippflaeche)
             }
         }
     }
@@ -74,7 +78,7 @@ struct AntwortEingabe: View {
                     Text("–").tag("")
                     ForEach(antwort.ziele) { Text("\($0.wert) · \($0.text)").tag($0.wert) }
                 }
-                .pickerStyle(.menu).labelsHidden().frame(minHeight: 44)
+                .pickerStyle(.menu).labelsHidden().frame(minHeight: SakuMass.tippflaeche)
             }
         }
     }
@@ -92,7 +96,7 @@ struct AntwortEingabe: View {
             // nicht der Ziffernblock: der Server versteht auch „-3“, „2^16“ und „2,18e14“
             TextField("Zahl", text: $wert.zahl)
                 .keyboardType(.numbersAndPunctuation).autocorrectionDisabled().textInputAutocapitalization(.never)
-                .monospacedDigit().antwortFeld().frame(maxWidth: 220)
+                .monospacedDigit().focused($fokus, equals: .zahl).eingabefeld(fokus: fokus == .zahl).frame(maxWidth: 220)
                 .accessibilityLabel("Dein Ergebnis")
             if !antwort.einheit.isEmpty { Text(antwort.einheit).foregroundStyle(Color.sumiMittel) }
             Markenzeichen(marke: marke("zahl"))
@@ -102,14 +106,14 @@ struct AntwortEingabe: View {
     @ViewBuilder private var freitext: some View {
         Text("Deine Antwort").etikett()
         TextField("Überleg dir die Antwort oder tipp sie ein.", text: $wert.text, axis: .vertical)
-            .lineLimit(4...16).antwortFeld()
+            .lineLimit(4...16).focused($fokus, equals: .text).padding(.vertical, 12).eingabefeld(fokus: fokus == .text)
             .accessibilityLabel("Deine Antwort")
     }
 
     @ViewBuilder private var code: some View {
         let titel = antwort.art == .sql ? "Deine SQL-Anweisung" : "Dein Code"
         Text(titel).etikett()
-        AntwortCodeFeld(text: $wert.text, titel: titel).frame(height: codeHoehe).antwortFeld(innen: 4)
+        AntwortCodeFeld(text: $wert.text, titel: titel, fokus: $codeFokus).frame(height: codeHoehe).padding(.vertical, 4).eingabefeld(fokus: codeFokus)
     }
 
     // MARK: Tabelle
@@ -122,9 +126,10 @@ struct AntwortEingabe: View {
                     GridRow {
                         ForEach(Array(zeile.enumerated()), id: \.offset) { s, vorgabe in
                             if z == 0 {
-                                Text(vorgabe).font(.subheadline.weight(.semibold))
+                                Text(vorgabe).etikett()
                             } else if vorgabe.isEmpty {
-                                TextField("", text: zelle(z, s)).antwortFeld(innen: 8).frame(minWidth: 140)
+                                TextField("", text: zelle(z, s)).focused($fokus, equals: .zelle(z, s)).eingabefeld(fokus: fokus == .zelle(z, s))
+                                    .frame(minWidth: 140)
                                     .accessibilityLabel("\(antwort.zeilen[0].indices.contains(s) ? antwort.zeilen[0][s] : "Spalte \(s + 1)"), Zeile \(z)")
                             } else {
                                 Text(vorgabe)
@@ -133,7 +138,7 @@ struct AntwortEingabe: View {
                     }
                 }
             }
-            .padding(.bottom, 4)
+            .padding(1)  // der Fokusring liegt auf dem Rand der Zellen
         }
     }
 
@@ -165,18 +170,18 @@ private extension AntwortEingabe {
         var body: some View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
-                    Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit()
-                    Text(option.text).frame(maxWidth: .infinity, alignment: .leading)
+                    if let symbol { Image(systemName: symbol).foregroundStyle(gewaehlt ? Color.sumi : Color.sumiMittel).accessibilityHidden(true) }
+                    Text(option.wert).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(Color.sumiMittel)
+                    Text(option.text).foregroundStyle(Color.sumi).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                     if !darunter { zusatz }
                     Markenzeichen(marke: marke)
                 }
                 if darunter { zusatz }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
-            .frame(minHeight: 44)
-            .background((farbe ?? Color.washiHell).opacity(farbe == nil ? 1 : 0.12), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: gewaehlt ? 2 : 1))
+            .frame(minHeight: SakuMass.tippflaeche)
+            .background(farbe.map { $0.opacity(0.12) } ?? (gewaehlt ? Color.flaeche : Color.washiHell), in: RoundedRectangle(cornerRadius: SakuMass.radius))
+            .overlay(RoundedRectangle(cornerRadius: SakuMass.radius).strokeBorder(farbe ?? (gewaehlt ? Color.sumi : Color.linie), lineWidth: 1))
             .contentShape(Rectangle())
         }
     }
@@ -197,15 +202,5 @@ private extension AntwortEingabe {
                 .foregroundStyle(marke.richtig.map { $0 ? Color.matcha : Color.beni } ?? Color.sumiMittel)
             }
         }
-    }
-}
-
-private extension View {
-    /// Fläche eines Eingabefelds wie in der Web-Oberfläche: feine Linie, mindestens 44 pt hoch.
-    func antwortFeld(innen: CGFloat = 12) -> some View {
-        padding(innen)
-            .frame(minHeight: 44)
-            .background(Color.washiHell, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.linie, lineWidth: 1))
     }
 }

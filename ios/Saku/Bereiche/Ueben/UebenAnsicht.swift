@@ -8,7 +8,7 @@ enum UebenSeite: Hashable {
 
 /// Einstieg in den Bereich Üben (Reiter in Bereiche.swift): lädt die Runde zu den Filtern, die der Wegweiser bringt
 /// (`/keiko/?thema=12`, `?modus=fehler`, `?muster=3`, `?teilaufgabe=7`), und zeigt Karte für Karte bis zum Abschluss.
-/// Der Titel in der Leiste ist das Menü: Grundwissen, Verlauf und die anderen Runden.
+/// Grundwissen, Verlauf und die anderen Runden stehen im Menü des Kopfs (`UebenKopf`).
 struct UebenAnsicht: View {
     @Environment(Sitzung.self) private var sitzung
     @Environment(Wegweiser.self) private var wegweiser
@@ -36,19 +36,8 @@ struct UebenAnsicht: View {
                 // ein neues Ziel beginnt frisch; dasselbe noch einmal geladen (Laden lädt bei jedem Öffnen des Reiters) nicht
                 UebenRundeAnsicht(sitzung: sitzung, geladen: geladen.runde, ladung: geladen.id).id(geladen.anlauf)
             }
-            .background(Color.washi)
             .navigationTitle("Üben")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarTitleMenu {
-                Button("Grundwissen", systemImage: "character.book.closed") { pfad = [.grundwissen(umgekehrt: false)] }
-                Button("Verlauf", systemImage: "clock.arrow.circlepath") { pfad = [.verlauf] }
-                Section("Runde") {
-                    Button("Weiterlernen", systemImage: "play") { wegweiser.oeffne("/keiko/") }
-                    Button("Fehlerkorb", systemImage: "tray") { wegweiser.oeffne("/keiko/?modus=fehler") }
-                    Button("Markierte", systemImage: "star") { wegweiser.oeffne("/keiko/?modus=markiert") }
-                    Button("Neue", systemImage: "sparkles") { wegweiser.oeffne("/keiko/?modus=neu") }
-                }
-            }
             .navigationDestination(for: UebenSeite.self) { seite in
                 switch seite {
                 case .grundwissen(let umgekehrt): GrundwissenAnsicht(umgekehrt: umgekehrt)
@@ -91,10 +80,36 @@ struct UebenRundeAnsicht: View {
             if let karte = uebung.runde.karte {
                 UebenKarteAnsicht(uebung: uebung, karte: karte).id(uebung.nr)
             } else if let abschluss = uebung.runde.abschluss {
-                UebenAbschlussAnsicht(abschluss: abschluss, rueckmeldung: uebung.runde.rueckmeldung)
+                UebenAbschlussAnsicht(abschluss: abschluss, runde: uebung.runde.rundenname, rueckmeldung: uebung.runde.rueckmeldung)
             }
         }
-        .navigationTitle(uebung.runde.rundenname)
         .onChange(of: ladung) { uebung.auffrischen(geladen) }
+    }
+}
+
+/// Schmaler Kopf von Üben mit dem Namen der Runde. Er ist zugleich das Menü des Bereichs: Grundwissen, Verlauf und die
+/// anderen Runden. Der Pfeil zeigt, dass er sich öffnen lässt; in der Leiste darüber bleiben nur die Knöpfe zur Karte.
+struct UebenKopf: View {
+    let runde: String
+    @Environment(Wegweiser.self) private var wegweiser
+
+    var body: some View {
+        Menu {
+            Button("Grundwissen", systemImage: "character.book.closed") { wegweiser.oeffne("/keiko/grundwissen") }
+            Button("Verlauf", systemImage: "clock.arrow.circlepath") { wegweiser.oeffne("/keiko/verlauf") }
+            Section("Runde") {
+                Button("Weiterlernen", systemImage: "play") { wegweiser.oeffne("/keiko/") }
+                Button("Fehlerkorb", systemImage: "tray") { wegweiser.oeffne("/keiko/?modus=fehler") }
+                Button("Markierte", systemImage: "star") { wegweiser.oeffne("/keiko/?modus=markiert") }
+                Button("Neue", systemImage: "sparkles") { wegweiser.oeffne("/keiko/?modus=neu") }
+            }
+        } label: {
+            SakuKopf(bild: "keiko", kanji: "稽古", wort: "Üben", titel: runde, schmal: true) {
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+            }
+        }
+        .buttonStyle(.zeile)
+        .accessibilityLabel("Üben: \(runde)")
+        .accessibilityHint("Öffnet das Menü mit Grundwissen, Verlauf und den anderen Runden.")
     }
 }

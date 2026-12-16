@@ -8,12 +8,12 @@ struct VerlaufAnsicht: View {
     @State private var ergebnis: Int?
 
     var body: some View {
-        Laden(kennung: ergebnis) { [ergebnis] in
+        // den Filter wechselt die Liste selbst: Kopf, Rückblick und Chips bleiben dabei stehen
+        Laden {
             try await sitzung.hole("keiko/verlauf", ["ergebnis": ergebnis.map(String.init)]) as Verlauf
         } inhalt: { erste in
             VerlaufListe(erste: erste, ergebnis: $ergebnis)
         }
-        .background(Color.washi)
         .navigationTitle("Verlauf")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -35,68 +35,64 @@ private struct VerlaufListe: View {
     }
 
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                if let rueckblick = verlauf.rueckblick { VerlaufWoche(rueckblick: rueckblick) }
-                if !verlauf.filter.isEmpty { filter }
-                if let leer = verlauf.leer { Text(leer).foregroundStyle(Color.sumiMittel) }
-                ForEach(verlauf.tage, id: \.datum) { tag in
-                    VStack(alignment: .leading, spacing: 4) {
+        SakuSeite(titel: "Verlauf") {
+            SakuKopf(bild: "keiko", kanji: "稽古", wort: "Üben", titel: "Verlauf", schmal: true)
+            if let rueckblick = verlauf.rueckblick { VerlaufWoche(rueckblick: rueckblick) }
+            if !verlauf.filter.isEmpty { filter }
+            if let leer = verlauf.leer { Text(leer).foregroundStyle(Color.sumiMittel) }
+            ForEach(verlauf.tage, id: \.datum) { tag in
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(tag.name).font(.ueberschrift).accessibilityAddTraits(.isHeader)
                         Text(tag.summe).kleinGedaempft().accessibilityLabel(tag.summeVorlesen)
+                    }
+                    SakuGruppe {
                         ForEach(Array(tag.bewertungen.enumerated()), id: \.offset) { _, bewertung in
-                            Divider().overlay(Color.linie)
                             VerlaufZeile(bewertung: bewertung)
                         }
                     }
                 }
-                if verlauf.naechsteSeite != nil {
-                    HStack(spacing: 12) {
-                        Button("Ältere laden") { aeltereLaden() }.buttonStyle(SakuKnopf())
-                        if laeuft { ProgressView() }
-                    }
-                    .disabled(laeuft)
-                }
-                if let fehler { Label(fehler, systemImage: "exclamationmark.triangle").font(.footnote).foregroundStyle(Color.beni) }
+                .padding(.top, 8)
             }
-            .padding(16)
-            .frame(maxWidth: 760, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            if verlauf.naechsteSeite != nil {
+                Button("Ältere laden") { laden(seite: verlauf.naechsteSeite) }.buttonStyle(SakuKnopf()).disabled(laeuft)
+            }
+            if let fehler { SakuHinweis(fehler, art: .fehler) }
         }
+        .onChange(of: ergebnis) { laden(seite: nil) }
         // frisch vom Server (Reiter wieder geöffnet, zum Neuladen gezogen): wieder von vorn, wenn sich etwas getan hat
         .onChange(of: erste) { verlauf = erste }
     }
 
-    /// Alle, ✗ Nicht gewusst, ~ Teilweise, ✓ Gewusst, je mit Anzahl; der gewählte ist gefüllt.
+    /// Alle, ✗ Nicht gewusst, ~ Teilweise, ✓ Gewusst, je mit Anzahl.
     private var filter: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(verlauf.filter, id: \.titel) { eintrag in
-                    Button { ergebnis = eintrag.ergebnis } label: {
-                        Text([eintrag.zeichen, eintrag.titel, "· \(eintrag.anzahl)"].compactMap { $0 }.joined(separator: " ")).monospacedDigit()
-                    }
-                    .buttonStyle(SakuKnopf(gefuellt: eintrag.gewaehlt))
+        SakuFluss(abstand: 8, zeilenabstand: 0) {
+            ForEach(verlauf.filter, id: \.titel) { eintrag in
+                SakuChip(titel: [eintrag.zeichen, eintrag.titel, "· \(eintrag.anzahl)"].compactMap { $0 }.joined(separator: " "),
+                         aktiv: eintrag.ergebnis == ergebnis) { ergebnis = eintrag.ergebnis }
                     .accessibilityLabel("\(eintrag.titel), \(eintrag.anzahl)")
-                    .accessibilityAddTraits(eintrag.gewaehlt ? .isSelected : [])
-                }
             }
         }
+        .padding(.vertical, -4)  // die Tippfläche der Chips ist höher als ihre Form
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Nach Ergebnis filtern")
     }
 
-    private func aeltereLaden() {
-        guard !laeuft, let seite = verlauf.naechsteSeite else { return }
+    /// Die erste Seite zum gewählten Filter (`seite` nil) oder ältere dazu.
+    private func laden(seite: Int?) {
+        let filter = ergebnis
         laeuft = true
         Task {
-            defer { laeuft = false }
             do {
-                let aeltere: Verlauf = try await sitzung.hole("keiko/verlauf", ["ergebnis": ergebnis.map(String.init), "seite": String(seite)])
-                verlauf.anhaengen(aeltere)
+                let geladen: Verlauf = try await sitzung.hole("keiko/verlauf", ["ergebnis": filter.map(String.init), "seite": seite.map(String.init)])
+                guard filter == ergebnis else { return }  // inzwischen ein anderer Filter: dessen Aufruf läuft schon
+                if seite == nil { verlauf = geladen } else { verlauf.anhaengen(geladen) }
                 fehler = nil
             } catch {
+                guard filter == ergebnis else { return }
                 if !abgebrochen(error) { fehler = fehlertext(error) }
             }
+            laeuft = false
         }
     }
 }
@@ -109,7 +105,7 @@ private struct VerlaufZeile: View {
     var body: some View {
         if let pfad = bewertung.pfad {
             Button { wegweiser.oeffne(pfad) } label: { inhalt(pfeil: true) }
-                .buttonStyle(.plain)
+                .buttonStyle(.zeile)
                 .accessibilityHint("Öffnet die Teilaufgabe in Üben.")
         } else {
             inhalt(pfeil: false).accessibilityElement(children: .combine)
@@ -123,15 +119,18 @@ private struct VerlaufZeile: View {
                 .frame(minWidth: 20)
                 .accessibilityLabel(bewertung.wort)
             VStack(alignment: .leading, spacing: 2) {
-                Text(bewertung.kennung).multilineTextAlignment(.leading)
+                Text(bewertung.kennung).foregroundStyle(Color.sumi)
                 Text([bewertung.uhrzeit, bewertung.bereich, bewertung.punkte.map { "\($0) Punkte" }, bewertung.quelle]
                     .compactMap { $0 }.joined(separator: " · "))
-                    .kleinGedaempft().multilineTextAlignment(.leading)
+                    .kleinGedaempft()
             }
-            Spacer()
-            if pfeil { Image(systemName: "chevron.right").foregroundStyle(Color.sumiMittel).accessibilityHidden(true) }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            if pfeil {
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.sumiMittel).accessibilityHidden(true)
+            }
         }
-        .frame(minHeight: 44)
+        .zeile()
         .contentShape(Rectangle())
     }
 }
@@ -139,29 +138,29 @@ private struct VerlaufZeile: View {
 /// Wochenrückblick wie auf Heute: Zahlen der letzten sieben Tage, stärkstes und schwächstes Thema als Sprung in die Runde.
 private struct VerlaufWoche: View {
     let rueckblick: Heute.Rueckblick
+    @Environment(Wegweiser.self) private var wegweiser
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                HeuteEtikett(kanji: "週", text: "Diese Woche")
-                Spacer()
-                Text("letzte 7 Tage").kleinGedaempft()
-            }
-            ForEach(rueckblick.zahlen, id: \.text) { zahl in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(zahl.zahl).font(.title3).monospacedDigit()
-                    Text(zahl.text)
-                    if let zusatz = zahl.zusatz { Text(zusatz).kleinGedaempft() }
+        VStack(alignment: .leading, spacing: 0) {
+            SakuAbschnitt("Diese Woche", kanji: "週", zusatz: "letzte 7 Tage") {
+                ForEach(rueckblick.zahlen, id: \.text) { zahl in
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(zahl.zahl).font(.system(.title2, weight: .light)).monospacedDigit()
+                        Text(zahl.text)
+                        if let zusatz = zahl.zusatz { Text(zusatz).kleinGedaempft() }
+                    }
+                    .accessibilityElement(children: .combine)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .padding(SakuMass.rand)
             if let thema = rueckblick.staerkstes { sprung("Stärkstes Thema", thema) }
             if let thema = rueckblick.schwaechstes { sprung("Schwächstes Thema", thema) }
         }
-        .karte()
+        .flaeche()
     }
 
-    private func sprung(_ titel: String, _ thema: Heute.Rueckblick.Thema) -> some View {
-        UebenVerweisKnopf(verweis: UebenVerweis(titel: "\(titel): \(thema.name) · \(thema.text)", pfad: thema.pfad))
+    @ViewBuilder private func sprung(_ titel: String, _ thema: Heute.Rueckblick.Thema) -> some View {
+        Color.linie.frame(height: 1)
+        Button { wegweiser.oeffne(thema.pfad) } label: { SakuZeile("\(titel): \(thema.name)", text: thema.text) }.buttonStyle(.zeile)
     }
 }
