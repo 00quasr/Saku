@@ -12,6 +12,11 @@ from tests.test_niwa import begriffe_anlegen, thema_id
 from tests.test_sensei import bereit, ereignisse, ki_mock, teilaufgabe_id  # noqa: F401 (bereit und ki_mock sind Fixtures)
 
 
+def weg(*args, **kw):
+    """Sensei ist nicht erreichbar."""
+    raise ki.KiFehler("Claude-API: weg")
+
+
 def strom(client, anfrage: dict) -> list[tuple[str, str]]:
     """Den Strom zu einer angelegten Anfrage ganz lesen: [(ereignis, daten)]."""
     antwort = client.get(f"/api/sensei/stream/{anfrage['anfrage']}")
@@ -139,8 +144,6 @@ def test_fehler_kommen_als_satz(client, bereit, con, ki_mock):
 
 
 def test_pruefen_nicht_erreichbar(client, bereit, con, monkeypatch):
-    def weg(*args, **kw):
-        raise ki.KiFehler("weg")
     monkeypatch.setattr(ki, "strukturiert", weg)
     antwort = client.post("/api/sensei/pruefen", json={"teilaufgabe": 1, "antwort": "x"})
     assert antwort.status_code == 503 and antwort.get_json() == {"fehler": web.NICHT_ERREICHBAR}
@@ -167,15 +170,20 @@ def test_abgebrochener_strom_behaelt_die_teilantwort(client, bereit, con, ki_moc
     assert len(ki_mock[0]["stream"]) == 1
 
 
-def test_begriff_erklaeren(app, client, con, ki_mock):
+def test_begriff_erklaeren(app, client, con, ki_mock, monkeypatch):
     aufrufe, antworten = ki_mock
     antworten["begriff"] = {"erklaerung": "Verweist auf einen **Primärschlüssel**."}
     fremd = begriffe_anlegen(con)
     aus = client.post(f"/api/begriffe/{fremd}/erklaeren")
-    assert aus.status_code == 503 and aus.get_json() == {"fehler": "Sensei ist aus: Es fehlt der API-Schlüssel."}
+    assert aus.status_code == 400 and aus.get_json() == {"fehler": "Sensei ist aus: Es fehlt der API-Schlüssel."}
     assert not aufrufe["strukturiert"]
 
     app.config["SENSEI_BEREIT"] = True
+    with monkeypatch.context() as einmal:
+        einmal.setattr(ki, "strukturiert", weg)
+        fort = client.post(f"/api/begriffe/{fremd}/erklaeren")
+        assert fort.status_code == 503 and fort.get_json() == {"fehler": "Claude-API: weg"}  # derselbe Satz wie im Web
+    assert client.get(f"/api/begriffe/{fremd}").get_json()["erklaerung_html"] is None
     daten = beispiel(client.post(f"/api/begriffe/{fremd}/erklaeren"), "sensei-erklaerung")
     assert "<strong>Primärschlüssel</strong>" in daten["erklaerung_html"] and "sensei-blase" in daten["erklaerung_html"]
     assert aufrufe["strukturiert"][0]["zweck"] == "begriff" and "Fremdschlüssel" in aufrufe["strukturiert"][0]["text"]

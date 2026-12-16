@@ -86,9 +86,10 @@ def stream(anfrage_id):
 @bp.post("/begriffe/<int:begriff_id>/erklaeren")
 def begriff_erklaeren(begriff_id):
     """Sensei erklärt den Fachbegriff wie POST /niwa/begriff/<id>/erklaeren; die Erklärung bleibt gespeichert und steht
-    danach auch in /api/begriffe/<id>. Ist Sensei aus oder nicht erreichbar, 503 mit dem Satz."""
+    danach auch in /api/begriffe/<id>. Der Satz als Fehler wie bei den Anfragen: 400, wenn Sensei aus ist, 503, wenn er
+    nicht erreichbar war."""
     try:
         begriff = niwa.erklaerung(begriff_id)
     except client.KiFehler as fehler:
-        abort(503, str(fehler))
+        abort(503 if current_app.config["SENSEI_BEREIT"] else 400, str(fehler))
     return {"erklaerung_html": api.dokument(Markup(render_template("niwa/_erklaerung.html", begriff=begriff)))}
