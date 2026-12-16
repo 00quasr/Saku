@@ -30,9 +30,26 @@
     .prosa { max-width: none; }
     /* breite Tabellen scrollen in ihrem Kasten, die Ansicht selbst scrollt nicht */
     .prosa table { display: block; max-width: 100%; overflow-x: auto; }
+    /* Bildausschnitte: Im Web verschmelzen sie über mix-blend-mode mit dem Papier dahinter. Hier ist der Grund durchsichtig,
+       es gäbe nichts zum Mischen und der Ausschnitt stünde als weißer oder schwarzer Kasten da. Stattdessen wird Helligkeit
+       zu Durchsichtigkeit (Filter unten, Deckkraft minus Helligkeit: durchsichtige Randpixel bleiben durchsichtig): hell behält
+       die Zeichnung ihre Farben, dunkel wird sie Tusche in Papierfarbe */
+    .ausschnitt, .aufgabe-inhalt img { mix-blend-mode: normal; filter: url(#tusche-hell); }
+    .dark .ausschnitt, .dark .aufgabe-inhalt img { mix-blend-mode: normal; filter: url(#tusche-dunkel); }
+    .ausschnitt.original, .dark .ausschnitt.original { filter: none; }
   </style>
 </head>
 <body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <defs>
+    <filter id="tusche-hell" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -0.2126 -0.7152 -0.0722 1 0"/>
+    </filter>
+    <filter id="tusche-dunkel" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 0 0 0 0.925  0 0 0 0 0.910  0 0 0 0 0.875  -0.2126 -0.7152 -0.0722 1 0"/>
+    </filter>
+  </defs>
+</svg>
 {{ inhalt }}
 <script>
   // Formeln wie saku.formeln: KaTeX nur laden, wenn das Stück welche hat; ohne KaTeX bleibt der LaTeX-Quelltext lesbar

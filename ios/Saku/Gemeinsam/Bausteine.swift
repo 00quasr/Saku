@@ -384,7 +384,8 @@ struct SakuFluss: Layout {
         var punkte: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, hoehe: CGFloat = 0, weite: CGFloat = 0
         for kind in subviews {
             let groesse = kind.sizeThatFits(ProposedViewSize(width: breite, height: nil))
-            if x > 0, x + groesse.width > breite {
+            // halber Punkt Spiel: die eigene Breite kommt auf Pixel gerundet zurück, sonst rutschte das letzte Kind einer vollen Zeile
+            if x > 0, x + groesse.width > breite + 0.5 {
                 x = 0
                 y += hoehe + zeilenabstand
                 hoehe = 0
