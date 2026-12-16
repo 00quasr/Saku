@@ -3,7 +3,7 @@ saku/web/routen/michi.py und saku/lernen/pfad.py, hier entsteht nur das JSON."""
 
 import json
 
-from flask import Blueprint, abort, get_template_attribute, request, url_for
+from flask import Blueprint, abort, get_template_attribute, url_for
 from markupsafe import Markup
 
 from saku.db import einstellung, setze_einstellung
@@ -110,11 +110,6 @@ def test(station_id):
             "aufgaben": [_aufgabe(t) for t in aufgaben]}
 
 
-def _rumpf() -> dict:
-    daten = request.get_json(silent=True)
-    return daten if isinstance(daten, dict) else {}
-
-
 @bp.post("/<int:station_id>/test/<int:t_id>/pruefen")
 def test_pruefen(station_id, t_id):
     """{"eingabe": AntwortWert} prüfen wie im Web. Anklickbar oder SQL mit Sandbox: vorbelegte Punkte, die änderbar bleiben,
@@ -122,7 +117,7 @@ def test_pruefen(station_id, t_id):
     con = db()
     web.station_oder_404(con, station_id)
     t = next(iter(karten.lade(con, [t_id])), None) or abort(404)
-    e = eingabe(_rumpf().get("eingabe"))
+    e = eingabe(api.rumpf().get("eingabe"))
     p = web.pruefung(con, t, e, e["text"])
     v, abgleich = p["v"], p["hinweis"]
     return {
@@ -140,7 +135,7 @@ def test_auswerten(station_id):
     die vorbelegten; ohne (null) wertet Saku die Eingabe selbst aus. Zweimal geschickt zählt einmal: dann das Ergebnis von eben."""
     con = db()
     s = _frei(con, station_id)
-    liste = _rumpf().get("antworten")
+    liste = api.rumpf().get("antworten")
     antworten = {a["id"]: a for a in (liste if isinstance(liste, list) else []) if isinstance(a, dict) and type(a.get("id")) is int}
 
     def eigene(t: dict) -> tuple[dict, str]:

@@ -5,9 +5,9 @@ from flask import Blueprint, request
 
 from saku.web import db
 from saku.web.routen import keiko as web
-from saku.web.routen.api import prosa
+from saku.web.routen.api import prosa, rumpf, verweis
 from saku.web.routen.api.heute import _rueckblick
-from saku.web.routen.api.keiko import WORTE, ZEICHEN, _liste, _rumpf, _satz, _verweis, _zahl
+from saku.web.routen.api.keiko import WORTE, ZEICHEN, liste, satz, zahl
 
 bp = Blueprint("grundwissen", __name__, url_prefix="/keiko")
 
@@ -25,14 +25,14 @@ def _stand(k: dict) -> dict:
             "name": None if umgekehrt else karte["name"],
             "haeufigkeit": None if umgekehrt else k["haeufigkeit"],
             "definition_html": prosa(k["definition"] if umgekehrt else karte["erklaerung"]),
-            "fundstellen": None if umgekehrt else _verweis("Fundstellen unter Themen", "niwa.index", begriff=karte["id"]),
+            "fundstellen": None if umgekehrt else verweis("Fundstellen unter Themen", "niwa.index", begriff=karte["id"]),
             "frage": k["frage"] if umgekehrt else None,
             "optionen": [{"id": o["id"], "name": o["name"]} for o in k["optionen"]] if umgekehrt and not k["zu_wenig"] else [],
             "hinweis": k["zu_wenig"] if umgekehrt else None,
         },
         "abschluss": abschluss and {
             "titel": abschluss["titel"], "text": abschluss["text"] and abschluss["text"].striptags(),
-            "weiter": [_verweis("Zu Heute", "heute.index"), _verweis("Aufgaben üben", "keiko.index")]},
+            "weiter": [verweis("Zu Heute", "heute.index"), verweis("Aufgaben üben", "keiko.index")]},
     }
 
 
@@ -46,10 +46,10 @@ def grundwissen():
 def bewerten(begriff_id):
     """{"zustand", "ergebnis": 1|2|3} nach dem Aufdecken, oder umgekehrt {"zustand", "wahl": <id>} (richtig → 3, falsch → 1);
     weiter mit der nächsten Karte, umgekehrt samt Rückmeldung."""
-    daten = _rumpf()
+    daten = rumpf()
     zustand = daten.get("zustand")
-    runde = web._zahlen(_liste(zustand.get("runde")) if isinstance(zustand, dict) else [])
-    return _stand(web.begriff_bewertung(db(), begriff_id, runde, _zahl(daten.get("ergebnis"), ganz=True), _zahl(daten.get("wahl"), ganz=True)))
+    runde = web._zahlen(liste(zustand.get("runde")) if isinstance(zustand, dict) else [])
+    return _stand(web.begriff_bewertung(db(), begriff_id, runde, zahl(daten.get("ergebnis"), ganz=True), zahl(daten.get("wahl"), ganz=True)))
 
 
 def _summe(s: dict, ergebnis: dict) -> str:
@@ -70,7 +70,7 @@ def verlauf():
             "datum": t["datum"], "name": t["name"],
             "summe": _summe(t["summe"], ZEICHEN), "summe_vorlesen": _summe(t["summe"], WORTE),
             "bewertungen": [{
-                "uhrzeit": z["uhrzeit"], "kennung": _satz("kennung", z), "bereich": z["bereich"],
+                "uhrzeit": z["uhrzeit"], "kennung": satz("kennung", z), "bereich": z["bereich"],
                 "ergebnis": z["ergebnis"], "zeichen": ZEICHEN[z["ergebnis"]], "wort": WORTE[z["ergebnis"]],
                 "punkte": z["punkte_text"], "quelle": k["quellen"][z["quelle"]],
                 "pfad": z["pfad"]} for z in t["zeilen"]]} for t in k["tage"]],

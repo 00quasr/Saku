@@ -4,7 +4,7 @@ Pakets meldet sich unten von selbst an, niemand muss dafür eine gemeinsame Date
 import importlib
 import pkgutil
 
-from flask import Blueprint, get_template_attribute, render_template, request
+from flask import Blueprint, get_template_attribute, render_template, request, url_for
 from markupsafe import Markup
 from werkzeug.exceptions import HTTPException
 
@@ -42,6 +42,17 @@ def prosa(markdown: str | None, formeln: bool = False, quellen: bool = False) ->
         from saku.sensei.suche import quellen_links
         html = quellen_links(db(), html)
     return dokument(Markup('<div class="prosa">%s</div>') % html)
+
+
+def rumpf() -> dict:
+    """Der JSON-Rumpf der Anfrage als Wörterbuch; alles andere (kein JSON, eine Liste, eine Zahl) zählt als leer."""
+    daten = request.get_json(silent=True)
+    return daten if isinstance(daten, dict) else {}
+
+
+def verweis(titel: str, endpunkt: str, **werte) -> dict:
+    """Sprung in einen Bereich: Titel und Web-Pfad, den die App mit wegweiser.oeffne öffnet."""
+    return {"titel": titel, "pfad": url_for(endpunkt, **werte)}
 
 
 def anzahl(n: int, ein: str, mehrere: str) -> str:

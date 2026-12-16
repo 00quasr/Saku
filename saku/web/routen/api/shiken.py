@@ -4,20 +4,15 @@ nur das JSON; reicher Inhalt kommt aus den Makros der Web-Oberfläche."""
 
 import json
 
-from flask import Blueprint, abort, get_template_attribute, request
+from flask import Blueprint, abort, get_template_attribute
 
 from saku.lernen import antwort, simulation
 from saku.web import db
 from saku.web.routen import shiken as web
-from saku.web.routen.api import baustein
+from saku.web.routen.api import baustein, rumpf
 from saku.web.routen.api.keiko import BAUSTEINE, eingabe, eingabefeld, marken, teilaufgabe
 
 bp = Blueprint("shiken", __name__, url_prefix="/shiken")
-
-
-def _rumpf() -> dict:
-    daten = request.get_json(silent=True)
-    return daten if isinstance(daten, dict) else {}
 
 
 def _liste(wert) -> list[dict]:
@@ -105,7 +100,7 @@ def _antworten(con, sim_id: int) -> list[tuple[int, str | None]]:
     """Die Antworten der App ({antworten: [{teilaufgabe_id, eingabe}]}), wie das Formular der Web-Oberfläche sie speichert:
     Anklickbares als JSON (antwort.eingabe), alles andere als Text; leer oder nur die Vorlage heißt keine Antwort."""
     teile, werte = {t["id"]: t for t in web.teilaufgaben(con, sim_id)}, []
-    for a in _liste(_rumpf().get("antworten")):
+    for a in _liste(rumpf().get("antworten")):
         t = teile.get(a.get("teilaufgabe_id")) if type(a.get("teilaufgabe_id")) is int else None
         if t is None:
             continue
@@ -155,7 +150,7 @@ def neu():
     """{"bereich": …} aus der Übersicht: die laufende Simulation oder eine neue, wie /shiken/neu."""
     con = db()
     try:
-        return _stand(con, web.starten(con, str(_rumpf().get("bereich") or "")))
+        return _stand(con, web.starten(con, str(rumpf().get("bereich") or "")))
     except ValueError:
         abort(400, "In diesem Prüfungsbereich gibt es keine Aufgaben.")
 
@@ -192,7 +187,7 @@ def auswerten(sim_id):
     con = db()
     sim = web.simulation_oder_404(con, sim_id)
     if sim["beendet_am"] and sim["note"] is None:
-        paare = [(p.get("teilaufgabe_id"), p.get("punkte")) for p in _liste(_rumpf().get("punkte"))]
+        paare = [(p.get("teilaufgabe_id"), p.get("punkte")) for p in _liste(rumpf().get("punkte"))]
         try:
             if any(type(t_id) is not int or type(wert) not in (str, int, float) for t_id, wert in paare):
                 raise ValueError

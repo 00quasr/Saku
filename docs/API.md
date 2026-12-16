@@ -27,7 +27,7 @@ flowchart LR
 |---|---|
 | Adressen | `/api/<bereich>/…`, GET liest, POST ändert (Rumpf als JSON) |
 | Schlüssel | deutsch, `snake_case`; in Swift `camelCase` (`teilaufgabe_id` → `teilaufgabeId`) |
-| Fehler | `{"fehler": "Ein ganzer Satz."}` mit Status 400, 401, 404 oder 429; die App zeigt den Satz |
+| Fehler | `{"fehler": "Ein ganzer Satz."}` mit Status 400, 401, 404, 429 oder 503 (Sensei nicht erreichbar); die App zeigt den Satz |
 | Anmeldung | Sitzungs-Cookie wie im Browser; ohne Sitzung antwortet `/api/…` mit 401 statt einer Weiterleitung |
 | Datum | `JJJJ-MM-TT`, Zeitpunkte ISO 8601; Texte wie „in 3 Tagen“ zusätzlich fertig vom Server |
 | Inhalt | Felder auf `_html`: ganzes Dokument (`api.dokument`, `api.baustein`, `api.prosa`) oder `null` |
@@ -41,7 +41,7 @@ flowchart LR
 
 | Ort | Inhalt |
 |---|---|
-| `saku/web/routen/api/__init__.py` | Blueprint `/api`, Fehler als JSON, `dokument`, `baustein`, `prosa`; meldet jedes Modul des Pakets von selbst an |
+| `saku/web/routen/api/__init__.py` | Blueprint `/api`, Fehler als JSON, `dokument`, `baustein`, `prosa`, `rumpf`, `verweis`, `anzahl`; meldet jedes Modul des Pakets von selbst an |
 | `saku/web/routen/api/<bereich>.py` | die Routen eines Bereichs, eigener Blueprint `bp` |
 | `saku/web/templates/api/_inhalt.html` | Rahmen der Inhalts-Dokumente: CSS der Web-Oberfläche, Formeln, Farbschema |
 | `tests/test_api_<bereich>.py` | Tests je Bereich mit Demo-Daten |
@@ -127,3 +127,43 @@ Eingabe der App in der Gestalt von `antwort.eingabe`, Marken je Option).
 | `/api/themen/<id>` | GET | Notiz zum Thema: Kennzahlen, Lernstand, `beschreibung_html`, Unterthemen, Voraussetzungen, Begriffe, Teilaufgaben |
 | `/api/begriffe/<id>`, `/api/lernfelder/<id>` | GET | Notiz zum Fachbegriff und zum Lernfeld |
 | `/api/suche` | GET | `?q=`: Treffer in Gruppen (Themen, Fachbegriffe, Teilaufgaben, Befehle, Seiten), jeder mit `ziel` als Web-Pfad |
+
+### Grundwissen und Verlauf
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/keiko/grundwissen` | GET | nächste Begriffs-Karte oder Abschluss; `?modus=umgekehrt`: Definition und bis zu vier Begriffe zur Wahl; liefert `zustand` |
+| `/api/keiko/grundwissen/<id>/bewerten` | POST | `{"zustand", "ergebnis": 1\|2\|3}` oder umgekehrt `{"zustand", "wahl": <id>}` → nächste Karte, nach einer Wahl mit Rückmeldung |
+| `/api/keiko/verlauf` | GET | `?ergebnis=`, `?seite=`: Wochenrückblick, Filter, Bewertungen nach Tagen mit Verweis auf die Teilaufgabe |
+
+### Lernpfad
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/michi` | GET | der Pfad: Stationen mit Stand (`aktuell`, `gesperrt`, `leer`, `geschafft`), Wachstumsstufe, Fortschritt |
+| `/api/michi/<station>` | GET | Station: `einfuehrung_html`, Themen, Verweise nach Üben und zum Rechentraining, Stand des Mini-Tests |
+| `/api/michi/<station>/test` | GET | öffnet einen Mini-Test wie im Web; ein laufender kommt mit denselben Teilaufgaben wieder |
+| `/api/michi/<station>/test/<id>/pruefen` | POST | anklickbare Antwort oder SQL prüfen, Punkte vorbelegen |
+| `/api/michi/<station>/test` | POST | auswerten (nur einmal): bestanden, Punkte, Satz, wie es weitergeht |
+
+### Prüfung
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/shiken` | GET | Übersicht: Prüfungsbereiche und WiSo-Schnelltest, laufende Simulation, Hochrechnung, Verlauf |
+| `/api/shiken/neu` | POST | `{"bereich": …}`: die laufende Simulation oder eine neue; Antwort ist der Stand |
+| `/api/shiken/<id>` | GET | Stand: `simulation` (Heft mit `rest` in Sekunden, Aufgaben, gespeicherte Eingaben) oder `auswertung` |
+| `/api/shiken/<id>/speichern` | POST | Antworten zwischenspeichern; `rest` stellt die Uhr nach |
+| `/api/shiken/<id>/abgeben` | POST | abgeben, auch nach Ablauf; der Schnelltest ist danach ausgewertet |
+| `/api/shiken/<id>/auswertung` | GET, POST | Punkte je Teilaufgabe (vorbelegt), Lösungshinweise, Note; POST wertet einmal aus |
+
+### Sensei
+
+| Route | Methode | Zweck |
+|---|---|---|
+| `/api/sensei` | GET | ob Sensei bereit ist (sonst ein Satz), das bisherige Gespräch; ruft keine KI |
+| `/api/sensei/<modus>` | POST | `tipp`, `erklaeren`, `variante`, `pruefen`, `thema`, `chat`: legt die Anfrage an, liefert `anfrage` für den Strom; `pruefen` liefert gleich die Bewertung |
+| `/api/sensei/stream/<anfrage>` | GET | Server-Sent Events, einmal abholbar: `delta` (bisheriger Text als Markdown), `fertig` (Antwort als `_html`-Dokument), `fehler` (ein Satz) |
+| `/api/begriffe/<id>/erklaeren` | POST | Definition eines Fachbegriffs von Sensei, bleibt gespeichert |
+
+Sensei kostet API-Guthaben: Die App ruft ihn nur auf, wenn jemand tippt, nie beim Laden und nie ein zweites Mal von selbst.
